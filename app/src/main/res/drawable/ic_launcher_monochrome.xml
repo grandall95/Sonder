@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Outer circular ring matching Sonder emblem silhouette -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M54,32 A22,22 0 1,0 54,76 A22,22 0 1,0 54,32 Z M54,34.2 A19.8,19.8 0 1,1 54,73.8 A19.8,19.8 0 1,1 54,34.2 Z" />
+
+    <!-- Upper warm sun circle -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,39.5 A7.4,7.4 0 1,0 54,54.3 A7.4,7.4 0 1,0 54,39.5 Z" />
+
+    <!-- Lower crescent smile -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M38.8,54.2 Q54,61.6 69.2,54.2 C68.4,63.8 61.8,69.6 54,69.6 C46.2,69.6 39.6,63.8 38.8,54.2 Z" />
+</vector>

@@ -1,0 +1,532 @@
+package com.example.data.model
+
+data class ReleaseNoteItem(
+    val title: String,
+    val tag: String? = null,
+    val description: String,
+    val details: List<String> = emptyList()
+)
+
+data class ReleaseNoteSection(
+    val title: String,
+    val items: List<ReleaseNoteItem>
+)
+
+data class ReleaseNotesEntry(
+    val versionName: String,
+    val versionCode: Int,
+    val summary: String,
+    val sections: List<ReleaseNoteSection> = emptyList()
+)
+
+/**
+ * Uniform, structured changelog for Sonder.
+ * Versions are ordered newest-first so index 0 is always the current release.
+ */
+object ReleaseNotesRegistry {
+
+    const val GOOGLE_PLAY_V010_NOTES: String =
+        "What's New in Sonder 0.0.10:\n" +
+            "• Separate Automated Exports: Schedule Journal & Moods and PHQ-9 & GAD-7 reports independently (PDF/Markdown, custom cadence & date range).\n" +
+            "• Password-Protected PDFs: AES-256 encryption for on-demand and automated PDFs, with a dedicated saved passphrase.\n" +
+            "• Smart Local Guide Removed: AI defaults to Off unless Gemini Nano or a BYOK key is ready.\n" +
+            "• Tappable AI Labels: Every agent/model label opens AI Settings.\n" +
+            "• Markdown Fixes: Consistent rendering & journal Preview."
+
+    const val GOOGLE_PLAY_V007_NOTES: String =
+        "What's New in Sonder 0.0.7:\n" +
+            "• Recent Feelings & Factors: Quickly pick from up to 8 recently used feelings and factors in Temperature & End-of-Day check-ins.\n" +
+            "• Live Markdown in AI Chats: Rich formatting for headings, bold, italics, lists, code, quotes, and links.\n" +
+            "• PDF Markdown Support: Markdown in any journal type renders cleanly in exported PDFs.\n" +
+            "• BYOK Update: Updated Gemini preset to Gemini 4 Helium.\n" +
+            "• Release Notes: First-launch popup, About section row, and tappable Settings footer."
+
+    val allVersions: List<ReleaseNotesEntry> = listOf(
+        ReleaseNotesEntry(
+            versionName = "0.0.10",
+            versionCode = 10,
+            summary = "Independent automated exports for Journal & Moods and PHQ-9 & GAD-7, AES-256 password-protected PDFs, Smart Local Guide removal, tappable AI engine links, and app-wide Markdown fixes.",
+            sections = listOf(
+                ReleaseNoteSection(
+                    title = "Export Reports: Journal & Moods",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "Automated Exports",
+                            tag = "New Feature",
+                            description = "Schedule automatic Journal & Moods exports in PDF or Markdown directly to a folder you choose via Android's system folder picker—with independent frequency (Daily, Weekly, Bi-Weekly, Monthly, or Custom 1–365 days), independent lookback date window (defaults to Last 7 Days), retention pruning, optional completion alerts, and an Export Now button."
+                        ),
+                        ReleaseNoteItem(
+                            title = "Password/Passphrase-Protected PDFs",
+                            tag = "New Feature",
+                            description = "Optionally encrypt exported Journal & Moods PDFs with standard AES-256 password protection on demand or automatically. On-demand exports do not require a saved passphrase; automated password-protected PDFs use your dedicated Saved PDF Passphrase."
+                        )
+                    )
+                ),
+                ReleaseNoteSection(
+                    title = "Export Reports: PHQ-9 & GAD-7",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "Automated Exports",
+                            tag = "New Feature",
+                            description = "Configure a completely separate, independent automated export schedule for PHQ-9 & GAD-7 screening reports—with its own on/off toggle, destination folder (plus a quick shortcut to reuse the Journal & Moods folder), PDF or Markdown format, frequency, lookback date window (defaults to Last 7 Days), retention pruning, optional completion alerts, and Export Now button."
+                        ),
+                        ReleaseNoteItem(
+                            title = "Password-Protected PDFs",
+                            tag = "New Feature",
+                            description = "Protect PHQ-9 & GAD-7 PDF reports with AES-256 encryption on demand or automatically with your dedicated Saved PDF Passphrase (with a one-tap option to match your Saved Backup Passphrase and identity verification before updating or removing it)."
+                        )
+                    )
+                ),
+                ReleaseNoteSection(
+                    title = "Smart Local Guide",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "Removal of Smart Local Guide",
+                            tag = "Feature Removal",
+                            description = "Smart Local Guide has been deprecated and removed from selectable AI engines and fallbacks. AI features now default to Off unless on-device Gemini Nano is available or you have configured an API key for a selected AI service. Past messages created with Smart Local Guide keep their original historical labels, and all non-AI check-ins, journals, charts, and screenings continue working 100% offline."
+                        )
+                    )
+                ),
+                ReleaseNoteSection(
+                    title = "AI Reflection Engine",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "Tappable Links",
+                            tag = "Fix",
+                            description = "Everywhere the AI agent and model name appear—including the Today status pill, Journal archive badge, Conversational editor subtitle, streaming and saved AI chat headers, Insights AI Trend Analysis badge, and Settings hub—is now tappable and opens Settings → AI Reflection Engine."
+                        )
+                    )
+                ),
+                ReleaseNoteSection(
+                    title = "Bug Fixes",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "App-Wide Markdown Support",
+                            tag = "Fix",
+                            description = "Fixed missing Markdown rendering across Temperature Check notes, End-of-Day summaries, Day Reflection Takeaways, and Insights AI Trend Analysis (overview, patterns, factors, assessment note, and self-care bullets). Added clean plain-text stripping for Journal Archive and Day Detail previews, plus a live Write / Preview toggle in Open-Ended and Prompt-Based journal editors."
+                        )
+                    )
+                )
+            )
+        ),
+        ReleaseNotesEntry(
+            versionName = "0.0.7",
+            versionCode = 7,
+            summary = "Faster check-ins with recent tags, live rich Markdown in AI chats and PDF exports, Gemini 4 Helium preset, and built-in Release Notes.",
+            sections = listOf(
+                ReleaseNoteSection(
+                    title = "Temperature & End-of-Day Check-Ins",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "Recent Feelings & Emotions",
+                            tag = "Enhancement",
+                            description = "Both Temperature Checks and End-of-Day Check-Ins now showcase a shared Recent row with up to 8 of your most recently logged feelings and emotions while keeping mood-and-intensity dynamic suggestions intact."
+                        ),
+                        ReleaseNoteItem(
+                            title = "Recent Contributing Factors",
+                            tag = "Enhancement",
+                            description = "Both check-in flows now highlight up to 8 of your most recently used contributing factors at the top of the section for quick one-tap selection."
+                        )
+                    )
+                ),
+                ReleaseNoteSection(
+                    title = "Conversational AI Journaling",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "Live Markdown Support",
+                            tag = "Enhancement",
+                            description = "AI replies (including live streaming responses) now render rich Markdown directly inside chat—supporting headings, bold, italic, bullet and numbered lists, inline code, code blocks, blockquotes, horizontal rules, and clickable links."
+                        )
+                    )
+                ),
+                ReleaseNoteSection(
+                    title = "Export Reports",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "PDF Markdown Support",
+                            tag = "Enhancement",
+                            description = "In addition to separate Markdown export, PDF reports now cleanly render Markdown styling whenever used in Open-Ended entries, Prompt-Based responses, Conversational AI chats, reflection notes, and day takeaways."
+                        )
+                    )
+                ),
+                ReleaseNoteSection(
+                    title = "Bring Your Own Key (BYOK)",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "Gemini Model Preset Update",
+                            tag = "Enhancement",
+                            description = "Replaced the Gemini 4 Hydrogen preset with Gemini 4 Helium in Google Gemini presets. No functionality changes."
+                        )
+                    )
+                ),
+                ReleaseNoteSection(
+                    title = "About & Settings",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "Release Notes in About",
+                            tag = "New Feature",
+                            description = "Added a tappable Release Notes row under Check for Updates in Settings → About that opens a popup showing what's new in the current version, with a button to view previous versions (0.0.1–0.0.6)."
+                        ),
+                        ReleaseNoteItem(
+                            title = "Tappable Version Footer",
+                            tag = "New Feature",
+                            description = "Tapping the current version footer anywhere on Settings or its sub-pages opens the same Release Notes popup."
+                        ),
+                        ReleaseNoteItem(
+                            title = "Release Notes Popup on First Launch",
+                            tag = "New Feature",
+                            description = "Automatically displays the Release Notes popup once on the first launch after a new install or update (after unlocking if App Lock is enabled)."
+                        )
+                    )
+                )
+            )
+        ),
+        ReleaseNotesEntry(
+            versionName = "0.0.6",
+            versionCode = 6,
+            summary = "Saved backup passphrases with Android Keystore protection, automated folder backups, consistent AI model naming, and Android 17 support.",
+            sections = listOf(
+                ReleaseNoteSection(
+                    title = "Saved Backup Passphrase",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "Set Once, Reuse Anywhere",
+                            tag = "New Feature",
+                            description = "Save a default backup passphrase (encrypted at rest using Android Keystore AES-256-GCM) so you no longer have to re-enter it on every manual encrypted backup."
+                        ),
+                        ReleaseNoteItem(
+                            title = "Flexible Manual Overrides",
+                            tag = "Enhancement",
+                            description = "When creating an encrypted manual backup with a saved passphrase configured, choose how to proceed:",
+                            details = listOf(
+                                "Use Saved Passphrase immediately.",
+                                "Use a One-Time Passphrase for that archive only.",
+                                "Update Saved Passphrase & Back Up to replace your default passphrase permanently."
+                            )
+                        ),
+                        ReleaseNoteItem(
+                            title = "Identity Verification",
+                            tag = "Enhancement",
+                            description = "Updating or removing a saved passphrase requires verifying your identity via Biometrics / Device Screen Lock, your Sonder 4-digit passcode, or your current saved passphrase."
+                        )
+                    )
+                ),
+                ReleaseNoteSection(
+                    title = "Automated Backups",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "User-Selected Folder",
+                            tag = "New Feature",
+                            description = "Pick any destination folder via the Android system folder picker (Storage Access Framework) with no broad storage permissions required."
+                        ),
+                        ReleaseNoteItem(
+                            title = "Customizable Frequency",
+                            tag = "New Feature",
+                            description = "Schedule background backups Daily, Weekly, Monthly, or on a Custom interval (every N days, from 1 to 365)."
+                        ),
+                        ReleaseNoteItem(
+                            title = "Encryption & API Key Controls",
+                            tag = "New Feature",
+                            description = "Choose between Encrypted (requires a saved passphrase) or Unencrypted (Plain JSON) automated backups, and optionally include saved BYOK API keys (off by default, with a clear security warning if paired with unencrypted exports)."
+                        ),
+                        ReleaseNoteItem(
+                            title = "Retention Pruning",
+                            tag = "New Feature",
+                            description = "Keep the past 5 backups by default, or customize retention to 3, 10, any custom count (1–100), or Keep All—older automated archives (Sonder_AutoBackup_*.sonderbackup) are pruned automatically without touching unrelated files."
+                        ),
+                        ReleaseNoteItem(
+                            title = "Silent by Default & On-Demand Runs",
+                            tag = "Enhancement",
+                            description = "Automated backups run quietly in the background with last-run status displayed in Settings → Backup & Restore, an optional completion notification toggle, and a Back Up to Folder Now button."
+                        )
+                    )
+                ),
+                ReleaseNoteSection(
+                    title = "Bug Fixes & Platform Updates",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "AI Naming Consistency",
+                            tag = "Fix",
+                            description = "Fixed inconsistent model labels across the Today badge, Journal header, Insights trend card, Settings hub, AI Reflection Engine, and Custom AI setup screens so every surface consistently follows {Agent_Name} (Simple_Model_Name), such as Sonder (Gemini 4 Hydrogen), Sonder (Gemini Nano), and Sonder (Smart Local Guide)."
+                        ),
+                        ReleaseNoteItem(
+                            title = "Android 17 Targeting",
+                            tag = "Enhancement",
+                            description = "Updated targetSdk to API Level 37 (versionCode 6, versionName 0.0.6)."
+                        )
+                    )
+                )
+            )
+        ),
+        ReleaseNotesEntry(
+            versionName = "0.0.5",
+            versionCode = 5,
+            summary = "Multiple temperature reminders, custom PHQ-9 & GAD-7 schedules, multi-style journaling, optional AI off mode, customizable companion name, and About screen.",
+            sections = listOf(
+                ReleaseNoteSection(
+                    title = "New Features",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "Multiple Emotional Temperature Check Reminders",
+                            tag = "New Feature",
+                            description = "Schedule as many daily temperature check-in reminders as you need, each with its own time, label, and on/off toggle."
+                        ),
+                        ReleaseNoteItem(
+                            title = "Custom PHQ-9 & GAD-7 Check-In Schedule",
+                            tag = "New Feature",
+                            description = "Pick your preferred reminder time, choose a calendar start date, set your cadence (bi-weekly, monthly, or custom day/week intervals), and see the exact date and time of your next check-in."
+                        ),
+                        ReleaseNoteItem(
+                            title = "New Journaling Styles",
+                            tag = "New Feature",
+                            description = "Choose how you want to reflect for every entry:",
+                            details = listOf(
+                                "Open-Ended: Write freely with no structure or AI required.",
+                                "Prompt-Based: Browse and pick prompts to add to your entry, with smart recommendations surfaced from your emotional temperature check-ins (or expandable categories when no check-in data is logged).",
+                                "Conversational: Guided AI reflection (when AI is enabled)."
+                            )
+                        ),
+                        ReleaseNoteItem(
+                            title = "Optional AI Controls",
+                            tag = "New Feature",
+                            description = "Turn off all AI features completely (including Gemini Nano, Smart Local Guide, and Custom AI) in Settings → AI Reflection Engine. AI-dependent features are dimmed with a reminder to re-enable AI, while check-ins, charts, screenings, and non-AI journaling remain fully available."
+                        ),
+                        ReleaseNoteItem(
+                            title = "Customizable AI Companion Name & Model Labels",
+                            tag = "New Feature",
+                            description = "AI replies now display the companion name with a simple model name in parentheses—such as Sonder (Gemini 4 Hydrogen), Sonder (Gemini Nano), or Sonder (Smart Local Guide). You can rename Sonder in AI Settings (applied to chat labels, AI persona, exports, and backups), and each past reply remembers the exact model that generated it."
+                        )
+                    )
+                ),
+                ReleaseNoteSection(
+                    title = "Improvements",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "Upgraded Journal Experience",
+                            tag = "Enhancement",
+                            description = "The Journal tab now opens to a list of days with entries, supports multiple separate entries per day, and lets you delete individual entries."
+                        ),
+                        ReleaseNoteItem(
+                            title = "Refreshable Day Takeaways",
+                            tag = "Enhancement",
+                            description = "Save or update an AI takeaway on any selected day across all entries logged that day—never locked after a single use, so it stays up to date as you add, edit, or delete entries."
+                        ),
+                        ReleaseNoteItem(
+                            title = "New About Menu & Consistent Settings Footer",
+                            tag = "New Feature",
+                            description = "Added an About screen with open-source credits, update checks for Google Play (GitHub coming soon), and developer info linking to Gage Randall's website (https://www.gagerandall.page/), plus a consistent version footer at the bottom of every Settings screen."
+                        )
+                    )
+                ),
+                ReleaseNoteSection(
+                    title = "Fixes & Reliability",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "Reminder Reliability",
+                            tag = "Fix",
+                            description = "Improved scheduling consistency and automatic rescheduling of all reminders after device reboots or clock/timezone changes."
+                        ),
+                        ReleaseNoteItem(
+                            title = "Data Migration, Export & Backup Consistency",
+                            tag = "Enhancement",
+                            description = "Added safe, lossless local data migrations and updated PDF/Markdown exports and .sonderbackup backup/restore to include multi-style journal entries, per-message model labels, custom AI companion names, and new reminder schedules."
+                        )
+                    )
+                )
+            )
+        ),
+        ReleaseNotesEntry(
+            versionName = "0.0.4",
+            versionCode = 4,
+            summary = "100% local-first privacy migration, redesigned BYOK setup with Groq support, reorganized Settings hub, Crisis Resources, unified Backup & Restore, and export fixes.",
+            sections = listOf(
+                ReleaseNoteSection(
+                    title = "Privacy & Local-First",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "Cloud Integrations Removed",
+                            tag = "Enhancement",
+                            description = "Completely removed Firebase, Google Account sign-in, keyless cloud AI, and Google Drive integration so all data remains privately on your device."
+                        ),
+                        ReleaseNoteItem(
+                            title = "Private AI Execution",
+                            tag = "Enhancement",
+                            description = "AI reflections now run strictly via on-device Gemini Nano (on supported devices), Sonder's built-in Smart Local Guide, or your own API key (BYOK)."
+                        )
+                    )
+                ),
+                ReleaseNoteSection(
+                    title = "AI Engine & BYOK Upgrades",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "Groq & Updated Presets",
+                            tag = "New Feature",
+                            description = "Added Groq alongside updated top default models for Gemini, OpenAI, Grok, OpenRouter, and OpenAI-compatible endpoints."
+                        ),
+                        ReleaseNoteItem(
+                            title = "API-Key-First Provider Setup",
+                            tag = "Enhancement",
+                            description = "Redesigned provider setup around entering your API key first to load a live selectable model menu, with curated presets as quick alternatives."
+                        ),
+                        ReleaseNoteItem(
+                            title = "Key Entry & Portal Shortcuts",
+                            tag = "Enhancement",
+                            description = "Added clipboard paste and show/hide visibility controls for API keys, plus direct links to each provider's API key portal."
+                        ),
+                        ReleaseNoteItem(
+                            title = "Connection Test Fix",
+                            tag = "Fix",
+                            description = "Fixed an issue where testing a custom AI model returned an empty response."
+                        )
+                    )
+                ),
+                ReleaseNoteSection(
+                    title = "Settings, Resources & Backup",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "Reorganized Settings Hub",
+                            tag = "Enhancement",
+                            description = "Reorganized Settings into a clean hub with dedicated sections for AI Reflection Engine, Export Reports, Backup & Restore, Appearance & Color Themes, Reminders, Privacy & Security, and Support & Crisis Resources."
+                        ),
+                        ReleaseNoteItem(
+                            title = "Support & Crisis Resources",
+                            tag = "New Feature",
+                            description = "Added Support & Crisis Resources (also accessible directly from PHQ-9 and GAD-7 screenings) with quick actions to call or text 911, 988, and the Crisis Text Line, plus curated adult and youth support links."
+                        ),
+                        ReleaseNoteItem(
+                            title = "Unified Backup & Restore",
+                            tag = "New Feature",
+                            description = "Introduced unified Backup & Restore supporting passphrase-encrypted or unencrypted backups (with AI API keys excluded by default and an unencrypted warning if opted in) and a choice to merge or replace existing data on restore."
+                        ),
+                        ReleaseNoteItem(
+                            title = "Dynamic Settings Footer",
+                            tag = "Enhancement",
+                            description = "Updated the Settings footer to dynamically show the current version, version code, and copyright notice."
+                        )
+                    )
+                ),
+                ReleaseNoteSection(
+                    title = "Export & Bug Fixes",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "Standardized Export Metadata",
+                            tag = "Enhancement",
+                            description = "Standardized exported report filenames and ensured PDF/Markdown headers accurately display export dates and selected date ranges."
+                        ),
+                        ReleaseNoteItem(
+                            title = "PHQ-9 & GAD-7 Period Accuracy",
+                            tag = "Fix",
+                            description = "Corrected PHQ-9 and GAD-7 reports to reflect the exact 14-day period prior to the date taken."
+                        ),
+                        ReleaseNoteItem(
+                            title = "Keyboard Layout Fixes",
+                            tag = "Fix",
+                            description = "Fixed keyboard overlap on optional quick notes during Temperature Checks and End-of-Day Check-Ins, and eliminated the extra gap above the keyboard in AI Journaling."
+                        )
+                    )
+                )
+            )
+        ),
+        ReleaseNotesEntry(
+            versionName = "0.0.3",
+            versionCode = 3,
+            summary = "Upgraded date-range report exports, separated screening reports, BYOK submenu, encrypted key backups, stronger App Lock, and adaptive launcher icon fix.",
+            sections = listOf(
+                ReleaseNoteSection(
+                    title = "Exports & Screening Reports",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "Upgraded Report Exports & Date Selection",
+                            tag = "Enhancement",
+                            description = "Added Yesterday, Specific Date, and Custom Date Range calendar pickers for PDF, Markdown, Share, and Google Drive exports."
+                        ),
+                        ReleaseNoteItem(
+                            title = "Separated PHQ-9 & GAD-7 Reports",
+                            tag = "New Feature",
+                            description = "Added a report switcher so PHQ-9 and GAD-7 wellness screenings export cleanly on their own instead of being combined with journal and mood logs."
+                        )
+                    )
+                ),
+                ReleaseNoteSection(
+                    title = "AI Engines & Security",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "All AI Engine Modes & Custom AI (BYOK) Submenu",
+                            tag = "New Feature",
+                            description = "Added Smart Local Guide (No Onboard Gemini) for devices without onboard Gemini Nano, plus a minimalist Custom AI submenu where you can save independent API keys, pick preset or custom models, and test connections for Google Gemini, OpenAI, xAI Grok, OpenRouter, and OpenAI-compatible endpoints."
+                        ),
+                        ReleaseNoteItem(
+                            title = "Encrypted API Key Backup",
+                            tag = "New Feature",
+                            description = "Keys stay encrypted locally on your device by default with passphrase-encrypted .sonderkeys private file export/restore, plus an optional end-to-end encrypted Google Cloud Vault backup."
+                        ),
+                        ReleaseNoteItem(
+                            title = "Stronger On-Device App Lock",
+                            tag = "Enhancement",
+                            description = "Added native Android authentication supporting Fingerprint, Face Recognition, and Device PIN/Pattern/Password (standalone or paired with your 4-digit passcode), re-authentication before changing lock settings, and optional Recent Apps privacy hiding."
+                        )
+                    )
+                ),
+                ReleaseNoteSection(
+                    title = "Fixes",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "Adaptive Launcher Icon Fix",
+                            tag = "Fix",
+                            description = "Fixed the bug where Sonder's launcher icon appeared as a solid black square on adaptive/themed Android launchers while keeping the original icon artwork unchanged."
+                        )
+                    )
+                )
+            )
+        ),
+        ReleaseNotesEntry(
+            versionName = "0.0.2",
+            versionCode = 2,
+            summary = "Dynamic mood and intensity feeling suggestions, upgraded offline Smart Local Guide with Reflection Focus chips, and Material You dynamic wallpaper theme.",
+            sections = listOf(
+                ReleaseNoteSection(
+                    title = "Check-Ins & Themes",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "Dynamic Mood & Intensity Suggestions (Check-In)",
+                            tag = "Enhancement",
+                            description = "Quick-pick feelings before opening the 850+ browser now respond live to both your chosen mood level (Low through Radiant) and Emotional Temperature band (Quiet, Moderate, or Intense), alongside a curated row of contrasting/mixed feelings, a Shuffle option for fresh matches, and pinned selections that stay put as you adjust your mood."
+                        ),
+                        ReleaseNoteItem(
+                            title = "Adaptive Wallpaper Theme (Material You)",
+                            tag = "New Feature",
+                            description = "Added a Wallpaper Dynamic color theme in Settings that automatically pulls your light and dark Material 3 palette from your device wallpaper on Android 12+ (with a graceful fallback on older Android versions)."
+                        )
+                    )
+                ),
+                ReleaseNoteSection(
+                    title = "Offline Mode & Reflection Engine",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "Upgraded Offline Mode (Offline · Smart Local Guide)",
+                            tag = "Enhancement",
+                            description = "Enhanced on-device emotional intelligence for devices with or without Gemini Nano:",
+                            details = listOf(
+                                "Seamlessly analyzes your check-in history on-device—surfacing top mood lifters, energy drains, time-of-day rhythms, co-occurring mixed feelings, and PHQ-9/GAD-7 shifts—even on devices without Gemini Nano.",
+                                "Added selectable Reflection Focus chips in the Journal (Auto, Unpack Feelings, Triggers & Factors, Body & Energy, Perspective, and Next Step) alongside automatic rotation tracking so journaling questions and self-care recommendations don't repeat from session to session.",
+                                "Feeds your local pattern summary and anti-repetition history into on-device Gemini Nano and optional Gemini Online reflections as well."
+                            )
+                        )
+                    )
+                )
+            )
+        ),
+        ReleaseNotesEntry(
+            versionName = "0.0.1",
+            versionCode = 1,
+            summary = "Initial Release.",
+            sections = emptyList()
+        )
+    )
+
+    fun currentVersion(versionName: String): ReleaseNotesEntry =
+        allVersions.firstOrNull { it.versionName == versionName } ?: allVersions.first()
+
+    fun previousVersions(versionName: String): List<ReleaseNotesEntry> =
+        allVersions.filterNot { it.versionName == versionName }
+}

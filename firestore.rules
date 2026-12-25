@@ -1,0 +1,169 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateKey(key) {
+      return key is string && key.size() == 10 && key.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidStringList(list, maxSize) {
+      return list is list && list.size() <= maxSize && (list.size() == 0 || list[0] is string);
+    }
+
+    function isValidIntList(list, minSize, maxSize) {
+      return list is list && list.size() >= minSize && list.size() <= maxSize && list[0] is int;
+    }
+
+    function isValidCheckIn(data, userId) {
+      return data.userId == userId &&
+             isValidDateKey(data.dateKey) &&
+             data.moodLevel is int && data.moodLevel >= 1 && data.moodLevel <= 5 &&
+             data.temperature is int && data.temperature >= 1 && data.temperature <= 10 &&
+             isValidStringList(data.feelings, 40) &&
+             isValidStringList(data.factors, 20) &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 2000)) &&
+             data.loggedAtMillis is int && data.loggedAtMillis > 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidDailyEntry(data, userId, dateKey) {
+      return data.userId == userId &&
+             data.dateKey == dateKey &&
+             isValidDateKey(data.dateKey) &&
+             data.overallMoodLevel is int && data.overallMoodLevel >= 1 && data.overallMoodLevel <= 5 &&
+             isValidStringList(data.overallFeelings, 40) &&
+             isValidStringList(data.factors, 20) &&
+             (!('reflectionNote' in data) || (data.reflectionNote is string && data.reflectionNote.size() <= 5000)) &&
+             (!('aiSummary' in data) || (data.aiSummary is string && data.aiSummary.size() <= 4000)) &&
+             (!('chatTranscript' in data) || (data.chatTranscript is string && data.chatTranscript.size() <= 40000)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAssessment(data, userId) {
+      return data.userId == userId &&
+             (data.assessmentType == 'PHQ9' || data.assessmentType == 'GAD7') &&
+             ((data.assessmentType == 'PHQ9' && isValidIntList(data.answers, 9, 9) && data.totalScore is int && data.totalScore >= 0 && data.totalScore <= 27) ||
+              (data.assessmentType == 'GAD7' && isValidIntList(data.answers, 7, 7) && data.totalScore is int && data.totalScore >= 0 && data.totalScore <= 21)) &&
+             (!('difficultyAnswer' in data) || (data.difficultyAnswer is int && data.difficultyAnswer >= 0 && data.difficultyAnswer <= 3)) &&
+             data.severityBand is string && data.severityBand.size() >= 1 && data.severityBand.size() <= 60 &&
+             data.completedAtMillis is int && data.completedAtMillis > 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidCustomItem(data, userId) {
+      return data.userId == userId &&
+             (data.itemType == 'FEELING' || data.itemType == 'FACTOR') &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             (!('definition' in data) || (data.definition is string && data.definition.size() <= 400)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidEncryptedKeyVault(data, userId) {
+      return data.userId == userId &&
+             data.version is int && data.version >= 1 && data.version <= 10 &&
+             data.saltBase64 is string && data.saltBase64.size() >= 16 && data.saltBase64.size() <= 128 &&
+             data.ivBase64 is string && data.ivBase64.size() >= 12 && data.ivBase64.size() <= 128 &&
+             data.ciphertextBase64 is string && data.ciphertextBase64.size() >= 16 && data.ciphertextBase64.size() <= 65536 &&
+             data.providerCount is int && data.providerCount >= 0 && data.providerCount <= 20 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/checkIns/{checkInId} {
+      allow list: if isOwner(userId);
+      allow get, delete: if isOwner(userId) && isValidId(checkInId);
+      allow create: if isOwner(userId) &&
+                       isValidId(checkInId) &&
+                       incoming().keys().hasAll(['userId', 'dateKey', 'moodLevel', 'temperature', 'feelings', 'factors', 'loggedAtMillis', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'dateKey', 'moodLevel', 'temperature', 'feelings', 'factors', 'note', 'loggedAtMillis', 'createdAt', 'updatedAt']) &&
+                       isValidCheckIn(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(checkInId) &&
+                       isValidCheckIn(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['dateKey', 'moodLevel', 'temperature', 'feelings', 'factors', 'note', 'loggedAtMillis', 'updatedAt']);
+    }
+
+    match /users/{userId}/dailyEntries/{dateKey} {
+      allow list: if isOwner(userId);
+      allow get, delete: if isOwner(userId) && isValidDateKey(dateKey);
+      allow create: if isOwner(userId) &&
+                       isValidDateKey(dateKey) &&
+                       incoming().keys().hasAll(['userId', 'dateKey', 'overallMoodLevel', 'overallFeelings', 'factors', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'dateKey', 'overallMoodLevel', 'overallFeelings', 'factors', 'reflectionNote', 'aiSummary', 'chatTranscript', 'createdAt', 'updatedAt']) &&
+                       isValidDailyEntry(incoming(), userId, dateKey);
+      allow update: if isOwner(userId) &&
+                       isValidDateKey(dateKey) &&
+                       isValidDailyEntry(incoming(), userId, dateKey) &&
+                       incoming().userId == existing().userId &&
+                       incoming().dateKey == existing().dateKey &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['overallMoodLevel', 'overallFeelings', 'factors', 'reflectionNote', 'aiSummary', 'chatTranscript', 'updatedAt']);
+    }
+
+    match /users/{userId}/assessments/{assessmentId} {
+      allow list: if isOwner(userId);
+      allow get, delete: if isOwner(userId) && isValidId(assessmentId);
+      allow create: if isOwner(userId) &&
+                       isValidId(assessmentId) &&
+                       incoming().keys().hasAll(['userId', 'assessmentType', 'answers', 'totalScore', 'severityBand', 'completedAtMillis', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'assessmentType', 'answers', 'difficultyAnswer', 'totalScore', 'severityBand', 'completedAtMillis', 'createdAt']) &&
+                       isValidAssessment(incoming(), userId);
+      allow update: if false;
+    }
+
+    match /users/{userId}/customItems/{itemId} {
+      allow list: if isOwner(userId);
+      allow get, delete: if isOwner(userId) && isValidId(itemId);
+      allow create: if isOwner(userId) &&
+                       isValidId(itemId) &&
+                       incoming().keys().hasAll(['userId', 'itemType', 'name', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'itemType', 'name', 'definition', 'createdAt']) &&
+                       isValidCustomItem(incoming(), userId);
+      allow update: if false;
+    }
+
+    match /users/{userId}/privateVault/{vaultId} {
+      allow get, delete: if isOwner(userId) && vaultId == 'aiKeys';
+      allow list: if false;
+      allow create: if isOwner(userId) &&
+                       vaultId == 'aiKeys' &&
+                       incoming().keys().hasAll(['userId', 'version', 'saltBase64', 'ivBase64', 'ciphertextBase64', 'providerCount', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'version', 'saltBase64', 'ivBase64', 'ciphertextBase64', 'providerCount', 'createdAt', 'updatedAt']) &&
+                       isValidEncryptedKeyVault(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       vaultId == 'aiKeys' &&
+                       isValidEncryptedKeyVault(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['version', 'saltBase64', 'ivBase64', 'ciphertextBase64', 'providerCount', 'updatedAt']);
+    }
+  }
+}

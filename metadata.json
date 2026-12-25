@@ -1,0 +1,6 @@
+{
+  "name": "Sonder",
+  "description": "100% private, account-free mindful mood tracking, 850+ nuanced feelings, on-device & BYOK AI journaling, bi-weekly PHQ-9/GAD-7 screenings, local backup/restore, and PDF reporting.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

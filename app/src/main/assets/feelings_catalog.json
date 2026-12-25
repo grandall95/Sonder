@@ -1,0 +1,4252 @@
+[
+  {
+    "name": "Abandon",
+    "origin": "",
+    "definition": "To give up or discontinue all any further interest in something because of discouragement, weariness, distaste; feeling unrestrained, uninhibited; to give up all concern with."
+  },
+  {
+    "name": "Abandoned",
+    "origin": "",
+    "definition": "Feeling unwanted, discarded, left behind."
+  },
+  {
+    "name": "Able",
+    "origin": "",
+    "definition": "The feeling that one has the skill, knowledge, permission capability, or power to do or accomplish; capable."
+  },
+  {
+    "name": "Abnormal",
+    "origin": "",
+    "definition": "Feeling different from what is usual or average, especially in a way that’s bad."
+  },
+  {
+    "name": "Abominable",
+    "origin": "",
+    "definition": "Arousing feelings of disgust and hatred; detestable; loathsome."
+  },
+  {
+    "name": "Absorbed",
+    "origin": "",
+    "definition": "A feeling of deep interest or involvement."
+  },
+  {
+    "name": "Accepting or Acceptance",
+    "origin": "",
+    "definition": "A feeling of being amenable; open."
+  },
+  {
+    "name": "Achy",
+    "origin": "",
+    "definition": "Feeling afflicted with aches; continuous pain in one’s body that are unpleasant but not very strong."
+  },
+  {
+    "name": "Acquisitive",
+    "origin": "",
+    "definition": "Feeling strongly desirous of acquiring and possessing."
+  },
+  {
+    "name": "Adamant",
+    "origin": "",
+    "definition": "Feeling inflexible, rigid, uncompromising; determined to keep a position or point of view."
+  },
+  {
+    "name": "Addled",
+    "origin": "",
+    "definition": "Feeling fuzzy in the head, a little foggy and mentally confused; muddled."
+  },
+  {
+    "name": "Admired or Admiration",
+    "origin": "",
+    "definition": "A feeling of approval, liking, wonder."
+  },
+  {
+    "name": "Adoration",
+    "origin": "",
+    "definition": "A feeling profound love, admiration, respect."
+  },
+  {
+    "name": "Adventurous",
+    "origin": "",
+    "definition": "A feeling and inclination to take risks, to explore."
+  },
+  {
+    "name": "Affable",
+    "origin": "",
+    "definition": "Feeling friendly, pleasant, easy to talk to; approachable."
+  },
+  {
+    "name": "Affected",
+    "origin": "",
+    "definition": "Feeling ingenuous or pretending; contrived."
+  },
+  {
+    "name": "Affection or Affectionate",
+    "origin": "",
+    "definition": "A gentle feeling of fondness, devotion or liking."
+  },
+  {
+    "name": "Afflicted",
+    "origin": "",
+    "definition": "Feeling mentally or physically impaired."
+  },
+  {
+    "name": "Afraid",
+    "origin": "",
+    "definition": "Feeling fear, reluctance, apprehension."
+  },
+  {
+    "name": "Agape",
+    "origin": "Greek",
+    "definition": "Feeling selfless, unconditional, devotional love."
+  },
+  {
+    "name": "Age-otori",
+    "origin": "Japanese",
+    "definition": "The bad feeling one gets after a terrible haircut."
+  },
+  {
+    "name": "Aggravated",
+    "origin": "",
+    "definition": "Feeling angry or displeased especially because of small problems or annoyances."
+  },
+  {
+    "name": "Aggressive",
+    "origin": "",
+    "definition": "Feeling ready or likely to attack or confront; feeling determined to get what you want."
+  },
+  {
+    "name": "Aggrieved",
+    "origin": "",
+    "definition": "Feeling troubled or distressed in spirit."
+  },
+  {
+    "name": "Agitated or Agitation",
+    "origin": "",
+    "definition": "Feeling troubled, nervous, disturbed or flustered."
+  },
+  {
+    "name": "Agog",
+    "origin": "",
+    "definition": "Feeling full of intense interest or excitement; eager."
+  },
+  {
+    "name": "Agony or agonized",
+    "origin": "",
+    "definition": "Intense feelings of physical or mental suffering."
+  },
+  {
+    "name": "Agreeable",
+    "origin": "",
+    "definition": "A feeling of being ready or willing to agree or consent; pleasing to the mind or the senses especially as according well with one’s tastes and needs."
+  },
+  {
+    "name": "Alarm or alarmed",
+    "origin": "",
+    "definition": "An anxious awareness of danger; apprehension."
+  },
+  {
+    "name": "Alert",
+    "origin": "",
+    "definition": "A feeling of being fully aware and attentive."
+  },
+  {
+    "name": "Alienated or Alienation",
+    "origin": "",
+    "definition": "Feeling withdrawn, socially isolated."
+  },
+  {
+    "name": "Aliveness",
+    "origin": "",
+    "definition": "A feeling of being full of energy and spirit; lively."
+  },
+  {
+    "name": "All-in",
+    "origin": "",
+    "definition": "Feeling engagement and full commitment or involvement without hesitation or restriction."
+  },
+  {
+    "name": "Alone",
+    "origin": "",
+    "definition": "Feeling lonely, lonesome; without companionship or association; feeling apart or separate from other people or things."
+  },
+  {
+    "name": "Aloof",
+    "origin": "",
+    "definition": "Feeling reserved or reticent; indifference; disinterested."
+  },
+  {
+    "name": "Amae",
+    "origin": "Japanese",
+    "definition": "The urge to crumple into the arms of a loved one to be coddled and comforted."
+  },
+  {
+    "name": "Amazed or amazement",
+    "origin": "",
+    "definition": "A feeling of great surprise or wonder."
+  },
+  {
+    "name": "Ambiguphobia",
+    "origin": "coined by American novelist David Foster Wallace",
+    "definition": "Feeling uncomfortable about leaving things open to interpretation."
+  },
+  {
+    "name": "Ambivalent",
+    "origin": "",
+    "definition": "Having mixed feeling about someone or something; being unable to choose between two courses of action."
+  },
+  {
+    "name": "Amenable",
+    "origin": "",
+    "definition": "A feeling of being ready or willing to answer, act, agree, or yield. Being open to influence, persuasion, or advice; agreeable."
+  },
+  {
+    "name": "Amped up",
+    "origin": "",
+    "definition": "Feeling heightened excitement or energy."
+  },
+  {
+    "name": "Amused",
+    "origin": "",
+    "definition": "A feeling of delight at being entertained."
+  },
+  {
+    "name": "Angry or Anger",
+    "origin": "",
+    "definition": "A strong feeling of displeasure aroused by some real or supposed grievance."
+  },
+  {
+    "name": "Anguish",
+    "origin": "",
+    "definition": "Extreme mental suffering or distress."
+  },
+  {
+    "name": "Animated",
+    "origin": "",
+    "definition": "Feeling full of life or action; lively."
+  },
+  {
+    "name": "Animosity",
+    "origin": "",
+    "definition": "A feeling of strong dislike or ill will arousing active hostility."
+  },
+  {
+    "name": "Annoyed or Annoyance",
+    "origin": "",
+    "definition": "Slightly angry; bothered; irritated."
+  },
+  {
+    "name": "Antagonistic",
+    "origin": "",
+    "definition": "Showing or feeling active opposition or hostility toward someone or something."
+  },
+  {
+    "name": "Anticipation",
+    "origin": "",
+    "definition": "An emotion involving pleasure, excitement, or anxiety in considering or awaiting an expected event; suspense."
+  },
+  {
+    "name": "Antsy",
+    "origin": "",
+    "definition": "Feeling restless, fidgety, impatient or eager to do something."
+  },
+  {
+    "name": "Anxiety or Anxious",
+    "origin": "",
+    "definition": "A vague unpleasant feeling that is experienced in anticipation of some danger or misfortune."
+  },
+  {
+    "name": "Apathy or Apathetic",
+    "origin": "",
+    "definition": "An absence or suppression of passion, emotion, excitement or enthusiasm."
+  },
+  {
+    "name": "Apoplectic",
+    "origin": "",
+    "definition": "Feeling extremely enraged."
+  },
+  {
+    "name": "Appalled",
+    "origin": "",
+    "definition": "Feeling overcome with dismay, horror, consternation or fear."
+  },
+  {
+    "name": "Apprehensive or Apprehension",
+    "origin": "",
+    "definition": "Feeling uneasy or fearful that something bad or unpleasant will happen."
+  },
+  {
+    "name": "Ardent",
+    "origin": "",
+    "definition": "A deep level of enthusiasm or passion."
+  },
+  {
+    "name": "Aroused",
+    "origin": "",
+    "definition": "A feeling of excitement or awareness; sexual excitement."
+  },
+  {
+    "name": "Ashamed",
+    "origin": "",
+    "definition": "A feeling of shame; distressed or embarrassed by feelings of guilt, foolishness, or disgrace."
+  },
+  {
+    "name": "Astonished or Astonishing",
+    "origin": "",
+    "definition": "A feeling of extreme surprise; amazed."
+  },
+  {
+    "name": "Ataracia",
+    "origin": "Greek",
+    "definition": "Feeling robust and lucid tranquility; peace of mind; calmness."
+  },
+  {
+    "name": "Attachment",
+    "origin": "",
+    "definition": "A feeling of affection or fondness for someone or something."
+  },
+  {
+    "name": "Attraction",
+    "origin": "",
+    "definition": "An interest, desire in, or gravitation to something or someone."
+  },
+  {
+    "name": "Audacious",
+    "origin": "",
+    "definition": "Feeling intrepidly daring; recklessly bold."
+  },
+  {
+    "name": "Aversion",
+    "origin": "",
+    "definition": "A feeling of sotrng dislike, opposition; disinclination."
+  },
+  {
+    "name": "Aware",
+    "origin": "Japanese",
+    "definition": "The bittersweetness of a brief, fading moment of transcendent beauty."
+  },
+  {
+    "name": "Awe or Awed",
+    "origin": "",
+    "definition": "A feeling of reverence, admiration, respect mixed with fear or wonder."
+  },
+  {
+    "name": "Aweary",
+    "origin": "",
+    "definition": "Feeling weary."
+  },
+  {
+    "name": "Awkward",
+    "origin": "",
+    "definition": "Feeling embarrassed, inadequate, uncomfortable or inconvenienced."
+  },
+  {
+    "name": "Awumbuk",
+    "origin": "from the Baining people, Papua New Guinea",
+    "definition": "Sadness, tiredness or boredom caused by the departure of visitors, friends or relatives."
+  },
+  {
+    "name": "Aylyak",
+    "origin": "Bulgarian",
+    "definition": "The art of not rushing or worrying; living without hurry or concern."
+  },
+  {
+    "name": "Bad",
+    "origin": "",
+    "definition": "Feeling pain or distress."
+  },
+  {
+    "name": "Bad tempered",
+    "origin": "",
+    "definition": "Easily annoyed or made angry."
+  },
+  {
+    "name": "Baffled or Bafflement",
+    "origin": "",
+    "definition": "Feeling confused, bewildered or perplexed."
+  },
+  {
+    "name": "Balanced",
+    "origin": "",
+    "definition": "A feeling of mental or emotional steadiness."
+  },
+  {
+    "name": "Bashful",
+    "origin": "",
+    "definition": "Feeling socially shy or timid; self-conscious; easily embarrassed and uncomfortable."
+  },
+  {
+    "name": "Basorexia",
+    "origin": "",
+    "definition": "The sudden urge to kiss someone."
+  },
+  {
+    "name": "Beat",
+    "origin": "",
+    "definition": "A feeling of phsyical or emotional weariness; fatigue; exhaustion."
+  },
+  {
+    "name": "Beaten",
+    "origin": "",
+    "definition": "The feeling of being in a state of exhaustion."
+  },
+  {
+    "name": "Beatitude",
+    "origin": "French",
+    "definition": "Feeling supreme happiness; a state of blessedness."
+  },
+  {
+    "name": "Bedgasm",
+    "origin": "",
+    "definition": "A feeling of complete and utter euphoria experienced when climbing into bed at the end of a very long day."
+  },
+  {
+    "name": "Befuddled",
+    "origin": "",
+    "definition": "Feeling confused, perplexed."
+  },
+  {
+    "name": "Beleaguered",
+    "origin": "",
+    "definition": "Suffering or being subjected to constant and repeated difficulties, opposition or criticism."
+  },
+  {
+    "name": "Bellicose",
+    "origin": "",
+    "definition": "Feeling inclined to fight; contentious; quarrelsome."
+  },
+  {
+    "name": "Belligerent",
+    "origin": "",
+    "definition": "An aggressive or fighting attitude; aggressively hostile."
+  },
+  {
+    "name": "Bemused",
+    "origin": "",
+    "definition": "Puzzled, bewildered or confused resulting from failure to understand; perplexed. Or, mildly amused in a detached way."
+  },
+  {
+    "name": "Bereaved or bereft",
+    "origin": "",
+    "definition": "The feelings of one who mourns a loss of a loved one; the feeling of intense grief."
+  },
+  {
+    "name": "Besotted",
+    "origin": "",
+    "definition": "Feeling blindly or utterly infatuated."
+  },
+  {
+    "name": "Bewildered",
+    "origin": "",
+    "definition": "Feeling baffled, confused, mystified or uncertain."
+  },
+  {
+    "name": "Bewitched",
+    "origin": "",
+    "definition": "To feel completely captivated, entranced, charmed, enchanted, possessed,mesmerized by someone or something."
+  },
+  {
+    "name": "Bitter or Bitterness",
+    "origin": "",
+    "definition": "A feeling of anger because of perceived unfair treatment."
+  },
+  {
+    "name": "Black",
+    "origin": "",
+    "definition": "Feeling very sad; gloomy."
+  },
+  {
+    "name": "Bleak",
+    "origin": "",
+    "definition": "A state of feeling hopeless, discouraged."
+  },
+  {
+    "name": "Bleary",
+    "origin": "",
+    "definition": "To feel dull or dimmed especially from fatigue or a lack of sleep; the feeling of being very tired."
+  },
+  {
+    "name": "Blessed",
+    "origin": "",
+    "definition": "A feeling of gratitude; bestowed upon. Feeling lucky to have something: health, love, fame, talent, or life itself."
+  },
+  {
+    "name": "Bliss or Blissful",
+    "origin": "",
+    "definition": "A state of extreme happiness and contentment."
+  },
+  {
+    "name": "Blocked",
+    "origin": "",
+    "definition": "Feeling stuck; an interruption or cessation especially of train of thought by competing thoughts or psychological suppression."
+  },
+  {
+    "name": "Blue",
+    "origin": "",
+    "definition": "Feeling low in spirits: melancholy."
+  },
+  {
+    "name": "Boghz",
+    "origin": "Persina",
+    "definition": "Feeling a knot in the throat; the physical sensation that builds in the throat or chest before crying."
+  },
+  {
+    "name": "Bold",
+    "origin": "",
+    "definition": "Feeling fearless; a daring spirit."
+  },
+  {
+    "name": "Bored or Boredom",
+    "origin": "",
+    "definition": "The feeling of being weary and restless through a lack of interest."
+  },
+  {
+    "name": "Bothered",
+    "origin": "",
+    "definition": "Feeling or showing agitation, worry, annoyance."
+  },
+  {
+    "name": "Brabant",
+    "origin": "coined by Douglas Adams and John Lloyd",
+    "definition": "Wanting to see how far you can push someone or to see what would happen if…"
+  },
+  {
+    "name": "Brave",
+    "origin": "",
+    "definition": "Feeling courage to face danger, fear, or difficulty."
+  },
+  {
+    "name": "Brokenhearted",
+    "origin": "",
+    "definition": "Feeling overcome by grief or despair."
+  },
+  {
+    "name": "Bull-headed",
+    "origin": "",
+    "definition": "Feeling determined to do what you want to do, especially without concerning others people’s point of view or feelings; obstinately opinionated."
+  },
+  {
+    "name": "Buoyant",
+    "origin": "",
+    "definition": "Feeling cheerful and behave in a lively way."
+  },
+  {
+    "name": "Buried",
+    "origin": "",
+    "definition": "A feeling of being overwhelmed with too much to do."
+  },
+  {
+    "name": "Burned out",
+    "origin": "",
+    "definition": "Feeling worn out or exhausted, especially as a result of long-term stress."
+  },
+  {
+    "name": "Bushed",
+    "origin": "",
+    "definition": "Feeling exhausted, tired."
+  },
+  {
+    "name": "Calculating",
+    "origin": "",
+    "definition": "Feeling the need to control situations to your own advantage in a way that’s slightly unpleasant and causes people not to trust you."
+  },
+  {
+    "name": "Calm",
+    "origin": "",
+    "definition": "The mental state of peace and tranquility; feeling free from agitation, excitement, disturbance, mental stress or anxiety; serenity."
+  },
+  {
+    "name": "Cantankerous",
+    "origin": "",
+    "definition": "Feeling bad-tempered, argumentative, and uncooperative."
+  },
+  {
+    "name": "Capable",
+    "origin": "",
+    "definition": "The feeling of having competence and confidence that you are able to do something well."
+  },
+  {
+    "name": "Capricious",
+    "origin": "",
+    "definition": "A disposition to do things impulsively; unpredictably."
+  },
+  {
+    "name": "Carefree",
+    "origin": "",
+    "definition": "The cheerful feeling you have when you are free from troubles and without worry."
+  },
+  {
+    "name": "Careless",
+    "origin": "",
+    "definition": "Feeling indifferent; unconcerned; thoughtless."
+  },
+  {
+    "name": "Caring",
+    "origin": "",
+    "definition": "Feeling concern and empathy for others."
+  },
+  {
+    "name": "Cautious",
+    "origin": "",
+    "definition": "Feeling the need to avoid risks, usually prompted by avoiding danger."
+  },
+  {
+    "name": "Cavalier",
+    "origin": "",
+    "definition": "Feeling assumptive; haughty; self-asserting."
+  },
+  {
+    "name": "Centered",
+    "origin": "",
+    "definition": "Feeling well-balanced, stable and self-confident."
+  },
+  {
+    "name": "Chagrin or Chagrined",
+    "origin": "",
+    "definition": "A feeling of embarrassment or distress caused by failure or disappointment."
+  },
+  {
+    "name": "Charitable",
+    "origin": "",
+    "definition": "Feeling full of love and goodwill towards others; benevolent."
+  },
+  {
+    "name": "Charmed",
+    "origin": "",
+    "definition": "Feeling extremely lucky or fortunate as if protected by a charm or spell."
+  },
+  {
+    "name": "Cheerful",
+    "origin": "",
+    "definition": "A feeling of joy or good spirits."
+  },
+  {
+    "name": "Cheesed off",
+    "origin": "",
+    "definition": "Greatly annoyed; out of patience."
+  },
+  {
+    "name": "Chesty",
+    "origin": "",
+    "definition": "Feeling proudly or arrogantly self-assertive."
+  },
+  {
+    "name": "Chipper",
+    "origin": "",
+    "definition": "Feeling cheerful; cheery; upbeat."
+  },
+  {
+    "name": "Circumspect",
+    "origin": "",
+    "definition": "Feeling thoughtful; prudent; cautious."
+  },
+  {
+    "name": "Clear",
+    "origin": "",
+    "definition": "Feeling free from doubt; sure."
+  },
+  {
+    "name": "Clearheaded",
+    "origin": "",
+    "definition": "The feeling of a clear, orderly mind."
+  },
+  {
+    "name": "Closeness",
+    "origin": "",
+    "definition": "Feeling connected; near; intimate; kinship."
+  },
+  {
+    "name": "Cocky",
+    "origin": "",
+    "definition": "Feeling boldly or brashly self-confident."
+  },
+  {
+    "name": "Cold",
+    "origin": "",
+    "definition": "Without warmth or feeling; indifferent; not cordial or kind."
+  },
+  {
+    "name": "Collywobbles, the",
+    "origin": "",
+    "definition": "An uncomfortable feeling in the stomach caused by feelings of nervousness, slight fear or anxiety."
+  },
+  {
+    "name": "Comfortable or Comfort",
+    "origin": "",
+    "definition": "A sense of physical or psychological ease; feeling contented."
+  },
+  {
+    "name": "Commuovere",
+    "origin": "Italian",
+    "definition": "Heartwarming; to stir, to touch, to be moved to tears."
+  },
+  {
+    "name": "Compassion or Compassionate",
+    "origin": "",
+    "definition": "A feeling of deep sympathy or sorrow for another stricken by misfortune, accompanied by a strong desire to alleviate the suffering."
+  },
+  {
+    "name": "Compersion",
+    "origin": "",
+    "definition": "An empathetic state of happiness and joy experienced when another individual experiences happiness and joy; the opposite of jealousy."
+  },
+  {
+    "name": "Complacent",
+    "origin": "",
+    "definition": "Feeling smug or uncritical satisfaction with oneself or one’s achievement, often without awareness of actual dangers or deficiencies."
+  },
+  {
+    "name": "Compliant",
+    "origin": "",
+    "definition": "Feeling willing to do whatever you are asked or ordered to do."
+  },
+  {
+    "name": "Composed",
+    "origin": "",
+    "definition": "Feeling calm and showing no nervousness or agitation."
+  },
+  {
+    "name": "Compulsive",
+    "origin": "",
+    "definition": "Feeling an irresistible urge, especially one that is against one’s conscious wishes."
+  },
+  {
+    "name": "Compunction",
+    "origin": "",
+    "definition": "A feeling of guilt or moral scruple that prevents or follows the doing of something bad."
+  },
+  {
+    "name": "Conceit",
+    "origin": "",
+    "definition": "Feeling an excessively favorable opinion of one’s own ability, importance, wit, etc."
+  },
+  {
+    "name": "Concerned",
+    "origin": "",
+    "definition": "Feeling worried, troubled or anxious; the feeling of sympathy."
+  },
+  {
+    "name": "Confident",
+    "origin": "",
+    "definition": "The feeling or showing of confidence in oneself; self-assured."
+  },
+  {
+    "name": "Confused or Confusion",
+    "origin": "",
+    "definition": "The feeling of being unable to think clearly or understand something; bewildered."
+  },
+  {
+    "name": "Connected or connection",
+    "origin": "",
+    "definition": "The feeling of affinity with or in touch with someone who cares about us."
+  },
+  {
+    "name": "Considerate",
+    "origin": "",
+    "definition": "Feeling regard for another’s feelings, circumstances; thoughtfulness."
+  },
+  {
+    "name": "Contempt or Contemptuous",
+    "origin": "",
+    "definition": "The feeling that a person or a thing is worthless or beneath consideration; scornful; disdain."
+  },
+  {
+    "name": "Content or Contentment",
+    "origin": "",
+    "definition": "An emotional state of satisfaction with what one is or has; not wanting more or anything else."
+  },
+  {
+    "name": "Contrite",
+    "origin": "",
+    "definition": "Feeling or expressing remorse or penitence; affected by guilt."
+  },
+  {
+    "name": "Contrition",
+    "origin": "",
+    "definition": "Feeling remorseful and penitent."
+  },
+  {
+    "name": "Cooperative",
+    "origin": "",
+    "definition": "Desire to work with others with an open, agreeable spirit for a common purpose or goal."
+  },
+  {
+    "name": "Courageous or Courage",
+    "origin": "",
+    "definition": "An emotional state that allows one the ability to act on one’s beliefs despite danger or disapproval."
+  },
+  {
+    "name": "Crabby",
+    "origin": "",
+    "definition": "Feeling easily irritated; grouchy."
+  },
+  {
+    "name": "Cramped",
+    "origin": "",
+    "definition": "Feeling confined; uncomfortably confined by lack of space."
+  },
+  {
+    "name": "Cranky",
+    "origin": "",
+    "definition": "The feeling of being easily annoyed; Ill-tempered; irritable; grouchy; cross."
+  },
+  {
+    "name": "Craving",
+    "origin": "",
+    "definition": "An intense, urgent desire for some particular thing."
+  },
+  {
+    "name": "Crazed or Crazy",
+    "origin": "",
+    "definition": "Feeling mentally deranged; to be, or to become annoyed or angry."
+  },
+  {
+    "name": "Crestfallen",
+    "origin": "",
+    "definition": "Feeling shame or humiliation; dejected."
+  },
+  {
+    "name": "Cross",
+    "origin": "",
+    "definition": "Feeling annoyed, irritated or angry."
+  },
+  {
+    "name": "Crotchety",
+    "origin": "",
+    "definition": "Feeling irritable; ill-tempered."
+  },
+  {
+    "name": "Cruel",
+    "origin": "",
+    "definition": "Feeling enjoyment at seeing the pain or distress of others; causing pain and suffering."
+  },
+  {
+    "name": "Crushed",
+    "origin": "",
+    "definition": "Feeling overwhelmingly disappointed or embarrassed."
+  },
+  {
+    "name": "Curious or Curiosity",
+    "origin": "",
+    "definition": "A strong desire or eagerness to know or learn something."
+  },
+  {
+    "name": "Cyberchondria",
+    "origin": "",
+    "definition": "An unfounded escalation of anxiety and concerns about “symptoms” of an “illness” fueled by Internet “research”."
+  },
+  {
+    "name": "Cynical or Cynicism",
+    "origin": "",
+    "definition": "A feeling of distrusting or disparaging the motives of others; pessimistic."
+  },
+  {
+    "name": "Dadirri",
+    "origin": "Australian Aboriginal",
+    "definition": "A deep, spiritual feeling or act of reflective and respectful listening."
+  },
+  {
+    "name": "Daring",
+    "origin": "",
+    "definition": "Feeling adventurous courage."
+  },
+  {
+    "name": "Dazed",
+    "origin": "",
+    "definition": "The feeling of being unable to think clearly or act normally due to shock, bewilderment, fatigue or shock; to be stunned."
+  },
+  {
+    "name": "Dazzled",
+    "origin": "",
+    "definition": "To feel extremely impressed by someone’s skill, qualities or beauty."
+  },
+  {
+    "name": "Dead or deadened",
+    "origin": "",
+    "definition": "Incapable of being stirred emotionally or intellectually; feeling very tired, lacking power to move, feel or respond."
+  },
+  {
+    "name": "Defeated",
+    "origin": "",
+    "definition": "The feeling that accompanies an experience of being thwarted in attaining your goals; frustration by the nullification or prevention of success."
+  },
+  {
+    "name": "Defiance or Defiant",
+    "origin": "",
+    "definition": "A disposition to challenge, resist or fight; resisting to behave or conform to what is asked or expected; doing the opposite of what is expected; unwilling to accept criticism or disapproval."
+  },
+  {
+    "name": "Dejected",
+    "origin": "",
+    "definition": "Feeling low in spirits; depressed; miserable; unhappy."
+  },
+  {
+    "name": "Delight or delighted",
+    "origin": "",
+    "definition": "A feeling of extreme pleasure, excitement or satisfaction."
+  },
+  {
+    "name": "Demoralized",
+    "origin": "",
+    "definition": "The feeling of discouragement; to upset or weaken the morale of what is good or true or morally right."
+  },
+  {
+    "name": "Dependent",
+    "origin": "",
+    "definition": "Feeling the need to rely on others for aid, support or favor to succeed or survive."
+  },
+  {
+    "name": "Depleted",
+    "origin": "",
+    "definition": "The feeling of being exhausted; having reduced capacity."
+  },
+  {
+    "name": "Depressed or Depression",
+    "origin": "",
+    "definition": "The feeling of despondency, general unhappiness; without hope; a lack of agency and a loss of interest in activities."
+  },
+  {
+    "name": "Desasosiego",
+    "origin": "Spanish",
+    "definition": "Feeling unrest; unease."
+  },
+  {
+    "name": "Desire",
+    "origin": "",
+    "definition": "A strong feeling of wanting to have something or wishing for something to happen."
+  },
+  {
+    "name": "Desolate",
+    "origin": "",
+    "definition": "Devoid of cheer or comfort where there is a feeling of utter aloneness or lack of human contact."
+  },
+  {
+    "name": "Despair or Despondent",
+    "origin": "",
+    "definition": "The feeling of complete loss or absence of hope."
+  },
+  {
+    "name": "Detached",
+    "origin": "",
+    "definition": "The feeling of being separate or disconnected; aloof."
+  },
+  {
+    "name": "Determined",
+    "origin": "",
+    "definition": "The feeling that you are going to do something and that you will not allow anyone or anything to stop you; feeling resolve."
+  },
+  {
+    "name": "Deterred",
+    "origin": "",
+    "definition": "Feeling discouraged from doing something often because of doubt or fear of consequences."
+  },
+  {
+    "name": "Devastated",
+    "origin": "",
+    "definition": "Feeling overwhelmed by sadness; emotionally wrecked."
+  },
+  {
+    "name": "Devious",
+    "origin": "",
+    "definition": "To operate in a slick, cunning, deceptive, dishonest manner."
+  },
+  {
+    "name": "Devotion",
+    "origin": "",
+    "definition": "Feelings of ardent love, loyalty or enthusiasm for a person, activity or cause."
+  },
+  {
+    "name": "Disappointed or Disappointment",
+    "origin": "",
+    "definition": "A feeling of dissatisfaction caused by the nonfulfillment of one’s hopes or expectations."
+  },
+  {
+    "name": "Disapproval",
+    "origin": "",
+    "definition": "Feeling an unfavorable opinion; belief that someone or something is bad."
+  },
+  {
+    "name": "Discombobulated",
+    "origin": "",
+    "definition": "Feeling disconnected, unbalanced or forgetful."
+  },
+  {
+    "name": "Disconcerted",
+    "origin": "",
+    "definition": "Feeling perturbed, anxious, confused or embarrassed."
+  },
+  {
+    "name": "Disconnected or Disconnection",
+    "origin": "",
+    "definition": "A feeling of being separated, detached."
+  },
+  {
+    "name": "Disconsolate",
+    "origin": "",
+    "definition": "Dejected; hopelessly unhappy; cheerless."
+  },
+  {
+    "name": "Discontent or Discontented",
+    "origin": "",
+    "definition": "A longing for something better than the present situation; a lack of satisfaction or contentment."
+  },
+  {
+    "name": "Discounted",
+    "origin": "",
+    "definition": "Feeling less than; minimized; unappreciated."
+  },
+  {
+    "name": "Discouraged",
+    "origin": "",
+    "definition": "The feeling of despair or lack of confidence in the face of obstacles."
+  },
+  {
+    "name": "Disdainful",
+    "origin": "",
+    "definition": "Feeling someone or something is unworthy of one’s consideration or respect; contempt."
+  },
+  {
+    "name": "Disenchanted",
+    "origin": "",
+    "definition": "Feeling disappointed about someone or something you previously respected or admired; disillusionment."
+  },
+  {
+    "name": "Disengaged",
+    "origin": "",
+    "definition": "Feeling emotionally detached; lacking attention, engagement, focus or interest."
+  },
+  {
+    "name": "Disgruntled",
+    "origin": "",
+    "definition": "A feeling of being unhappy, annoyed or dissatisfied."
+  },
+  {
+    "name": "Disgusted or Disgust",
+    "origin": "",
+    "definition": "A feeling of revulsion or strong disapproval aroused by something unpleasant or offensive."
+  },
+  {
+    "name": "Disheartened",
+    "origin": "",
+    "definition": "Feeling that one has lost hope, enthusiasm or courage; a loss of spirit."
+  },
+  {
+    "name": "Disillusioned",
+    "origin": "",
+    "definition": "Feeling disappointed in someone or something that one discovers to be less good than one had believed."
+  },
+  {
+    "name": "Disinterested",
+    "origin": "",
+    "definition": "Feeling or having no interest in something."
+  },
+  {
+    "name": "Dislike",
+    "origin": "",
+    "definition": "A feeling of distaste, aversion, disapproval or hostility."
+  },
+  {
+    "name": "Dismal",
+    "origin": "",
+    "definition": "Feeling devoid of cheer or comfort."
+  },
+  {
+    "name": "Dismay or Dismayed",
+    "origin": "",
+    "definition": "A sudden or complete loss of courage or resolution in the face of trouble, alarm or danger; overwhelming and disabling terror; sinking of the spirits."
+  },
+  {
+    "name": "Dismissive",
+    "origin": "",
+    "definition": "Feeling or showing that something is unworthy of consideration."
+  },
+  {
+    "name": "Dispirited",
+    "origin": "",
+    "definition": "To feel deprived of morale or enthusiasm."
+  },
+  {
+    "name": "Displeased or Displeasure",
+    "origin": "",
+    "definition": "A feeling of annoyance or disapproval."
+  },
+  {
+    "name": "Disquieted",
+    "origin": "",
+    "definition": "A feeling of unease, anxiety."
+  },
+  {
+    "name": "Dissatisfied",
+    "origin": "",
+    "definition": "Feeling a lack of satisfaction; discontent."
+  },
+  {
+    "name": "Distant",
+    "origin": "",
+    "definition": "Feeling reserved, removed or aloof."
+  },
+  {
+    "name": "Distaste",
+    "origin": "",
+    "definition": "A feeling of intense dislike; an aversion to."
+  },
+  {
+    "name": "Distracted or distraction",
+    "origin": "",
+    "definition": "Feeling unable to concentrate or give attention to something."
+  },
+  {
+    "name": "Distraught",
+    "origin": "",
+    "definition": "A feeling of being very worried and upset; agitated with doubt, mental conflict or pain."
+  },
+  {
+    "name": "Distress or Distressed",
+    "origin": "",
+    "definition": "Great anxiety, strain, difficulties, sorrow, or pain."
+  },
+  {
+    "name": "Disturbed",
+    "origin": "",
+    "definition": "Feeling upset, worried, unhappy or deep concern."
+  },
+  {
+    "name": "Dither",
+    "origin": "",
+    "definition": "A highly nervous, excited or agitated state."
+  },
+  {
+    "name": "Divided",
+    "origin": "",
+    "definition": "Feeling torn; the experience of having conflicting interests, assessments, or states; disunited."
+  },
+  {
+    "name": "Docile",
+    "origin": "",
+    "definition": "Feeling submissive; quiet."
+  },
+  {
+    "name": "Dogged",
+    "origin": "",
+    "definition": "Feeling or showing tenacity and grim persistence."
+  },
+  {
+    "name": "Dolce far niente",
+    "origin": "Italian",
+    "definition": "The pleasure of doing nothing."
+  },
+  {
+    "name": "Doleful",
+    "origin": "",
+    "definition": "Feeling full of grief; cheerless; sad."
+  },
+  {
+    "name": "Done",
+    "origin": "",
+    "definition": "Feeling doomed to failure, defeat or death; feeling physically exhausted."
+  },
+  {
+    "name": "Doubt",
+    "origin": "",
+    "definition": "A feeling of uncertainty or lack of conviction."
+  },
+  {
+    "name": "Down",
+    "origin": "",
+    "definition": "Feeling unhappy; depressed; low in spirit; dejected."
+  },
+  {
+    "name": "Down in the mouth",
+    "origin": "",
+    "definition": "Sad or depressed."
+  },
+  {
+    "name": "Downcast",
+    "origin": "",
+    "definition": "Feeling despondent."
+  },
+  {
+    "name": "Downhearted",
+    "origin": "",
+    "definition": "Downcast; dejected."
+  },
+  {
+    "name": "Drained",
+    "origin": "",
+    "definition": "A feeling of exhaustion."
+  },
+  {
+    "name": "Dread or dreadful",
+    "origin": "",
+    "definition": "Fearful expectation or anticipation; an extreme reluctance to meet or face; trepidation."
+  },
+  {
+    "name": "Dreary",
+    "origin": "",
+    "definition": "Feeling discouragement resulting from sustained dullness or futility."
+  },
+  {
+    "name": "Ducky",
+    "origin": "",
+    "definition": "A feeling that everything is fine."
+  },
+  {
+    "name": "Duende",
+    "origin": "Spanish",
+    "definition": "The mysterious power we feel when a work of art deeply moves us."
+  },
+  {
+    "name": "Dull",
+    "origin": "",
+    "definition": "Feeling mentally slow; uninteresting; lacking zest; listless."
+  },
+  {
+    "name": "Dwaal",
+    "origin": "Africaans",
+    "definition": "A dreamy, dazes, or absent-minded state."
+  },
+  {
+    "name": "Dyspeptic",
+    "origin": "",
+    "definition": "Feeling indigestion or irritability."
+  },
+  {
+    "name": "Dysphoric",
+    "origin": "",
+    "definition": "Feeling very unhappy, uneasy, or dissatisfied."
+  },
+  {
+    "name": "Dépaysement",
+    "origin": "French",
+    "definition": "The disorienting feeling of being an outsider."
+  },
+  {
+    "name": "Eager or eagerness",
+    "origin": "",
+    "definition": "Enthusiasm or impatience to do or to have something."
+  },
+  {
+    "name": "Earnest",
+    "origin": "",
+    "definition": "Feeling sincere and complete conviction; purposeful."
+  },
+  {
+    "name": "Easy-going",
+    "origin": "",
+    "definition": "Relaxed and not easily upset or worried; relaxed and casual in manner."
+  },
+  {
+    "name": "Ebullient",
+    "origin": "",
+    "definition": "Feeling cheerful and full of energy."
+  },
+  {
+    "name": "Ecstatic or ecstasy",
+    "origin": "",
+    "definition": "An overwhelming feeling of great happiness or joyful excitement."
+  },
+  {
+    "name": "Edgy",
+    "origin": "",
+    "definition": "A feeling of tension or irritability."
+  },
+  {
+    "name": "Ei viitsi",
+    "origin": "Estonian",
+    "definition": "The feeling of slight laziness, can’t be bothered by anything. A lack of desire to work or go anywhere."
+  },
+  {
+    "name": "Eilkrankheit",
+    "origin": "German",
+    "definition": "Feeling an overwhelming and continual sense of urgency."
+  },
+  {
+    "name": "Elated or Elation",
+    "origin": "",
+    "definition": "A feeling marked by high spirits; an exhilarating psychological state of pride and optimism; an absence of depression."
+  },
+  {
+    "name": "Elegiac",
+    "origin": "",
+    "definition": "The feeling or expression of sorrow often for something in the past."
+  },
+  {
+    "name": "Elevated",
+    "origin": "",
+    "definition": "Exhilarated in mood or feeling."
+  },
+  {
+    "name": "Emasculated",
+    "origin": "",
+    "definition": "To feel deprived of or shame around lacking virility, strength or vigor."
+  },
+  {
+    "name": "Embarrassed or Embarrassment",
+    "origin": "",
+    "definition": "A feeling of self-consciousness, shame, awkwardness and distress."
+  },
+  {
+    "name": "Emboldened",
+    "origin": "",
+    "definition": "A feeling of boldness, courage or resolution."
+  },
+  {
+    "name": "Empathy",
+    "origin": "",
+    "definition": "Understanding, being aware of and entering into another’s feelings, thoughts and experience."
+  },
+  {
+    "name": "Empowered",
+    "origin": "",
+    "definition": "The feeling that one has the knowledge, confidence, means, or ability to do things or make decisions for oneself."
+  },
+  {
+    "name": "Empty",
+    "origin": "",
+    "definition": "Feeling unfulfilled; feeling you or your life has a lack of purpose and meaning; inner desolation; an absence of joy or hope or satisfaction; a feeling like you’ve lost everything."
+  },
+  {
+    "name": "Enamored",
+    "origin": "",
+    "definition": "Feeling full of love or admiration for someone or something; besotted."
+  },
+  {
+    "name": "Enchanted",
+    "origin": "",
+    "definition": "Feeling delightfully pleased or charmed; feeling as if one has been placed under a spell."
+  },
+  {
+    "name": "Encouraged",
+    "origin": "",
+    "definition": "Feeling inspired with courage, spirit or hope to move forward."
+  },
+  {
+    "name": "Encumbered",
+    "origin": "",
+    "definition": "Feeling restricted or burdened."
+  },
+  {
+    "name": "Energized or Energetic",
+    "origin": "",
+    "definition": "Feeling vigor and robust capacity for forward movement."
+  },
+  {
+    "name": "Engaged",
+    "origin": "",
+    "definition": "A feeling of being deeply interested; emotional involvement or commitment."
+  },
+  {
+    "name": "Engrossed",
+    "origin": "",
+    "definition": "A focus and an engagement of one’s complete attention."
+  },
+  {
+    "name": "Enjoyment",
+    "origin": "",
+    "definition": "Feeling a happiness, pleasure or satisfaction from something."
+  },
+  {
+    "name": "Enraged",
+    "origin": "",
+    "definition": "Filled with rage and anger."
+  },
+  {
+    "name": "Enrapt or Enraptured",
+    "origin": "",
+    "definition": "A feeling of being wholly absorbed; transported; filled with delight."
+  },
+  {
+    "name": "Enthralled or Enthrallment",
+    "origin": "",
+    "definition": "A feeling of being spellbound; a feeling of great enchantment for something wonderful and unusual."
+  },
+  {
+    "name": "Enthused, Enthusiastic or Enthusiasm",
+    "origin": "",
+    "definition": "Intense and eager excitement, enjoyment, interest, or approval."
+  },
+  {
+    "name": "Entranced",
+    "origin": "",
+    "definition": "A feeling of being carried away with wonder, delight, rapture or enchantment."
+  },
+  {
+    "name": "Envy or Envious",
+    "origin": "",
+    "definition": "A painful or resentful awareness of an advantage enjoyed by another joined with a desire to possess the same advantage; a feeling of discontent or resentful longing aroused by someone else’s possessions, qualities, or luck."
+  },
+  {
+    "name": "Equanimity",
+    "origin": "",
+    "definition": "A feeling of evenness of mind especially under stress."
+  },
+  {
+    "name": "Eudaimonia",
+    "origin": "Greek",
+    "definition": "A sense of fulfillment and flourishing; a contented state of being happy, healthy and prosperous."
+  },
+  {
+    "name": "Eunoia",
+    "origin": "Greek",
+    "definition": "Good, beautiful thinking; a well mind."
+  },
+  {
+    "name": "Euphoric or Euphoria",
+    "origin": "",
+    "definition": "A feeling or state of intense excitement and happiness."
+  },
+  {
+    "name": "Evighed",
+    "origin": "Danish",
+    "definition": "The felt eternity of the present moment."
+  },
+  {
+    "name": "Exasperated or Exasperation",
+    "origin": "",
+    "definition": "A feeling of intense irritation or annoyance."
+  },
+  {
+    "name": "Excited or Excitement",
+    "origin": "",
+    "definition": "A feeling of great enthusiasm and eagerness; a heighted state of energy."
+  },
+  {
+    "name": "Exhausted",
+    "origin": "",
+    "definition": "Feeling completely or almost depleted of energy; extremely tired."
+  },
+  {
+    "name": "Exhilarated",
+    "origin": "",
+    "definition": "Feeling very happy and excited or elated."
+  },
+  {
+    "name": "Exonerated",
+    "origin": "",
+    "definition": "A feeling of being relieved of accusation, blame, responsibility, obligation or hardship."
+  },
+  {
+    "name": "Expectant",
+    "origin": "",
+    "definition": "A feeling of looking forward to something."
+  },
+  {
+    "name": "Explosive",
+    "origin": "",
+    "definition": "Feeling and showing powerful and sudden emotion."
+  },
+  {
+    "name": "Exposed",
+    "origin": "",
+    "definition": "Feeling unprotected; unsafe."
+  },
+  {
+    "name": "Extroverted",
+    "origin": "",
+    "definition": "Feeling enjoyment talking to and being with other people; seeking outward engagement with others."
+  },
+  {
+    "name": "Exuberant",
+    "origin": "",
+    "definition": "Feeling effusively and almost uninhibitedly enthusiastic."
+  },
+  {
+    "name": "Fago",
+    "origin": "Ifaluk",
+    "definition": "A unique emotional concept that blurs the boundaries between compassion, sadness, and love. It is the pity felt for someone in need, which compels us to care for them, but it is also haunted by a strong sense that one day we will lose them."
+  },
+  {
+    "name": "Fair",
+    "origin": "",
+    "definition": "Feeling neutral – not bad, but not very good."
+  },
+  {
+    "name": "Famished",
+    "origin": "",
+    "definition": "Feeling intensely hungry."
+  },
+  {
+    "name": "Fascinated or Fascination",
+    "origin": "",
+    "definition": "A feeling of being transfixed; spellbound; an intense interest in something."
+  },
+  {
+    "name": "Fatalistic",
+    "origin": "",
+    "definition": "Feeling futility; the feeling that no matter what one does, events are determined by an impersonal fate and cannot be changed by human beings."
+  },
+  {
+    "name": "Fatigue or Fatigued",
+    "origin": "",
+    "definition": "Feeling weariness or exhaustion from labor, exertion or stress; a state or attitude of indifference or apathy brought on by overexposure."
+  },
+  {
+    "name": "Fear or fearful",
+    "origin": "",
+    "definition": "An unpleasant and often strong emotion that is caused by the anticipation or awareness of some real or imagined danger, pain, or harm. Note: Every fear and phobia are not listed here. If you are interested, Google “list of phobias.”"
+  },
+  {
+    "name": "Feierabend",
+    "origin": "German",
+    "definition": "The festive mood that arrives at the end of a working day."
+  },
+  {
+    "name": "Fernweh",
+    "origin": "German",
+    "definition": "Feeling homesickness for the unknown; the call of ‘far away places.’"
+  },
+  {
+    "name": "Ferocity",
+    "origin": "",
+    "definition": "Feeling fierce or ferocious."
+  },
+  {
+    "name": "Festive",
+    "origin": "",
+    "definition": "Feeling joyful."
+  },
+  {
+    "name": "Fidgety",
+    "origin": "",
+    "definition": "Feeling restless; antsy."
+  },
+  {
+    "name": "Fiero",
+    "origin": "Italian",
+    "definition": "Feeling pride or satisfaction in meeting a difficult challenge."
+  },
+  {
+    "name": "Fired up",
+    "origin": "",
+    "definition": "Feeling overwhelming enthusiasm, anger or another strong emotion."
+  },
+  {
+    "name": "Flummoxed",
+    "origin": "",
+    "definition": "Feeling bewildered or perplexed."
+  },
+  {
+    "name": "Flustered",
+    "origin": "",
+    "definition": "Feeling agitated confusion."
+  },
+  {
+    "name": "Fondness",
+    "origin": "",
+    "definition": "Feeling a great liking, affection or love for someone or something."
+  },
+  {
+    "name": "Foolish",
+    "origin": "",
+    "definition": "Feeling unwise, stupid or not showing wise judgment."
+  },
+  {
+    "name": "Forelsket",
+    "origin": "Norwegian",
+    "definition": "The indestructible euphoria experienced as you begin to fall in love."
+  },
+  {
+    "name": "Forgiving",
+    "origin": "",
+    "definition": "Feeling ready and willing to forgive."
+  },
+  {
+    "name": "Forlorn",
+    "origin": "",
+    "definition": "Feeling sad and lonely because of isolation or desertion."
+  },
+  {
+    "name": "Formal feeling, a",
+    "origin": "coined by Emily Dickinson",
+    "definition": "The fragile emotional equilibrium that settles heavily over a survivor of recent trauma or profound grief."
+  },
+  {
+    "name": "Fortunate",
+    "origin": "",
+    "definition": "Feeling lucky; fortuitous."
+  },
+  {
+    "name": "Fragile",
+    "origin": "",
+    "definition": "Feeling delicate, frail; easily broken or destroyed."
+  },
+  {
+    "name": "Fraud, feeling like a",
+    "origin": "",
+    "definition": "A feeling that one is not what he or she pretends to be or is represented to be."
+  },
+  {
+    "name": "Frazzled",
+    "origin": "",
+    "definition": "An emotional state of extreme nervous fatigue or agitation."
+  },
+  {
+    "name": "Free",
+    "origin": "",
+    "definition": "Feeling uncontained, unbound, unrestricted or impeded; open; clear."
+  },
+  {
+    "name": "Free-swinging",
+    "origin": "",
+    "definition": "Feeling bold, forthright, and heedless of personal consequences."
+  },
+  {
+    "name": "Fresh",
+    "origin": "",
+    "definition": "Feeling full of or renewed in vigor."
+  },
+  {
+    "name": "Friendly",
+    "origin": "",
+    "definition": "Feeling and exhibiting kindly interest and goodwill toward others."
+  },
+  {
+    "name": "Frightened or Fright",
+    "origin": "",
+    "definition": "An emotion experienced in anticipation of some specific pain or danger (usually accompanied by a desire to flee or fight)."
+  },
+  {
+    "name": "Frustrated or Frustration",
+    "origin": "",
+    "definition": "The feeling of being upset, discouraged, angry or annoyed as a result of being unable to change or achieve unfulfilled goals, desires or needs."
+  },
+  {
+    "name": "Fulfilled",
+    "origin": "",
+    "definition": "Feeling satisfaction and happiness; feeling that one’s abilities and talents are being fully used."
+  },
+  {
+    "name": "Funny",
+    "origin": "",
+    "definition": "Feeling out of sorts; not feel yourself; to have a strong premonition or belief in a particular future event."
+  },
+  {
+    "name": "Fury or Furious",
+    "origin": "",
+    "definition": "Intense, disordered and often destructive rage or violent anger."
+  },
+  {
+    "name": "Gaiety",
+    "origin": "",
+    "definition": "A festive merry feeling."
+  },
+  {
+    "name": "Gay",
+    "origin": "",
+    "definition": "Feeling happily excited; buoyant; cheerful."
+  },
+  {
+    "name": "Geborgenheit",
+    "origin": "German",
+    "definition": "Feeling protected and completely safe from hard."
+  },
+  {
+    "name": "Generous",
+    "origin": "",
+    "definition": "Feeling a willingness to share money, help, kindness; feeling bountiful."
+  },
+  {
+    "name": "Gezelligheid",
+    "origin": "Dutch",
+    "definition": "A particular feeling of coziness; both physical circumstances and an emotional state of feeling ‘held’ and comforted."
+  },
+  {
+    "name": "Giddy",
+    "origin": "",
+    "definition": "Feeling joyful elation."
+  },
+  {
+    "name": "Gigil",
+    "origin": "Tagalog",
+    "definition": "The urge to pinch or squeeze something that is unbearably cute."
+  },
+  {
+    "name": "Glad",
+    "origin": "",
+    "definition": "Feeling pleased; delighted."
+  },
+  {
+    "name": "Gladsome",
+    "origin": "",
+    "definition": "Giving or showing joy; the feeling that comes when good things happen to people we’re fond of."
+  },
+  {
+    "name": "Glee or gleeful",
+    "origin": "",
+    "definition": "A feeling of great delight, especially from one’s own good fortune or another’s misfortune."
+  },
+  {
+    "name": "Gloomy",
+    "origin": "",
+    "definition": "Feeling low in spirits."
+  },
+  {
+    "name": "Glum or Glumness",
+    "origin": "",
+    "definition": "A gloomy ill-tempered feeling; a silent dispiritedness."
+  },
+  {
+    "name": "Goya",
+    "origin": "Urdu",
+    "definition": "The feeling of being completely absorbed in a storyline due to fantastic storytelling. Sometimes the suspension of disbelief follows the reader into real life."
+  },
+  {
+    "name": "Grace",
+    "origin": "",
+    "definition": "A feeling and experience of being in God’s favor and having our burdens lifted from us from time to time."
+  },
+  {
+    "name": "Graceless",
+    "origin": "",
+    "definition": "Feeling that one lacks grace, charm, or elegance."
+  },
+  {
+    "name": "Gracious",
+    "origin": "",
+    "definition": "Feeling generosity of spirit; kind; courteous and compassionate."
+  },
+  {
+    "name": "Grateful",
+    "origin": "",
+    "definition": "The feeling of appreciation of benefits received."
+  },
+  {
+    "name": "Gratified",
+    "origin": "",
+    "definition": "Feeling satisfaction or pleased."
+  },
+  {
+    "name": "Gratitude or grateful",
+    "origin": "",
+    "definition": "Feeling thankfulness and appreciation."
+  },
+  {
+    "name": "Great",
+    "origin": "",
+    "definition": "The feeling that situations, events, your mental or physical state are considerably above average."
+  },
+  {
+    "name": "Greedy",
+    "origin": "",
+    "definition": "Feeling excessively or inordinately desirous of wealth, profit, etc."
+  },
+  {
+    "name": "Greng Jai",
+    "origin": "Thai",
+    "definition": "The feeling of being reluctant to accept another’s offer of help because of the bother it would cause them."
+  },
+  {
+    "name": "Grief or Grief-stricken",
+    "origin": "",
+    "definition": "Intense sorrow, poignant distress caused by or as if by bereavement."
+  },
+  {
+    "name": "Grim",
+    "origin": "",
+    "definition": "Feeling gloomy; without hope."
+  },
+  {
+    "name": "Grouchy",
+    "origin": "",
+    "definition": "A feeling of crankiness; given to grumbling."
+  },
+  {
+    "name": "Grounded",
+    "origin": "",
+    "definition": "Feeling mentally and emotionally stable; admirably sensible, realistic, and unpretentious."
+  },
+  {
+    "name": "Grumpy",
+    "origin": "",
+    "definition": "Surly; Moodily cross."
+  },
+  {
+    "name": "Guarded",
+    "origin": "",
+    "definition": "Feeling cautious; circumspect."
+  },
+  {
+    "name": "Guilty or Guilt",
+    "origin": "",
+    "definition": "Remorse caused by feeling responsible for some offense."
+  },
+  {
+    "name": "Han",
+    "origin": "Korean",
+    "definition": "A combination of hope and despair at the same time; the collective acceptance of suffering combined with the quiet yearning for things to be different, but combined with the very grim determination to see things through, even to the very bitter end."
+  },
+  {
+    "name": "Happy or Happiness",
+    "origin": "",
+    "definition": "State of well-being characterized by emotions ranging from contentment to intense joy."
+  },
+  {
+    "name": "Happy-go-lucky",
+    "origin": "",
+    "definition": "A lighthearted mood; blithely unconcerned."
+  },
+  {
+    "name": "Hard headed",
+    "origin": "",
+    "definition": "Feeling stubborn; willful."
+  },
+  {
+    "name": "Hard-nosed",
+    "origin": "",
+    "definition": "Feeling realistic; tough-minded."
+  },
+  {
+    "name": "Hardened",
+    "origin": "",
+    "definition": "Feeling accustomed to dealing with a sad or bad situation and unlikely to change or feel sorry about it."
+  },
+  {
+    "name": "Harikoa",
+    "origin": "Marori",
+    "definition": "Feeling joyful, euphoric, delighted, thrilled, ecstatic."
+  },
+  {
+    "name": "Hatred or Hate",
+    "origin": "",
+    "definition": "Intense dislike which could invoke feelings of animosity, anger or resentment."
+  },
+  {
+    "name": "Headstrong",
+    "origin": "",
+    "definition": "Feeling self-willed and obstinate."
+  },
+  {
+    "name": "Heady",
+    "origin": "",
+    "definition": "Feeling giddy, exhilarated."
+  },
+  {
+    "name": "Heart sore",
+    "origin": "",
+    "definition": "Feeling heartsick."
+  },
+  {
+    "name": "Heart-sick",
+    "origin": "",
+    "definition": "Feeling very despondent; depressed."
+  },
+  {
+    "name": "Heartbroken",
+    "origin": "",
+    "definition": "A feeling of being overcome by sorrow."
+  },
+  {
+    "name": "Heavy",
+    "origin": "",
+    "definition": "In a sad or miserable state; unhappy; depressed."
+  },
+  {
+    "name": "Heavy-hearted",
+    "origin": "",
+    "definition": "Feeling despondent; glum."
+  },
+  {
+    "name": "Heebie-Jeebies, the",
+    "origin": "",
+    "definition": "A general feeling of anxiety, fear, uneasiness, or nausea."
+  },
+  {
+    "name": "Heimat",
+    "origin": "German",
+    "definition": "Deep-rooted fondness towards a place to which one has a strong feeling of belonging; hiraeth (Welsh)."
+  },
+  {
+    "name": "Helpless or Helplessness",
+    "origin": "",
+    "definition": "A feeling of being unable to manage, to act or react; feeling powerlessness."
+  },
+  {
+    "name": "Hesitant",
+    "origin": "",
+    "definition": "Feeling the need to hold back from action (doing or saying something); feeling doubt or indecision."
+  },
+  {
+    "name": "Hindered",
+    "origin": "",
+    "definition": "Feeling delayed, interrupted, impeded, obstructed."
+  },
+  {
+    "name": "Hoard, the urge to",
+    "origin": "",
+    "definition": "Store valuables."
+  },
+  {
+    "name": "Homesick",
+    "origin": "",
+    "definition": "A feeling of longing for one’s home during a period of absence from it."
+  },
+  {
+    "name": "Hopeful",
+    "origin": "",
+    "definition": "Feeling full of hope."
+  },
+  {
+    "name": "Hopeless or hopelessness",
+    "origin": "",
+    "definition": "Feeling no expectation of good, or of success or improvement."
+  },
+  {
+    "name": "Horror or Horrified",
+    "origin": "",
+    "definition": "An intense feeling of fear, shock, or disgust."
+  },
+  {
+    "name": "Hostility",
+    "origin": "",
+    "definition": "Feeling opposition or dislike; unfriendliness."
+  },
+  {
+    "name": "Huff, in a",
+    "origin": "",
+    "definition": "A state of irritation or annoyance."
+  },
+  {
+    "name": "Humble or Humbled",
+    "origin": "",
+    "definition": "Feeling modest or low estimate of one’s importance."
+  },
+  {
+    "name": "Humiliated or Humiliation",
+    "origin": "",
+    "definition": "Strong feelings of embarrassment."
+  },
+  {
+    "name": "Hunger or Hungry",
+    "origin": "",
+    "definition": "A feeling of discomfort or weakness caused by lack of food, coupled with the desire to eat."
+  },
+  {
+    "name": "Hurt",
+    "origin": "",
+    "definition": "The feeling of emotional pain or distress; psychological suffering."
+  },
+  {
+    "name": "Hwyl",
+    "origin": "Welsh",
+    "definition": "A feeling of exuberance; full of joy and excitement."
+  },
+  {
+    "name": "Hygge",
+    "origin": "Danish/Norwegian",
+    "definition": "Feeling a deep sense of place, warmth, friendship, and contentment."
+  },
+  {
+    "name": "Hyperactive",
+    "origin": "",
+    "definition": "Feeling more active than is desirable; feverish; overactive."
+  },
+  {
+    "name": "Hysterical",
+    "origin": "",
+    "definition": "Excessive or uncontrollable fear or excitement."
+  },
+  {
+    "name": "Ignorant",
+    "origin": "",
+    "definition": "Feeling a lack of knowledge or training; the experience of feeling uniformed."
+  },
+  {
+    "name": "Ijirashii",
+    "origin": "Japanese",
+    "definition": "Arising when seeing someone praiseworthy overcome an obstacle."
+  },
+  {
+    "name": "Ikigai",
+    "origin": "Japanese",
+    "definition": "The feeling that life is ‘good and meaningful’ and that it is ‘worthwhile to continue living’; reason for being."
+  },
+  {
+    "name": "Iktsuarpok",
+    "origin": "Japanese",
+    "definition": "The feeling of anticipation while waiting for someone to arrive, often leading to intermittently going outside to check for them."
+  },
+  {
+    "name": "Ilinx",
+    "origin": "coined by Roger Caillois",
+    "definition": "The “strange excitement” of wanton destruction; a sensation of spinning, falling, and losing control."
+  },
+  {
+    "name": "Ill-tempered",
+    "origin": "",
+    "definition": "Feeling irritable or grumpy."
+  },
+  {
+    "name": "Immovable",
+    "origin": "",
+    "definition": "Feeling rigid; rooted; moored; incapable of being influenced by feeling."
+  },
+  {
+    "name": "Impatient or Impatience",
+    "origin": "",
+    "definition": "Feeling a lack of patience and easily annoyed; A restless desire for change and excitement; feeling short of temper especially under irritation, delay, or opposition."
+  },
+  {
+    "name": "Impeded",
+    "origin": "",
+    "definition": "Feeling delayed or blocked in progress or movement."
+  },
+  {
+    "name": "Implacable",
+    "origin": "",
+    "definition": "Feeling unable to be placated; unappeasable."
+  },
+  {
+    "name": "Impotent",
+    "origin": "",
+    "definition": "Feeling helpless; lacking in power, strength, or vigor."
+  },
+  {
+    "name": "Inadequate",
+    "origin": "",
+    "definition": "Feeling not good enough, not worthy, insecure; inept."
+  },
+  {
+    "name": "Incapable",
+    "origin": "",
+    "definition": "A feeling of lacking capacity, ability, or qualification for the purpose or end in view."
+  },
+  {
+    "name": "Incensed",
+    "origin": "",
+    "definition": "Feeling extreme anger or indignation."
+  },
+  {
+    "name": "Inconsolable",
+    "origin": "",
+    "definition": "Feeling incapable of being consoled."
+  },
+  {
+    "name": "Inconvincible",
+    "origin": "",
+    "definition": "Holding rigidly to a position, opinion, purpose or course of action in spite of reason, arguments or persuasion."
+  },
+  {
+    "name": "Indecision",
+    "origin": "",
+    "definition": "Feeling the inability to make a decision quickly."
+  },
+  {
+    "name": "Indifferent or indifference",
+    "origin": "",
+    "definition": "Feeling a lack of interest, concern, or sympathy."
+  },
+  {
+    "name": "Indignant",
+    "origin": "",
+    "definition": "Feeling or showing anger because of something unjust or unworthy."
+  },
+  {
+    "name": "Indignation",
+    "origin": "",
+    "definition": "Anger or annoyance provoked by what is perceived as unfair treatment."
+  },
+  {
+    "name": "Inebriated",
+    "origin": "",
+    "definition": "Feeling drunk, exhilarated or confused by alcohol, or as if by alcohol."
+  },
+  {
+    "name": "Infatuated or Infatuation",
+    "origin": "",
+    "definition": "An intense but short-lived passion, interest or admiration for someone or something; strong and unreasonable attachment."
+  },
+  {
+    "name": "Inflexible",
+    "origin": "",
+    "definition": "Feeling unwilling to change or compromise."
+  },
+  {
+    "name": "Ingiogatzau",
+    "origin": "Sardinian",
+    "definition": "Being playfully happy; joyful joking and playfulness."
+  },
+  {
+    "name": "Inhibited",
+    "origin": "",
+    "definition": "Feeling restraint; feeling discouraged from free or spontaneous activity especially through the operation of inner psychological or external social constraints."
+  },
+  {
+    "name": "Inquisitive",
+    "origin": "",
+    "definition": "Feeling curious or inspiring."
+  },
+  {
+    "name": "Insecure or Insecurity",
+    "origin": "",
+    "definition": "Uncertainty or anxiety about oneself; lack of confidence."
+  },
+  {
+    "name": "Inspired",
+    "origin": "",
+    "definition": "The feeling that you want to do something and can do it. The feeling of being aroused, animated or imbued with the spirit to do something, by or as if by supernatural or divine influence. The feeling that you want to do something and can do it."
+  },
+  {
+    "name": "Insulted",
+    "origin": "",
+    "definition": "A feeling of being disrespected or scorned because of a remark or an act."
+  },
+  {
+    "name": "Interested or Interest",
+    "origin": "",
+    "definition": "The feeling of wanting to know or learn about something or someone; engaged attention."
+  },
+  {
+    "name": "Intoxicated",
+    "origin": "",
+    "definition": "Feeling emotionally excited, elated or exhilarated (as by great joy or extreme pleasure)."
+  },
+  {
+    "name": "Intractable",
+    "origin": "",
+    "definition": "Feeling or being perceived as difficult or stubborn; not easily controlled or directed."
+  },
+  {
+    "name": "Intransigent",
+    "origin": "",
+    "definition": "Feeling an unwillingness to agree or compromise or change one’s view."
+  },
+  {
+    "name": "Intrigued",
+    "origin": "",
+    "definition": "Having one’s interest, desire, or curiosity strongly aroused."
+  },
+  {
+    "name": "Introverted",
+    "origin": "",
+    "definition": "Feeling subdued, quiet, reserved; not feeling a need to seek out special attention or social engagements."
+  },
+  {
+    "name": "Invigorated",
+    "origin": "",
+    "definition": "Feeling full of vitality, vigor, excitement and energy; refreshed; animated."
+  },
+  {
+    "name": "Involved",
+    "origin": "",
+    "definition": "Feeling part of something, associated with."
+  },
+  {
+    "name": "Irascible",
+    "origin": "",
+    "definition": "Easily angered or irritated."
+  },
+  {
+    "name": "Irate",
+    "origin": "",
+    "definition": "Feeling great anger; enraged."
+  },
+  {
+    "name": "Irked",
+    "origin": "",
+    "definition": "Feeling annoyed; irritated."
+  },
+  {
+    "name": "Iron-willed",
+    "origin": "",
+    "definition": "Feeling determined on a course of action."
+  },
+  {
+    "name": "Irrational",
+    "origin": "",
+    "definition": "Feelings or thoughts not based on logical reasoning or clear thinking."
+  },
+  {
+    "name": "Irritated, Irritation or Irritable",
+    "origin": "",
+    "definition": "The state of feeling annoyed, impatient, or slightly angry."
+  },
+  {
+    "name": "Isolated or Isolation",
+    "origin": "",
+    "definition": "Feeling apart from others; feeling remote; having minimum contact or little in common with others."
+  },
+  {
+    "name": "Jaded",
+    "origin": "",
+    "definition": "Feeling dull, apathetic, or cynical by experience or by having seen too much of something; feeling fatigued by overwork."
+  },
+  {
+    "name": "Jealous or Jealousy",
+    "origin": "",
+    "definition": "Feeling an envious resentment or hostility towards someone believed to enjoy an advantage (i.e.; envious resentment of their achievements, possessions, etc.)."
+  },
+  {
+    "name": "Jittery",
+    "origin": "",
+    "definition": "A feeling of nervous excitability; feeling shaky, high-strung; spasmodic."
+  },
+  {
+    "name": "Jocular",
+    "origin": "",
+    "definition": "Feeling cheerful, being humorous or playful."
+  },
+  {
+    "name": "Joie de vivre",
+    "origin": "French",
+    "definition": "Feeling a joy for living, a joy for life; ebullience; zest for life."
+  },
+  {
+    "name": "Jolly or Jolliness",
+    "origin": "",
+    "definition": "Feeling full of high spirits; joyous."
+  },
+  {
+    "name": "Joviality",
+    "origin": "",
+    "definition": "Feeling jolly, full of good-humored cheerfulness and conviviality."
+  },
+  {
+    "name": "Joy or Joyful",
+    "origin": "",
+    "definition": "A feeling of great pleasure and happiness."
+  },
+  {
+    "name": "Jubilant or Jubilation",
+    "origin": "",
+    "definition": "A feeling of great happiness, joy and triumph; rejoicing."
+  },
+  {
+    "name": "Judged",
+    "origin": "",
+    "definition": "Feeling that a critical opinion or conclusion has been made about you."
+  },
+  {
+    "name": "Judgmental",
+    "origin": "",
+    "definition": "Feeling quick to judge or have opinions often with a grounded assessment."
+  },
+  {
+    "name": "Kaifas",
+    "origin": "Lithuanian",
+    "definition": "The sensation of massive relief for having completed something significant and then being duly rewarded with something amazing; suaimhneas croi (Gaelic)."
+  },
+  {
+    "name": "Kaukokaipuu",
+    "origin": "Finnish",
+    "definition": "The craving for a distant land; the desperate yearning to be somewhere you’ve never even visited, or the desire to be anywhere but where you are right now."
+  },
+  {
+    "name": "Keen",
+    "origin": "",
+    "definition": "Feeling very interested, eager or wanting to do something very much."
+  },
+  {
+    "name": "Ker",
+    "origin": "Ifaluk",
+    "definition": "Pleasant surprise"
+  },
+  {
+    "name": "Kilig",
+    "origin": "Tagalog",
+    "definition": "The feelings of butterflies in your stomach, usually when something romantic or cute takes place."
+  },
+  {
+    "name": "Kind or Kindly",
+    "origin": "",
+    "definition": "Feeling benevolent, helpful, considerate; feeling thoughtful and acting in a helpful manner."
+  },
+  {
+    "name": "Kind or kindness",
+    "origin": "",
+    "definition": "Benevolent nature; considerate; or helpful."
+  },
+  {
+    "name": "Kind-hearted",
+    "origin": "",
+    "definition": "Feeling or showing kindness, generosity, sympathy."
+  },
+  {
+    "name": "Knackered",
+    "origin": "British",
+    "definition": "Feeling tired; exhausted."
+  },
+  {
+    "name": "Koi No Yokan",
+    "origin": "Japanese",
+    "definition": "The feeling on meeting someone that falling in love will be inevitable."
+  },
+  {
+    "name": "Kuebiko",
+    "origin": "Japanese",
+    "definition": "A state of exhaustion inspired by acts of senseless violence."
+  },
+  {
+    "name": "Kvell",
+    "origin": "",
+    "definition": "(Yiddish) Feeling happy or proud."
+  },
+  {
+    "name": "Lackluster",
+    "origin": "",
+    "definition": "Lacking in vitality, force or conviction; uninspired or uninspiring."
+  },
+  {
+    "name": "Lagom",
+    "origin": "Swedish",
+    "definition": "A sense of moderation, of doing anything to just the right degree. L’appel du vide (French, “the call of the void”): The feeling of walking along a high cliff and being gripped by the urge to leap or the itch to fling yourself in front of an oncoming train."
+  },
+  {
+    "name": "Laid back",
+    "origin": "",
+    "definition": "Feeling relaxed and easy-going."
+  },
+  {
+    "name": "Lazy",
+    "origin": "",
+    "definition": "Feeling a disclination towards activity or exertion."
+  },
+  {
+    "name": "Leery",
+    "origin": "",
+    "definition": "Feeling suspicious, wary."
+  },
+  {
+    "name": "Lethargic",
+    "origin": "",
+    "definition": "Feeling lazy, lacking energy; feeling unwilling or unable to do anything."
+  },
+  {
+    "name": "Liget",
+    "origin": "coined by Ilongot people",
+    "definition": "Aroused by situations of grief but closely related to anger."
+  },
+  {
+    "name": "Lighthearted",
+    "origin": "",
+    "definition": "A feeling of being free from care, anxiety, or seriousness; happy-go-lucky; cheerfully optimistic and hopeful."
+  },
+  {
+    "name": "Liking",
+    "origin": "",
+    "definition": "A feeling of regard or fondness."
+  },
+  {
+    "name": "Listless or Listlessness",
+    "origin": "",
+    "definition": "A feeling of lack of interest or energy."
+  },
+  {
+    "name": "Litost",
+    "origin": "Czech",
+    "definition": "A state of agony and torment caused by a sudden sight of one’s misery."
+  },
+  {
+    "name": "Lively",
+    "origin": "",
+    "definition": "Feeling full of energy and vigor; active and outgoing."
+  },
+  {
+    "name": "Livid",
+    "origin": "",
+    "definition": "Furiously angry."
+  },
+  {
+    "name": "Loathing",
+    "origin": "",
+    "definition": "A feeling of intense dislike or disgust; hatred or abhorrence."
+  },
+  {
+    "name": "Logy",
+    "origin": "",
+    "definition": "Feeling sluggish; groggy."
+  },
+  {
+    "name": "Lonely or Loneliness",
+    "origin": "",
+    "definition": "Sadness or unhappiness because one is without friends or company; a depressing feeling of being alone; destitute of sympathetic or friendly companionship."
+  },
+  {
+    "name": "Longing",
+    "origin": "",
+    "definition": "A strong desire especially for something unattainable."
+  },
+  {
+    "name": "Lost",
+    "origin": "",
+    "definition": "A disposition and awareness that we don’t know which way to go; feeling we have an absence of knowledge needed in order to “get there."
+  },
+  {
+    "name": "Love, Loved or Loving",
+    "origin": "",
+    "definition": "A strong positive emotion of affection and regard."
+  },
+  {
+    "name": "Low",
+    "origin": "",
+    "definition": "Feeling depressed or lacking energy."
+  },
+  {
+    "name": "Low-spirited",
+    "origin": "",
+    "definition": "Feeling unhappy and having little hope; Feeling blue, dispirited."
+  },
+  {
+    "name": "Luckless",
+    "origin": "",
+    "definition": "Feeling that one has a lot of bad luck."
+  },
+  {
+    "name": "Lucky",
+    "origin": "",
+    "definition": "Feeling blessed with good fortune."
+  },
+  {
+    "name": "Lull",
+    "origin": "",
+    "definition": "Feeling soothed, calm."
+  },
+  {
+    "name": "Lust",
+    "origin": "",
+    "definition": "Intense or unbridled sexual desire."
+  },
+  {
+    "name": "Lykke",
+    "origin": "Danish",
+    "definition": "The feeling of everything is perfect in life."
+  },
+  {
+    "name": "Mad",
+    "origin": "",
+    "definition": "Feeling angry or annoyed; feeling mentally disturbed."
+  },
+  {
+    "name": "Makarious",
+    "origin": "Greek",
+    "definition": "Feeling blessed, happy."
+  },
+  {
+    "name": "Malevolent",
+    "origin": "",
+    "definition": "Feeling or showing ill-will, spite or hatred."
+  },
+  {
+    "name": "Malu",
+    "origin": "Dusun Baguk people of Indonesia",
+    "definition": "The feeling of being flustered in the presence of someone we hold in high esteem."
+  },
+  {
+    "name": "Man",
+    "origin": "Hindi",
+    "definition": "A visceral yearning backed up by the recognition that what we desire reflects our innermost self."
+  },
+  {
+    "name": "Manic",
+    "origin": "",
+    "definition": "Feeling an elevated, expansive or unusually irritable mood state; great excitement, euphoria, delusions, and overactivity."
+  },
+  {
+    "name": "Manipulated",
+    "origin": "",
+    "definition": "Feeling emotionally controlled, influenced or treated in an unfair manner."
+  },
+  {
+    "name": "Manipulative",
+    "origin": "",
+    "definition": "Feeling the need to influence or control the behavior or emotions of others for one’s own purposes."
+  },
+  {
+    "name": "Masterful",
+    "origin": "",
+    "definition": "The feeling and inclination that one has the competence to act as a master in a particular domain."
+  },
+  {
+    "name": "Matutolypea",
+    "origin": "",
+    "definition": "W aking up in a bad mood; ill-humor in the morning; getting up on the wrong side of the bed."
+  },
+  {
+    "name": "Mean",
+    "origin": "",
+    "definition": "Feeling stingy, ungenerous, unkind, unfair or rude."
+  },
+  {
+    "name": "Meek",
+    "origin": "",
+    "definition": "Feeling deficient in spirit and courage; enduring injury with patience and without resentment."
+  },
+  {
+    "name": "Mehameha",
+    "origin": "Tahitian",
+    "definition": "Fear associated with the uncanny sensation experienced in the presence of spirits, ghosts, and other supernatural phenomena."
+  },
+  {
+    "name": "Melancholy",
+    "origin": "",
+    "definition": "A feeling of pensive sadness, typically with no obvious cause."
+  },
+  {
+    "name": "Mellow",
+    "origin": "",
+    "definition": "Feeling relaxed, calm, pleasant."
+  },
+  {
+    "name": "Melodramatic",
+    "origin": "",
+    "definition": "Feeling and expressing exaggerated, sensationalized, or overly sentimental emotions."
+  },
+  {
+    "name": "Mercurial",
+    "origin": "",
+    "definition": "Sudden and unperdictable changes of mood or mind."
+  },
+  {
+    "name": "Merry",
+    "origin": "",
+    "definition": "Feeling full of gaiety or high spirits."
+  },
+  {
+    "name": "Midding",
+    "origin": "new",
+    "definition": "Feeling the tranquil pleasure of being near a gathering but not quite in it – hovering on the perimeter of a campfire, chatting outside a party while others dance inside. (Coined by John Koenig)"
+  },
+  {
+    "name": "Mifed",
+    "origin": "",
+    "definition": "Fe eling somewhat annoyed; peeved."
+  },
+  {
+    "name": "Mirthful",
+    "origin": "",
+    "definition": "Feeling gladness or gaiety as shown by or accompanied with laughter."
+  },
+  {
+    "name": "Mischievous",
+    "origin": "",
+    "definition": "Feeling maliciously or playfully annoying."
+  },
+  {
+    "name": "Miserable or Misery",
+    "origin": "",
+    "definition": "A feeling of being wretchedly unhappy or uncomfortable; great distress or discomfort."
+  },
+  {
+    "name": "Mistrustful",
+    "origin": "",
+    "definition": "Feeling suspicious; having a general lack of trust or confidence sometimes based on instinct; lacking confidence."
+  },
+  {
+    "name": "Misunderstood",
+    "origin": "",
+    "definition": "Feeling incorrectly interpreted or understood."
+  },
+  {
+    "name": "Modest",
+    "origin": "",
+    "definition": "Feeling unassuming or moderate in the estimation of one’s abilities or achievements; reserved in behavior."
+  },
+  {
+    "name": "Mono no aware",
+    "origin": "Japanese",
+    "definition": "An empathy towards impermanence of things and both a transient gentle sadness (or wistfulness) at their passing as well as a longer, deeper gentle sadness about this state being the reality of life."
+  },
+  {
+    "name": "Moody",
+    "origin": "",
+    "definition": "Frequent and unpredictable changes of moods and feelings; sudden bouts of gloominess or sullenness."
+  },
+  {
+    "name": "Mopey",
+    "origin": "",
+    "definition": "Feeling depressed, in low spirits; lackadaisical."
+  },
+  {
+    "name": "Morbid",
+    "origin": "",
+    "definition": "An abnormally gloomy or unhealthy state of mind."
+  },
+  {
+    "name": "Morbidly curious",
+    "origin": "",
+    "definition": "Curiosyit focused on objects of death, violence, or any other event that may cause harm physically or emotionally."
+  },
+  {
+    "name": "Morose",
+    "origin": "",
+    "definition": "Feeling sullen and ill-tempered."
+  },
+  {
+    "name": "Mortified or Mortification",
+    "origin": "",
+    "definition": "Feeling or showing strong shame or embarrassment."
+  },
+  {
+    "name": "Mournful",
+    "origin": "",
+    "definition": "Feeling full of sorrow; sad."
+  },
+  {
+    "name": "Mousy",
+    "origin": "",
+    "definition": "Feeling timid, nervous or shy; lacking in presence."
+  },
+  {
+    "name": "Moved",
+    "origin": "",
+    "definition": "Strong feelings of sadness or sympathy, because of something someone has said or done; touched; emotionally affected."
+  },
+  {
+    "name": "Muditā",
+    "origin": "Sanskrit",
+    "definition": "Taking delight in the happiness of others, vicarious joy; opposite of schadenfreude."
+  },
+  {
+    "name": "Mulish",
+    "origin": "",
+    "definition": "Feeling unreasonably and inflexibly obstinate."
+  },
+  {
+    "name": "Mystified",
+    "origin": "",
+    "definition": "Feeling utterly bewildered or perplexed."
+  },
+  {
+    "name": "Míng mù",
+    "origin": "Chinese",
+    "definition": "The sense that one has lived well; dying without regret."
+  },
+  {
+    "name": "Naches",
+    "origin": "Yiddish",
+    "definition": "Joyful pride or delight seen in someone else’s successes."
+  },
+  {
+    "name": "Nasty",
+    "origin": "",
+    "definition": "Having a ‘nasty feeling’ is to feel certain something bad is happening; predict; forecast; premonition."
+  },
+  {
+    "name": "Naughty",
+    "origin": "",
+    "definition": "Feeling disobedient, mildly rude or indecent."
+  },
+  {
+    "name": "Naz",
+    "origin": "Urdu",
+    "definition": "The pride one feels in knowing that the other’s love is unconditional and unshakable."
+  },
+  {
+    "name": "Naïve",
+    "origin": "",
+    "definition": "Feeling or showing a lack of experience, wisdom, judgment, sophistication or street smarts."
+  },
+  {
+    "name": "Needed",
+    "origin": "",
+    "definition": "Feeling wanted or necessary."
+  },
+  {
+    "name": "Needy or Neediness",
+    "origin": "",
+    "definition": "Feeling an above average need for attention, affection or emotional support."
+  },
+  {
+    "name": "Neglected or Neglectful",
+    "origin": "",
+    "definition": "The feeling of not getting proper attention; disregarded."
+  },
+  {
+    "name": "Nervous or Nervousness",
+    "origin": "",
+    "definition": "The anxious feeling you have when you have the jitters; agitated or alarmed."
+  },
+  {
+    "name": "Nervy",
+    "origin": "",
+    "definition": "Feeling or showing calm courage; bold; brash. Nginyiwarrarringu (from Pintupi Aborigines of the Western Australian Desert): A sudden fear that leads one to stand up to see what caused it."
+  },
+  {
+    "name": "Nice",
+    "origin": "",
+    "definition": "Feeling pleasant; agreeable; satisfactory."
+  },
+  {
+    "name": "Nirvana",
+    "origin": "Sanskrit",
+    "definition": "An ‘ultimate’ form of happiness, total liberation from suffering."
+  },
+  {
+    "name": "Njuta",
+    "origin": "Swedish",
+    "definition": "To enjoy deeply, to profoundly appreciate."
+  },
+  {
+    "name": "Nonchalant",
+    "origin": "",
+    "definition": "Feeling or appearing indifferent, coolly unconcerned or unexcited; causal."
+  },
+  {
+    "name": "Nonplussed",
+    "origin": "",
+    "definition": "Feeling nonchalant; unimpressed. Or, feeling surprised, confused, and not certain how to react."
+  },
+  {
+    "name": "Nostalgic or Nostalgia",
+    "origin": "",
+    "definition": "A sentimental longing or wistful affection for a period in the past."
+  },
+  {
+    "name": "Numb",
+    "origin": "",
+    "definition": "Deprived of feeling or responsiveness; unable to think, feel, or react normally because of something that shocks or upsets you; indifferent."
+  },
+  {
+    "name": "Obdurate",
+    "origin": "",
+    "definition": "Feeling resistant to persuasion or softening influences."
+  },
+  {
+    "name": "Obedient",
+    "origin": "",
+    "definition": "Feeling a willingness to comply with orders and requests; submissive to another’s will."
+  },
+  {
+    "name": "Objection or Objected",
+    "origin": "",
+    "definition": "To feel or express disapproval, dislike or opposition."
+  },
+  {
+    "name": "Obligated",
+    "origin": "",
+    "definition": "Feeling you owe something to someone because you are grateful for what they have done for you."
+  },
+  {
+    "name": "Obsessive or Obsessed",
+    "origin": "",
+    "definition": "The feeling of preoccupation; haunted persistently by some thoughts, feelings or desires."
+  },
+  {
+    "name": "Obstinate",
+    "origin": "",
+    "definition": "Feeling stubborn and refusing to change one’s opinion or choose a course of action, despite attempts to persuade one to do so."
+  },
+  {
+    "name": "Obstructed",
+    "origin": "",
+    "definition": "Feeling blocked or hindered."
+  },
+  {
+    "name": "Offended",
+    "origin": "",
+    "definition": "Feeling hurt, angry or upset by something said or done."
+  },
+  {
+    "name": "Offensive",
+    "origin": "",
+    "definition": "Feeling or acting in a manner than is actively aggressive, attacking, or assaultive."
+  },
+  {
+    "name": "Oime",
+    "origin": "Japanese",
+    "definition": "The intense discomfort of being indebted."
+  },
+  {
+    "name": "On edge",
+    "origin": "",
+    "definition": "Feeling anxious or nervous."
+  },
+  {
+    "name": "Onism",
+    "origin": "Dictionary of Obscure Sorrows",
+    "definition": "The awareness of how little of the world you’ll experience. (Coined by John Koenig)"
+  },
+  {
+    "name": "Open",
+    "origin": "",
+    "definition": "Feeling accessible, vulnerable, without reserve or pretense; feeling comfortable to talk more about yourself and your feelings."
+  },
+  {
+    "name": "Open-hearted",
+    "origin": "",
+    "definition": "Showing or motivated by sympathy and understanding and generosity; benevolence."
+  },
+  {
+    "name": "Open-minded",
+    "origin": "",
+    "definition": "Feeling willing to consider new ideas; unprejudiced."
+  },
+  {
+    "name": "Optimistic or Optimism",
+    "origin": "",
+    "definition": "Hopefulness and confidence about the future or the success of something."
+  },
+  {
+    "name": "Orka",
+    "origin": "Swedish",
+    "definition": "To be exhausted to the point of not wanting to do something, even something enjoyable."
+  },
+  {
+    "name": "Ornery",
+    "origin": "",
+    "definition": "Feeling combative; bad-tempered; grouchy."
+  },
+  {
+    "name": "Outgoing",
+    "origin": "",
+    "definition": "Feeling friendly and socially confident."
+  },
+  {
+    "name": "Outraged or Outrage",
+    "origin": "",
+    "definition": "An extremely strong reaction of resentment, anger, shock, or indignation aroused by something perceived as an injury, insult or injustice."
+  },
+  {
+    "name": "Overcome",
+    "origin": "",
+    "definition": "Feeling overwhelmed with an emotion."
+  },
+  {
+    "name": "Overjoyed",
+    "origin": "",
+    "definition": "Feeling extremely happy."
+  },
+  {
+    "name": "Overloaded",
+    "origin": "",
+    "definition": "Feeling overburdened with excessive amounts of work, responsibility or information."
+  },
+  {
+    "name": "Overpowered",
+    "origin": "",
+    "definition": "The feeling of being overcome or overwhelmed; feeling defeated by someone with greater power."
+  },
+  {
+    "name": "Overstimulated",
+    "origin": "",
+    "definition": "Feeling excessive stimulation; pleasure that is experienced as unbearable or uncomfortable."
+  },
+  {
+    "name": "Overwhelm or Overwhelmed",
+    "origin": "",
+    "definition": "Strong emotional effect from overpowering feelings."
+  },
+  {
+    "name": "P Pain or pained",
+    "origin": "",
+    "definition": "Mental or physical suffering or discomfort."
+  },
+  {
+    "name": "Panicked, Panicky or Panic",
+    "origin": "",
+    "definition": "An overwhelming feeling of fear and anxiety."
+  },
+  {
+    "name": "Paralyzed",
+    "origin": "",
+    "definition": "The inability to think or act normally, especially through panic or fear."
+  },
+  {
+    "name": "Paranoia",
+    "origin": "",
+    "definition": "The irrational and persistent feeling that people are ‘out to get you’ or harm you."
+  },
+  {
+    "name": "Paro",
+    "origin": "new",
+    "definition": "The feeling that no matter what you do is always something wrong – as if there’s an obvious way forward that everyone else can see but you. (Coined by John Koenig)"
+  },
+  {
+    "name": "Passion or Passionate",
+    "origin": "",
+    "definition": "A strong and barely controllable emotion; a feeling of intense enthusiasm towards or compelling desire for someone or something."
+  },
+  {
+    "name": "Passive",
+    "origin": "",
+    "definition": "Feeling acceptance or allowing what happens or what others do, without active response or resistance."
+  },
+  {
+    "name": "Pathetic",
+    "origin": "",
+    "definition": "Causing or evoking pity, sympathetic sorrow; feeling weak and helpless; a maximum state of misery."
+  },
+  {
+    "name": "Patient",
+    "origin": "",
+    "definition": "The emotional capacity to accept or tolerate delays, problems, or suffering without becoming annoyed or anxious."
+  },
+  {
+    "name": "Peaceful",
+    "origin": "",
+    "definition": "Feeling free from disturbance; tranquil; serene."
+  },
+  {
+    "name": "Peckish",
+    "origin": "British",
+    "definition": "Hungry."
+  },
+  {
+    "name": "Peeved",
+    "origin": "",
+    "definition": "Feeling angry; irritated."
+  },
+  {
+    "name": "Penitence",
+    "origin": "",
+    "definition": "Feeling sadness and sorrow coupled with humble realization of and regret for one’s misdeeds."
+  },
+  {
+    "name": "Pensive",
+    "origin": "",
+    "definition": "Engaged in, involving, or reflecting deep or serious thought."
+  },
+  {
+    "name": "Perplexed",
+    "origin": "",
+    "definition": "Feeling completely baffled; very puzzled."
+  },
+  {
+    "name": "Persistence",
+    "origin": "",
+    "definition": "Ability to stick with something, especially in spite of opposition, obstacles, discouragement."
+  },
+  {
+    "name": "Pertinacious",
+    "origin": "",
+    "definition": "Feeling tenacious to hold onto a purpose, course of action, or opinion; resolute, obstinate."
+  },
+  {
+    "name": "Perturbed",
+    "origin": "",
+    "definition": "Feeling anxiety or concern; unsettled; a disquieted mind."
+  },
+  {
+    "name": "Perverse or Perversity",
+    "origin": "",
+    "definition": "A deliberate desire to behave in an unreasonable or unacceptable way."
+  },
+  {
+    "name": "Pessimistic or Pessimism",
+    "origin": "",
+    "definition": "The feeling that things will turn out badly."
+  },
+  {
+    "name": "Petrified",
+    "origin": "",
+    "definition": "Feeling so frightened that you feel unable to move; terrified."
+  },
+  {
+    "name": "Petulant",
+    "origin": "",
+    "definition": "Feeling annoyed and behaving in an unreasonable way because you cannot get what you want."
+  },
+  {
+    "name": "Philoprogenitive",
+    "origin": "",
+    "definition": "Feeling love towards one’s offspring."
+  },
+  {
+    "name": "Pig-headed",
+    "origin": "",
+    "definition": "The lack of capacity to change very strong opinions; stupidly obstinate; stubborn."
+  },
+  {
+    "name": "Pining",
+    "origin": "",
+    "definition": "Feeling an emotional or physical decline, especially because of a broken heart."
+  },
+  {
+    "name": "Pique, a fit of",
+    "origin": "",
+    "definition": "A feeling of irritation or resentment resulting from a slight, especially to one’s pride."
+  },
+  {
+    "name": "Pissed",
+    "origin": "",
+    "definition": "Feeling very angry or annoyed."
+  },
+  {
+    "name": "Pity",
+    "origin": "",
+    "definition": "The feeling of sorrow and compassion caused by the sufferings and misfortunes of others."
+  },
+  {
+    "name": "Placid",
+    "origin": "",
+    "definition": "Even-tempered; unruffled; tranquil; pleasantly calm or peaceful."
+  },
+  {
+    "name": "Played out",
+    "origin": "",
+    "definition": "Feeling worn out or used up; spent."
+  },
+  {
+    "name": "Playful",
+    "origin": "",
+    "definition": "Feeling lighthearted; wanting to have fun and not feeling serious."
+  },
+  {
+    "name": "Pleased",
+    "origin": "",
+    "definition": "Feeling happy or satisfied; content; delighted."
+  },
+  {
+    "name": "Pleasure",
+    "origin": "",
+    "definition": "Feeling happy satisfaction and enjoyment."
+  },
+  {
+    "name": "Pooped",
+    "origin": "",
+    "definition": "Feeling exhausted; tired."
+  },
+  {
+    "name": "Postal, going",
+    "origin": "",
+    "definition": "Becoming extremely and uncontrollably angry, often to the point of violence."
+  },
+  {
+    "name": "Pouty",
+    "origin": "",
+    "definition": "The feeling or the expression of displeasure."
+  },
+  {
+    "name": "Powerful",
+    "origin": "",
+    "definition": "Feeling connected with your strengths and capabilities, and trusting them to see you through a situation."
+  },
+  {
+    "name": "Powerless",
+    "origin": "",
+    "definition": "Feeling unable to control or influence events."
+  },
+  {
+    "name": "Preoccupied",
+    "origin": "",
+    "definition": "A feeling of being engrossed in thought, distracted."
+  },
+  {
+    "name": "Present",
+    "origin": "",
+    "definition": "Feeling deeply connected to the ‘here and now,’ not thinking about the past or future; experiencing the time that is associated with the events perceived directly, not as a recollection (perceived more than once) or a speculation (predicted, hypothesis, uncertain)."
+  },
+  {
+    "name": "Pressured",
+    "origin": "",
+    "definition": "Feeling coerced or persuaded into doing something."
+  },
+  {
+    "name": "Pride or Proud",
+    "origin": "",
+    "definition": "A feeling of deep pleasure or satisfaction derived from one’s own achievements, the achievements of one’s close associates, or from qualities or possessions that are widely admired."
+  },
+  {
+    "name": "Pronoia",
+    "origin": "",
+    "definition": "Feeling that the world around you conspires to do you good; opposite of paranoia."
+  },
+  {
+    "name": "Prostor",
+    "origin": "Russian",
+    "definition": "A desire for spaciousness, roaming free in limitless expanses, not only physically, but creatively and spiritually."
+  },
+  {
+    "name": "Proud",
+    "origin": "",
+    "definition": "Feeling great self-respect or dignity; feeling deep pleasure or satisfaction as a result of one’s own achievements, qualities, or possessions or those of someone with whom one is closely associated."
+  },
+  {
+    "name": "Provoked",
+    "origin": "",
+    "definition": "To feel stirred up, aroused; an attempt to deliberately to stir an emotion in another; anything that brings about a strong reaction."
+  },
+  {
+    "name": "Pushy",
+    "origin": "",
+    "definition": "Feeling extremely determined to get what you want, even if it annoys other people."
+  },
+  {
+    "name": "Puzzled",
+    "origin": "",
+    "definition": "Feeling unable to understand; perplexed; at a loss."
+  },
+  {
+    "name": "Qualunquisimo",
+    "origin": "Italian",
+    "definition": "An attitude of apathy, indifference or disgust towards politics."
+  },
+  {
+    "name": "Quarrelsome",
+    "origin": "",
+    "definition": "The feeling or inclination to argue, quarrel, pick a fight."
+  },
+  {
+    "name": "Queasy",
+    "origin": "",
+    "definition": "Feeling sick; nauseated."
+  },
+  {
+    "name": "Querulous",
+    "origin": "",
+    "definition": "Complaining in a petulant or whining manner."
+  },
+  {
+    "name": "Questioned",
+    "origin": "",
+    "definition": "Feeling contested, examined, investigated."
+  },
+  {
+    "name": "Quiet",
+    "origin": "",
+    "definition": "Feeling an absence of noise or bustle; calm; silent; still."
+  },
+  {
+    "name": "Quirky",
+    "origin": "",
+    "definition": "An enduring and distinct feeling of differentness from others; eccentricity."
+  },
+  {
+    "name": "Radiant",
+    "origin": "",
+    "definition": "Feeling so happy that happiness shows on one’s face; glowing; having outward signs of good feelings (such as love, confidence, happiness.)"
+  },
+  {
+    "name": "Rage",
+    "origin": "",
+    "definition": "Feeling violent uncontrollable anger."
+  },
+  {
+    "name": "Rapturous or Rapture",
+    "origin": "",
+    "definition": "A feeling of intense pleasure or joy; a state or experience of being carried away by overwhelming emotion."
+  },
+  {
+    "name": "Rational",
+    "origin": "",
+    "definition": "Feeling agreeable to reason; using sound judgment."
+  },
+  {
+    "name": "Rattled",
+    "origin": "",
+    "definition": "Feeling confused, upset, frustrated or shocked; usually happens when a person did not expect or believe what happened."
+  },
+  {
+    "name": "Razbliuto",
+    "origin": "Russian",
+    "definition": "The empty sentiments you feel for someone whom you loved but no longer do."
+  },
+  {
+    "name": "Reasonable",
+    "origin": "",
+    "definition": "Feeling that you used good, sound judgment and were fair in your determination; well-grounded."
+  },
+  {
+    "name": "Reassured",
+    "origin": "",
+    "definition": "Feeling comforted, having doubts removed."
+  },
+  {
+    "name": "Rebellious",
+    "origin": "",
+    "definition": "Feeling the need to defy or resist some established authority, government or tradition; insubordinate; inclined to rebel."
+  },
+  {
+    "name": "Reflective",
+    "origin": "",
+    "definition": "Thinking deeply about situations and life events."
+  },
+  {
+    "name": "Regret or Regretful",
+    "origin": "",
+    "definition": "A feeling of sadness, repentance, or disappointment over an occurrence or something that one has done or failed to do."
+  },
+  {
+    "name": "Rejected, Rejection",
+    "origin": "",
+    "definition": "Feeling the spurning of a person’s affections; the experience or feeling that you are not good enough or worthy of one’s attention."
+  },
+  {
+    "name": "Rejuvenated",
+    "origin": "",
+    "definition": "Feeling young or youthful again; feeling restored, vitalized and invigorated."
+  },
+  {
+    "name": "Relaxed",
+    "origin": "",
+    "definition": "A feeling of refreshing tranquility and an absence of tension or worry."
+  },
+  {
+    "name": "Relief or Relieved",
+    "origin": "",
+    "definition": "A feeling of reassurance and relaxation following release from anxiety or distress."
+  },
+  {
+    "name": "Reluctant or Reluctance",
+    "origin": "",
+    "definition": "Unwillingness or disinclination to do something."
+  },
+  {
+    "name": "Remorse or Remorseful",
+    "origin": "",
+    "definition": "A feeling of deep regret or guilt for a wrong committed."
+  },
+  {
+    "name": "Removed",
+    "origin": "",
+    "definition": "Feeling disconnected or detached from one’s self."
+  },
+  {
+    "name": "Renewed",
+    "origin": "",
+    "definition": "Feeling restored; replenished."
+  },
+  {
+    "name": "Repentance",
+    "origin": "",
+    "definition": "Feeling regret for wrong doing."
+  },
+  {
+    "name": "Reproachful",
+    "origin": "",
+    "definition": "Feeling or expressing disapproval or disappointment with disgrace or shame."
+  },
+  {
+    "name": "Repugnance",
+    "origin": "",
+    "definition": "Feeling intense disgust."
+  },
+  {
+    "name": "Repulsed",
+    "origin": "",
+    "definition": "Feeling strong dislike, disapproval or disgust."
+  },
+  {
+    "name": "Resentful or Resentment",
+    "origin": "",
+    "definition": "A feeling of deep and bitter anger and ill-will."
+  },
+  {
+    "name": "Reserved",
+    "origin": "",
+    "definition": "Feeling and showing constraint with one’s thoughts and feelings."
+  },
+  {
+    "name": "Resigned",
+    "origin": "",
+    "definition": "The feeling that something you do not like or want to happen will happen because you cannot change it."
+  },
+  {
+    "name": "Resistant or Resistance",
+    "origin": "",
+    "definition": "The act of fighting against something or refusing to accept something; fearing or avoiding change or what is new, uncomfortable or unpredictable."
+  },
+  {
+    "name": "Resolute",
+    "origin": "",
+    "definition": "Feeling determined in character, action or ideas."
+  },
+  {
+    "name": "Rested",
+    "origin": "",
+    "definition": "Feeling healthy, rejuvenated or full of energy again because you had a rest."
+  },
+  {
+    "name": "Restless",
+    "origin": "",
+    "definition": "Feeling mental unrest; unwilling or unable to stay still or to be quiet or calm, because you are feeling worried or bored."
+  },
+  {
+    "name": "Restored",
+    "origin": "",
+    "definition": "Feeling strong, happy full of energy or happy again."
+  },
+  {
+    "name": "Retrouvailles",
+    "origin": "French",
+    "definition": "The happiness you feel upon reuniting with someone after you have been apart for a long time."
+  },
+  {
+    "name": "Revived",
+    "origin": "",
+    "definition": "Feeling emotionally invigorated, awakened, alive again; the restoration of energy."
+  },
+  {
+    "name": "Revulsion",
+    "origin": "",
+    "definition": "Feeling a sudden or strong reaction or need to pull away or draw away."
+  },
+  {
+    "name": "Ringxiety",
+    "origin": "coined by David Laramie",
+    "definition": "The phantom feeling of a phone call in one’s pocket. Any moment of ringxiety is immediately followed by a sort of minor shame and embarrassment as you put your phone back in your pocket."
+  },
+  {
+    "name": "Road rage",
+    "origin": "",
+    "definition": "Aggressive or angry behavior exhibited by a driver of a road vehicle, which includes rude and offensive gestures, verbal insults, physical threats or dangerous driving methods targeted toward another driver or a pedestrian in an effort to intimidate or release frustration."
+  },
+  {
+    "name": "Rock-ribbed",
+    "origin": "",
+    "definition": "Feeling resolute or uncompromising, especially with respect to political allegiance."
+  },
+  {
+    "name": "Romance",
+    "origin": "",
+    "definition": "A feeling of excitement and mystery associated with love."
+  },
+  {
+    "name": "Roused",
+    "origin": "",
+    "definition": "A stirring or feeling of excitement."
+  },
+  {
+    "name": "Ruinenlust",
+    "origin": "German",
+    "definition": "The feeling of being irresistibly drawn to crumbling buildings and abandoned places."
+  },
+  {
+    "name": "Rus",
+    "origin": "Ifaluk",
+    "definition": "Unpleasant surprise."
+  },
+  {
+    "name": "Sad or Sadness",
+    "origin": "",
+    "definition": "An emotional pain associated with, or characterized by, feelings of disadvantage, loss, despair, grief, helplessness, disappointment and sorrow."
+  },
+  {
+    "name": "Safe",
+    "origin": "",
+    "definition": "Feeling free from harm or hurt; feeling internally relaxed with a person having neither to weigh thoughts or measure words."
+  },
+  {
+    "name": "Sanguine",
+    "origin": "",
+    "definition": "Feeling optimistic or positive, especially in an apparently bad or difficult situation."
+  },
+  {
+    "name": "Sarcastic",
+    "origin": "",
+    "definition": "Using irony in order to mock, convey contempt or hurt someone’s feelings."
+  },
+  {
+    "name": "Sardonic",
+    "origin": "",
+    "definition": "Disdainfully or skeptically humorous; acerbic."
+  },
+  {
+    "name": "Sassy",
+    "origin": "",
+    "definition": "Feeling cocky boldness or disregard of others; audacious."
+  },
+  {
+    "name": "Sati",
+    "origin": "Sanskrit",
+    "definition": "Mindfulness/awareness of the present moment."
+  },
+  {
+    "name": "Satisfied or Satisfaction",
+    "origin": "",
+    "definition": "The contentment one feels when one has fulfilled a desire, need, or expectation."
+  },
+  {
+    "name": "Saucy",
+    "origin": "",
+    "definition": "Feeling bold, impudent, forward, or flippant."
+  },
+  {
+    "name": "Saudade",
+    "origin": "Portuguese",
+    "definition": "A deep emotional state of nostalgic or profound melancholic longing for an absent something or someone that one loves; dor (Romanian); natsukashii (Japanese)."
+  },
+  {
+    "name": "Scared",
+    "origin": "",
+    "definition": "Feeling fear, apprehension, nervousness or panic."
+  },
+  {
+    "name": "Schadenfreude",
+    "origin": "German",
+    "definition": "Pleasure, joy, or self-satisfaction that comes from learning of or witnessing the troubles, failures, or humiliation of another."
+  },
+  {
+    "name": "Scorn or scornful",
+    "origin": "",
+    "definition": "Feeling open disrespect for someone or something; disrespect coupled with intense feelings of dislike."
+  },
+  {
+    "name": "Secure",
+    "origin": "",
+    "definition": "Not doubting or being worried about yourself and your personal relationships; feeling free from danger or threat; feeling confident and assured in one’s opinion or expectation."
+  },
+  {
+    "name": "Sehnsucht",
+    "origin": "German",
+    "definition": "life longings; an intense desire for alternative states and realizations of life."
+  },
+  {
+    "name": "Seijaku",
+    "origin": "Japanese",
+    "definition": "Feeling quiet tranquility; silence; calm, serenity."
+  },
+  {
+    "name": "Self-assured",
+    "origin": "",
+    "definition": "Feeling confident in one’s abilities or character."
+  },
+  {
+    "name": "Self-congratulatory",
+    "origin": "",
+    "definition": "Feeling unduly complacent and proud regarding one’s personal achievements or qualities; self-satisfied."
+  },
+  {
+    "name": "Self-conscious",
+    "origin": "",
+    "definition": "Feeling undue awareness of oneself, one’s appearance, or one’s actions."
+  },
+  {
+    "name": "Self-loving",
+    "origin": "",
+    "definition": "Feeling an appreciation of one’s own worth or virtue."
+  },
+  {
+    "name": "Self-pity",
+    "origin": "",
+    "definition": "Excessive, self-absorbed unhappiness over one’s own troubles."
+  },
+  {
+    "name": "Self-satisfied",
+    "origin": "",
+    "definition": "Feeling or showing self-satisfaction."
+  },
+  {
+    "name": "Self-willed",
+    "origin": "",
+    "definition": "Inflexible to yielding to the will of others; obstinate."
+  },
+  {
+    "name": "Sensitive",
+    "origin": "",
+    "definition": "Easily hurt emotionally; thin-skinned."
+  },
+  {
+    "name": "Sentimentality",
+    "origin": "",
+    "definition": "Exaggerated and self-indulgent tenderness, sadness, or nostalgia."
+  },
+  {
+    "name": "Serene or serenity",
+    "origin": "",
+    "definition": "Feeling utter calm and unruffled repose or quietude."
+  },
+  {
+    "name": "Serious or seriousness",
+    "origin": "",
+    "definition": "Calm intent; being thoughtful or subdued in appearance or manner; not joking, being earnest."
+  },
+  {
+    "name": "Shackled",
+    "origin": "",
+    "definition": "Feeling thwarted or prevented from doing something you want to do."
+  },
+  {
+    "name": "Shaky or Shaken",
+    "origin": "",
+    "definition": "Feeling upset; feeling unsteady or taken aback."
+  },
+  {
+    "name": "Shame",
+    "origin": "",
+    "definition": "A painful feeling of humiliation or distress caused by the consciousness of wrong or foolish behavior."
+  },
+  {
+    "name": "Shock or Shocked",
+    "origin": "",
+    "definition": "The feeling of distress and disbelief that you have when something bad happens accidentally."
+  },
+  {
+    "name": "Shut down",
+    "origin": "",
+    "definition": "A self-defense/self-preservation mechanism when one is overwhelmed or feel threatened or triggered and they compensate by going into autopilot or survivor mode."
+  },
+  {
+    "name": "Shy",
+    "origin": "",
+    "definition": "Being reserved or having or showing nervousness or timidity in the company of other people; fear of being embarrassment."
+  },
+  {
+    "name": "Silly",
+    "origin": "",
+    "definition": "Feeling foolish, playful or childish; embarrassed; afraid that people will laugh at you; showing little thought or judgment."
+  },
+  {
+    "name": "Sincere",
+    "origin": "",
+    "definition": "A feeling, belief, or statement that is honest and true based on what you feel and believe; genuine."
+  },
+  {
+    "name": "Sisu",
+    "origin": "Finnish",
+    "definition": "An extraordinary determination in the face of adversity."
+  },
+  {
+    "name": "Skeptical",
+    "origin": "",
+    "definition": "Feeling doubt that something is true or useful."
+  },
+  {
+    "name": "Sleepy",
+    "origin": "",
+    "definition": "Feeling tired, struggling to go to sleep; drowsy, lethargic."
+  },
+  {
+    "name": "Smug or Smugness",
+    "origin": "",
+    "definition": "Excessive pride in oneself or one’s achievements."
+  },
+  {
+    "name": "Sociable",
+    "origin": "",
+    "definition": "Feeling gregarious, friendly and seeking others to engage in conversation."
+  },
+  {
+    "name": "Song",
+    "origin": "coined by Ifaluk people, Micronesia",
+    "definition": "Close to anger, or admonition, with moralistic overtones and no disposition to revenge."
+  },
+  {
+    "name": "Sore",
+    "origin": "",
+    "definition": "Feeling angry; irked. Feeling a source of pain or vexation."
+  },
+  {
+    "name": "Sorry, Sorrow or sorrowful",
+    "origin": "",
+    "definition": "A feeling of deep distress caused by loss, disappointment, or other misfortune suffered by oneself or others."
+  },
+  {
+    "name": "Spellbound",
+    "origin": "",
+    "definition": "Feeling so impressed by something that you do not pay attention to anything else; to have your attention captured by something, captured so strongly it feels like a spell."
+  },
+  {
+    "name": "Spent",
+    "origin": "",
+    "definition": "Feeling drained of energy or effectiveness; used up; consumed."
+  },
+  {
+    "name": "Spite or spiteful",
+    "origin": "",
+    "definition": "A desire to hurt, annoy, or offend someone; feeling a need to see others suffer."
+  },
+  {
+    "name": "Spooked",
+    "origin": "",
+    "definition": "The feeling that occurs when one has been startled and as a result frightened or frantic."
+  },
+  {
+    "name": "Startled",
+    "origin": "",
+    "definition": "To become alarmed, frightened, or surprised."
+  },
+  {
+    "name": "Stiff-necked",
+    "origin": "",
+    "definition": "Feeling stubborn, haughty."
+  },
+  {
+    "name": "Still",
+    "origin": "",
+    "definition": "Feeling deep silence and calm."
+  },
+  {
+    "name": "Stimulated",
+    "origin": "",
+    "definition": "Feeling interested to learn new things; the act of arousing."
+  },
+  {
+    "name": "Stingy",
+    "origin": "",
+    "definition": "Feeling unwilling to share, give or spend possessions or money."
+  },
+  {
+    "name": "Stoic",
+    "origin": "",
+    "definition": "Feeling capacity to endure pain or hardship without showing their feelings or complaining."
+  },
+  {
+    "name": "Stress or Stressed or Stressed Out",
+    "origin": "",
+    "definition": "A state of mental or emotional strain or tension resulting from adverse or demanding circumstances."
+  },
+  {
+    "name": "Strong",
+    "origin": "",
+    "definition": "Feeling steady, not easily upset; resilient."
+  },
+  {
+    "name": "Stubborn",
+    "origin": "",
+    "definition": "Feeling adamant, unreasonably or perversely unyielding; resolute."
+  },
+  {
+    "name": "Subdued",
+    "origin": "",
+    "definition": "Feeling quiet and rather reflective or depressed."
+  },
+  {
+    "name": "Submissive or Submission",
+    "origin": "",
+    "definition": "Inclined or ready to yield to the authority of another; unresistingly obedient."
+  },
+  {
+    "name": "Suffering",
+    "origin": "",
+    "definition": "The state of ongoing emotional or physical pain, distress or hardship."
+  },
+  {
+    "name": "Sukha",
+    "origin": "Sanskrit",
+    "definition": "‘Genuine’ happiness; not referring to positive feelings that one ‘happens’ to experience, but is a state of flourishing rooted in ethical and spiritual maturation."
+  },
+  {
+    "name": "Sulkiness",
+    "origin": "",
+    "definition": "A sullen moody resentful disposition."
+  },
+  {
+    "name": "Sullen",
+    "origin": "",
+    "definition": "A forbidding or disagreeable mood; a refusal to be social."
+  },
+  {
+    "name": "Surly",
+    "origin": "",
+    "definition": "Feeling irritably sullen and churlish in mood or manner."
+  },
+  {
+    "name": "Surprise or Surprised",
+    "origin": "",
+    "definition": "The astonishment you feel when something totally unexpected happens to you."
+  },
+  {
+    "name": "Suspicious or Suspicion",
+    "origin": "",
+    "definition": "A feeling of cautious distrust."
+  },
+  {
+    "name": "Sympathetic or Sympathy",
+    "origin": "",
+    "definition": "Feelings of sorrow or pity for someone else’s misfortune."
+  },
+  {
+    "name": "Tarab",
+    "origin": "Arabic",
+    "definition": "Musically induced ecstasy or enchantment."
+  },
+  {
+    "name": "Tartle",
+    "origin": "Scottish",
+    "definition": "The anxiousness occurring before you have to greet or speak to someone whose name you can’t quite remember."
+  },
+  {
+    "name": "Teary or tearful",
+    "origin": "",
+    "definition": "Having tears in the eyes from emotion; crying or feeling the inclination to cry."
+  },
+  {
+    "name": "Technostress",
+    "origin": "",
+    "definition": "Stress caused by working with computer technology on a daily basis."
+  },
+  {
+    "name": "Temperamental",
+    "origin": "",
+    "definition": "Liable to unreasonable changes in mood; mercurial."
+  },
+  {
+    "name": "Tender",
+    "origin": "",
+    "definition": "Feeling fragile, sensitive, ‘thin-skinned’ or easily injured; showing gentleness and concern or sympathy."
+  },
+  {
+    "name": "Tenderness",
+    "origin": "",
+    "definition": "Feeling gentleness or kindness."
+  },
+  {
+    "name": "Tense or Tension",
+    "origin": "",
+    "definition": "A state of mental or emotional strain or suspense."
+  },
+  {
+    "name": "Terrified or Terror",
+    "origin": "",
+    "definition": "An overwhelming feeling of fear and anxiety."
+  },
+  {
+    "name": "Textpectation",
+    "origin": "",
+    "definition": "The anticipation felt when waiting for a response to a text."
+  },
+  {
+    "name": "Thankful",
+    "origin": "",
+    "definition": "Feeling pleased and relieved; expressing gratitude and relief."
+  },
+  {
+    "name": "Thin-skinned",
+    "origin": "",
+    "definition": "Sensitive to criticism and insults."
+  },
+  {
+    "name": "Threatened or threatening",
+    "origin": "",
+    "definition": "Feeling that someone may do or say something unpleasant and unwanted, especially to intimidate you to act in a manner that is desired for that individual."
+  },
+  {
+    "name": "Thrilled or Thrill",
+    "origin": "",
+    "definition": "A sudden feeling of excitement and pleasure."
+  },
+  {
+    "name": "Tickled",
+    "origin": "",
+    "definition": "Feeling amused, delighted, pleased."
+  },
+  {
+    "name": "Tight",
+    "origin": "",
+    "definition": "Feeling tension in the face or body; not loose."
+  },
+  {
+    "name": "Timid or Timidity",
+    "origin": "",
+    "definition": "Feeling a lack of courage or self-confidence; lacking in boldness or determination."
+  },
+  {
+    "name": "Tired",
+    "origin": "",
+    "definition": "Drained of energy; depleted; fatigued, often to the point of exhaustion."
+  },
+  {
+    "name": "Tiresome",
+    "origin": "",
+    "definition": "The feeling state of weariness; tedium."
+  },
+  {
+    "name": "Tivoglio bene",
+    "origin": "Italian",
+    "definition": "The attachment for family, friends, and animals."
+  },
+  {
+    "name": "Tolerance, tolerant",
+    "origin": "",
+    "definition": "Feeling sympathy or indulgence for beliefs or practices differing from or conflicting with one’s own; capacity to endure pain or hardship; endurance."
+  },
+  {
+    "name": "Torment or Tormented",
+    "origin": "",
+    "definition": "A feeling of extreme pain or anguish of body or mind; feeling agony."
+  },
+  {
+    "name": "Torn",
+    "origin": "",
+    "definition": "Feeling unable to choose between two possibilities. Feeling upset or distressed or a situation that is difficult."
+  },
+  {
+    "name": "Torschlusspanik",
+    "origin": "German",
+    "definition": "The agitated, fretful feeling we get when we notice time is running out."
+  },
+  {
+    "name": "Toska",
+    "origin": "Russian",
+    "definition": "A longing with nothing to long for, a sick pining, a vague restlessness."
+  },
+  {
+    "name": "Touched",
+    "origin": "",
+    "definition": "Feeling gratitude or sympathy; moved."
+  },
+  {
+    "name": "Tranquil",
+    "origin": "",
+    "definition": "Feeling free from disturbance; calm."
+  },
+  {
+    "name": "Trapped",
+    "origin": "",
+    "definition": "Feeling a lack of ability or freedom to escape from an unpleasant situation."
+  },
+  {
+    "name": "Triumph or Triumphant",
+    "origin": "",
+    "definition": "A state of joy or exultation at success."
+  },
+  {
+    "name": "Troubled",
+    "origin": "",
+    "definition": "Feeling distress, concern, worry about a situation or decision."
+  },
+  {
+    "name": "Truculent",
+    "origin": "",
+    "definition": "Eager or quick to argue; aggressively defiant."
+  },
+  {
+    "name": "Trust, Trusted or Trusting",
+    "origin": "",
+    "definition": "Feeling confident in the honesty or integrity of a person or a thing; a belief that someone is being truthful."
+  },
+  {
+    "name": "Trustworthy",
+    "origin": "",
+    "definition": "Feeling you can believe in someone or something; dependable; reliable."
+  },
+  {
+    "name": "Turbulent",
+    "origin": "",
+    "definition": "Feeling agitated, chaotic, disordered characterized by conflict."
+  },
+  {
+    "name": "Turmoil",
+    "origin": "",
+    "definition": "A state of extreme confusion, agitation or commotion; feeling deeply unsettled."
+  },
+  {
+    "name": "Ukiyo",
+    "origin": "Japanese",
+    "definition": "A sense of living in the moments of fleeting beauty, detached from the pains of life."
+  },
+  {
+    "name": "Unaccommodating",
+    "origin": "",
+    "definition": "Not in harmony with the wishes and demands of others; unhelpful."
+  },
+  {
+    "name": "Unadventurous",
+    "origin": "",
+    "definition": "Feeling a lack of interest in an adventure or in exploring."
+  },
+  {
+    "name": "Unafraid",
+    "origin": "",
+    "definition": "Feeling no fear or anxiety."
+  },
+  {
+    "name": "Unappreciated",
+    "origin": "",
+    "definition": "The feeling of not being understood, recognized or valued."
+  },
+  {
+    "name": "Uncertain",
+    "origin": "",
+    "definition": "Not completely confident or sure of something; feeling doubt."
+  },
+  {
+    "name": "Uncomfortable",
+    "origin": "",
+    "definition": "Feeling unease or awkwardness."
+  },
+  {
+    "name": "Uncompromising",
+    "origin": "",
+    "definition": "Inflexible; unyielding attitude to a situation or person."
+  },
+  {
+    "name": "Unconstricted",
+    "origin": "",
+    "definition": "Feeling free, loose, unencumbered or uninhibited."
+  },
+  {
+    "name": "Uncooperative",
+    "origin": "",
+    "definition": "Feeling unwilling to help others or do what they ask."
+  },
+  {
+    "name": "Undecided",
+    "origin": "",
+    "definition": "Feeling unable to make a decision; uncommitted."
+  },
+  {
+    "name": "Uneasy",
+    "origin": "",
+    "definition": "Feeling anxiety, uncomfortable."
+  },
+  {
+    "name": "Unencumbered",
+    "origin": "",
+    "definition": "Feeling free of encumbrance."
+  },
+  {
+    "name": "Unenterprising",
+    "origin": "",
+    "definition": "Not feeling bold or venturesome."
+  },
+  {
+    "name": "Ungrounded",
+    "origin": "",
+    "definition": "Feeling spaced-out, light-headed, unable to focus or dizzy."
+  },
+  {
+    "name": "Unhappy or Unhappiness",
+    "origin": "",
+    "definition": "Feeling sad, miserable, unsatisfied, discontented."
+  },
+  {
+    "name": "Unimpressed",
+    "origin": "",
+    "definition": "Feeling no admiration, interest, or respect."
+  },
+  {
+    "name": "Uninterested",
+    "origin": "",
+    "definition": "Feeling a lack of interest, involvement or engagement."
+  },
+  {
+    "name": "Unnerved",
+    "origin": "",
+    "definition": "Feeling deprived of courage, strength, or steadiness; to feel nervous."
+  },
+  {
+    "name": "Unrelenting",
+    "origin": "",
+    "definition": "Feeling extremely determined; never becoming weaker or admitting defeat."
+  },
+  {
+    "name": "Unruffled",
+    "origin": "",
+    "definition": "Feeling poised and serene especially in the face of setbacks or confusion."
+  },
+  {
+    "name": "Unsettled",
+    "origin": "",
+    "definition": "Feeling nervous and worried; feeling a lack of stability, directionless or purposeless."
+  },
+  {
+    "name": "Unsteady",
+    "origin": "",
+    "definition": "Not feeling stable, calm."
+  },
+  {
+    "name": "Unsure",
+    "origin": "",
+    "definition": "Feeling uncertain of yourself or something."
+  },
+  {
+    "name": "Unyielding",
+    "origin": "",
+    "definition": "Feeling resolute, firm or inflexible; unlikely to be swayed."
+  },
+  {
+    "name": "Uplifted",
+    "origin": "",
+    "definition": "Feeling morally or spiritually elevated; inspiring hope or happiness."
+  },
+  {
+    "name": "Upset",
+    "origin": "",
+    "definition": "A state of being unhappy, angry, disappointed or worried."
+  },
+  {
+    "name": "Useless",
+    "origin": "",
+    "definition": "Feeling you have no purpose, capability or capacity to be of value."
+  },
+  {
+    "name": "Vacant",
+    "origin": "",
+    "definition": "Feeling devoid of interest, thought or reflection."
+  },
+  {
+    "name": "Vain",
+    "origin": "",
+    "definition": "Excessively proud of one’s appearance, achievements."
+  },
+  {
+    "name": "Valiant",
+    "origin": "",
+    "definition": "Feeling very brave or determines, especially when things are difficult; showing courage or determination."
+  },
+  {
+    "name": "Validated",
+    "origin": "",
+    "definition": "Feeling heard, understood."
+  },
+  {
+    "name": "Valued or Valuable",
+    "origin": "",
+    "definition": "Feeling important, cherished, or prized."
+  },
+  {
+    "name": "Vengeful or Vengefulness",
+    "origin": "",
+    "definition": "A malevolent desire for revenge."
+  },
+  {
+    "name": "Vergüenza ajena",
+    "origin": "Spanish",
+    "definition": "A sense of shame on behalf of another person, even though that person may not be experiencing shame themselves; fremdschämen (German); myötähäpeä (Finnish); bixomets (Catalan)."
+  },
+  {
+    "name": "Verklempt",
+    "origin": "Yiddish",
+    "definition": "Feeling overcome with emotion."
+  },
+  {
+    "name": "Vermodalen",
+    "origin": "Dictionary of Obscure Sorrows",
+    "definition": "The fear that everything has already been done. (Coined by John Koenig)"
+  },
+  {
+    "name": "Vexed",
+    "origin": "",
+    "definition": "Feeling annoyed, irritated, or provoked."
+  },
+  {
+    "name": "Vibrant",
+    "origin": "",
+    "definition": "Feeling full of energy and enthusiasm."
+  },
+  {
+    "name": "Victimized",
+    "origin": "",
+    "definition": "Seeing ourselves as powerless in a situation were we actually have resources and options to do more than we are doing; seeing ourselves as innocent parties on the receiving end of someone else’s misbehavior without recognizing our contribution to the struggle we are engaged in."
+  },
+  {
+    "name": "Victorious",
+    "origin": "",
+    "definition": "Feeling triumphant; conquering."
+  },
+  {
+    "name": "Vigilant",
+    "origin": "",
+    "definition": "Feeling alert, watchful in order to avoid danger or problems."
+  },
+  {
+    "name": "Vigorous",
+    "origin": "",
+    "definition": "Feeling strong, healthy, robust, and full of energy."
+  },
+  {
+    "name": "Vindictive",
+    "origin": "",
+    "definition": "Feeling a strong and unreasoning desire for revenge."
+  },
+  {
+    "name": "Viraag",
+    "origin": "Hindi",
+    "definition": "The emotional pain of being separated from a loved one."
+  },
+  {
+    "name": "Virtuous",
+    "origin": "",
+    "definition": "Feeling that you have done what you are saying that a person is living according to high moral standards."
+  },
+  {
+    "name": "Vitalized",
+    "origin": "",
+    "definition": "Feeling endowed with vigor and energy."
+  },
+  {
+    "name": "Vivacious",
+    "origin": "",
+    "definition": "Feeling lively in spirit, temper or energy."
+  },
+  {
+    "name": "Volatile",
+    "origin": "",
+    "definition": "Quickly becoming angry or violent."
+  },
+  {
+    "name": "Voorpret",
+    "origin": "Dutch",
+    "definition": "Pre-fun, the sense of enjoyment felt before a party or event takes place; vorfreude (German)."
+  },
+  {
+    "name": "Vulnerable or Vulnerability",
+    "origin": "",
+    "definition": "Feeling open, exposed, or susceptible to emotional hurt, yet willing to be honest and seen."
+  },
+  {
+    "name": "Wabi-sabi",
+    "origin": "Japanese",
+    "definition": "A state of acceptance of the imperfections in life and appreciating them as beautiful. Appreciating the flow of life."
+  },
+  {
+    "name": "Waldeiensamkeit",
+    "origin": "German",
+    "definition": "The feeling of being alone in the woods and a connectedness to nature; friluftsliv (Norwegian); shinrin-yoku (Japanese)."
+  },
+  {
+    "name": "Wanderlust",
+    "origin": "",
+    "definition": "Feeling a strong desire for or impulse to wander or travel and explore the world."
+  },
+  {
+    "name": "Warm or warm glow",
+    "origin": "",
+    "definition": "Altruistic pleasure."
+  },
+  {
+    "name": "Wary",
+    "origin": "",
+    "definition": "Feeling or showing caution about possible dangers or problems."
+  },
+  {
+    "name": "Washed out",
+    "origin": "",
+    "definition": "Feeling depleted in vigor or animation; exhausted."
+  },
+  {
+    "name": "Waspish",
+    "origin": "",
+    "definition": "Feeling easily irritable or crappy."
+  },
+  {
+    "name": "Wasted",
+    "origin": "",
+    "definition": "Feeling extremely intoxicated from alcohol or drugs."
+  },
+  {
+    "name": "Watchful",
+    "origin": "",
+    "definition": "Feeling vigilant, wakeful and alert."
+  },
+  {
+    "name": "Weak",
+    "origin": "",
+    "definition": "Feeling feeble, frail, not strong enough physically or emotionally."
+  },
+  {
+    "name": "Weary or Weariness",
+    "origin": "",
+    "definition": "Feeling or showing tiredness, especially as a result of excessive exertion or lack of sleep."
+  },
+  {
+    "name": "Weepy",
+    "origin": "",
+    "definition": "Feeling tearful; inclined to weep."
+  },
+  {
+    "name": "Weltschmerz",
+    "origin": "German",
+    "definition": "The resigned feeling you get when life cannot satisfy you."
+  },
+  {
+    "name": "Whimsical",
+    "origin": "",
+    "definition": "Exhibition of sudden, impulsive erratic or unpredictable behavior; lightly fanciful."
+  },
+  {
+    "name": "Whole",
+    "origin": "",
+    "definition": "Feeling mentally and emotionally sound."
+  },
+  {
+    "name": "Willful",
+    "origin": "",
+    "definition": "Feeling determined intention to do what one wants, regardless of the consequences or effects."
+  },
+  {
+    "name": "Wiped out",
+    "origin": "",
+    "definition": "Feeling extremely tired; exhausted."
+  },
+  {
+    "name": "Wise",
+    "origin": "",
+    "definition": "A feeling of being informed, experienced, knowledgeable or showing sound judgment."
+  },
+  {
+    "name": "Wistful",
+    "origin": "",
+    "definition": "Feeling vague or regretful longing."
+  },
+  {
+    "name": "Withdrawn",
+    "origin": "",
+    "definition": "Feeling socially detached and unresponsive; not wanting to communicate with other people."
+  },
+  {
+    "name": "Witty",
+    "origin": "",
+    "definition": "Feeling clever and funny; making funny quips at the top of your head."
+  },
+  {
+    "name": "Woe or Woeful",
+    "origin": "",
+    "definition": "Feeling full of grief or misery."
+  },
+  {
+    "name": "Wonder",
+    "origin": "",
+    "definition": "A feeling of amazement and admiration, caused by something beautiful, remarkable, or unfamiliar"
+  },
+  {
+    "name": "Worn out",
+    "origin": "",
+    "definition": "Feeling extremely tired; exhausted."
+  },
+  {
+    "name": "Worried or Worry",
+    "origin": "",
+    "definition": "The state of being anxious and troubled over actual or potential problems."
+  },
+  {
+    "name": "Worthless",
+    "origin": "",
+    "definition": "Feeling that one has no worth, value, importance."
+  },
+  {
+    "name": "Worthy",
+    "origin": "",
+    "definition": "Feeling one has worth, value, merit."
+  },
+  {
+    "name": "Wrath or wrathful",
+    "origin": "",
+    "definition": "Extreme anger."
+  },
+  {
+    "name": "Wretched",
+    "origin": "",
+    "definition": "Suffering greatly; Very unhappy or unfortunate."
+  },
+  {
+    "name": "Yaqin",
+    "origin": "Arabic",
+    "definition": "Certitude and freedom from doubt."
+  },
+  {
+    "name": "Yearning",
+    "origin": "",
+    "definition": "A feeling state of intense longing for something."
+  },
+  {
+    "name": "Yielding",
+    "origin": "",
+    "definition": "A feeling state of being willing to do what other people want you to do."
+  },
+  {
+    "name": "Yūgen",
+    "origin": "Japanese",
+    "definition": "A feeling of being moved to one’s core by the impenetrable depths of existence."
+  },
+  {
+    "name": "Zanshin",
+    "origin": "Japanese",
+    "definition": "A state of mental alertness."
+  },
+  {
+    "name": "Zany",
+    "origin": "",
+    "definition": "Feeling goofy, wacky and clownish."
+  },
+  {
+    "name": "Zeal or zealous",
+    "origin": "",
+    "definition": "Great energy or enthusiasm in pursuit of a cause or an objective; strong eagerness."
+  },
+  {
+    "name": "Zest or Zestful",
+    "origin": "",
+    "definition": "Eagerness, dedication, interest and enthusiasm for pursuing something."
+  }
+]

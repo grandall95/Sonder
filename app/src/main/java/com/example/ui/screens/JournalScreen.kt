@@ -1,0 +1,978 @@
+package com.example.ui.screens
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.AutoStories
+import androidx.compose.material.icons.outlined.BookmarkAdded
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.EditNote
+import androidx.compose.material.icons.outlined.ListAlt
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.example.data.markdown.MarkdownParser
+import com.example.data.model.JournalEntry
+import com.example.data.model.JournalStyle
+import com.example.data.model.MoodSmiley
+import com.example.data.model.ReflectionFocus
+import com.example.ui.SonderUiState
+import com.example.ui.components.MarkdownText
+import com.example.ui.components.SmileyFaceBadge
+import java.text.SimpleDateFormat
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.util.Date
+import java.util.Locale
+
+@Composable
+fun JournalScreen(
+    state: SonderUiState,
+    onOpenArchive: () -> Unit,
+    onOpenDate: (String) -> Unit,
+    onOpenEntry: (entryId: String, dateKey: String) -> Unit,
+    onCloseEntry: () -> Unit,
+    onCreateEntry: (dateKey: String, style: JournalStyle) -> Unit,
+    onUpdateEntry: (JournalEntry, Boolean) -> Unit,
+    onDeleteEntry: (String) -> Unit,
+    onSelectReflectionFocus: (ReflectionFocus) -> Unit,
+    onSendMessage: (entryId: String, dateKey: String, text: String) -> Unit,
+    onSaveManualNote: (entryId: String, dateKey: String, text: String) -> Unit,
+    onGenerateDayTakeaway: (String) -> Unit,
+    onDownloadNano: () -> Unit,
+    onOpenCustomAiSetup: () -> Unit,
+    onOpenAiSettings: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var pendingDeleteEntry by remember { mutableStateOf<JournalEntry?>(null) }
+    var newEntryModalDateKey by remember { mutableStateOf<String?>(null) }
+
+    val activeEntry = state.activeJournalEntry
+    val selectedDateKey = state.selectedJournalDateKey
+
+    Box(modifier = modifier.fillMaxSize()) {
+        when {
+            activeEntry != null -> {
+                when (activeEntry.style) {
+                    JournalStyle.CONVERSATIONAL -> ConversationalEntryEditor(
+                        entry = activeEntry,
+                        state = state,
+                        onBack = onCloseEntry,
+                        onRequestDelete = { pendingDeleteEntry = activeEntry },
+                        onSelectReflectionFocus = onSelectReflectionFocus,
+                        onSendMessage = { text -> onSendMessage(activeEntry.id, activeEntry.dateKey, text) },
+                        onSaveManualNote = { text -> onSaveManualNote(activeEntry.id, activeEntry.dateKey, text) },
+                        onDownloadNano = onDownloadNano,
+                        onOpenCustomAiSetup = onOpenCustomAiSetup,
+                        onOpenAiSettings = onOpenAiSettings
+                    )
+                    JournalStyle.OPEN_ENDED -> OpenEndedEntryEditor(
+                        entry = activeEntry,
+                        todayKey = state.todayKey,
+                        onSave = onUpdateEntry,
+                        onBack = onCloseEntry,
+                        onRequestDelete = { pendingDeleteEntry = activeEntry }
+                    )
+                    JournalStyle.PROMPT_BASED -> PromptBasedEntryEditor(
+                        entry = activeEntry,
+                        state = state,
+                        onSave = onUpdateEntry,
+                        onBack = onCloseEntry,
+                        onRequestDelete = { pendingDeleteEntry = activeEntry }
+                    )
+                }
+            }
+
+            selectedDateKey != null -> {
+                JournalDayDetailView(
+                    dateKey = selectedDateKey,
+                    state = state,
+                    onBack = onOpenArchive,
+                    onOpenEntry = { entry -> onOpenEntry(entry.id, entry.dateKey) },
+                    onAddEntryForDate = { newEntryModalDateKey = selectedDateKey },
+                    onRequestDeleteEntry = { entry -> pendingDeleteEntry = entry },
+                    onGenerateDayTakeaway = { onGenerateDayTakeaway(selectedDateKey) },
+                    onOpenAiSettings = onOpenAiSettings
+                )
+            }
+
+            else -> {
+                JournalDaysArchiveView(
+                    state = state,
+                    onOpenDate = onOpenDate,
+                    onCreateNewEntry = { newEntryModalDateKey = state.todayKey },
+                    onOpenAiSettings = onOpenAiSettings
+                )
+            }
+        }
+    }
+
+    // New Journal Entry Dialog (Date selector + 3 Journaling Styles)
+    newEntryModalDateKey?.let { initialDateKey ->
+        NewJournalEntryDialog(
+            initialDateKey = initialDateKey,
+            todayKey = state.todayKey,
+            isAiEnabled = state.preferences.isAiEnabled,
+            onSelectStyle = { pickedDateKey, style ->
+                newEntryModalDateKey = null
+                onCreateEntry(pickedDateKey, style)
+            },
+            onOpenAiSettings = {
+                newEntryModalDateKey = null
+                onOpenAiSettings()
+            },
+            onDismiss = { newEntryModalDateKey = null }
+        )
+    }
+
+    // Delete Entry Confirmation Dialog
+    pendingDeleteEntry?.let { target ->
+        AlertDialog(
+            onDismissRequest = { pendingDeleteEntry = null },
+            title = { Text("Delete Journal Entry?", style = MaterialTheme.typography.headlineSmall) },
+            text = {
+                Text(
+                    text = "Are you sure you want to permanently delete \"${target.title.ifBlank { target.style.label }}\"? This cannot be undone.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val id = target.id
+                        pendingDeleteEntry = null
+                        onDeleteEntry(id)
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError
+                    ),
+                    modifier = Modifier.testTag("confirm_delete_journal_entry_button")
+                ) {
+                    Text("Delete")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDeleteEntry = null }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun JournalDaysArchiveView(
+    state: SonderUiState,
+    onOpenDate: (String) -> Unit,
+    onCreateNewEntry: () -> Unit,
+    onOpenAiSettings: () -> Unit
+) {
+    val dates = state.journalEntryDates
+    val entriesByDate = remember(state.allJournalEntries) {
+        state.allJournalEntries.groupBy { it.dateKey }
+    }
+    val dailyByDate = remember(state.allDailyEntries) {
+        state.allDailyEntries.associateBy { it.dateKey }
+    }
+    val checksByDate = remember(state.allCheckIns) {
+        state.allCheckIns.groupBy { it.dateKey }
+    }
+
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .widthIn(max = 680.dp),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 96.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Journal",
+                            style = MaterialTheme.typography.headlineLarge
+                        )
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .clickable(
+                                    onClickLabel = "Open AI Reflection Engine settings",
+                                    onClick = onOpenAiSettings
+                                )
+                                .testTag("journal_ai_status_pill")
+                        ) {
+                            Text(
+                                text = state.activeAiBadgeText,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (state.preferences.isAiEnabled) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                            )
+                        }
+                    }
+                    Text(
+                        text = if (dates.isEmpty()) {
+                            "Choose Conversational, Open-Ended, or Prompt-Based journaling anytime."
+                        } else {
+                            "${dates.size} day${if (dates.size == 1) "" else "s"} · ${state.allJournalEntries.size} total ${if (state.allJournalEntries.size == 1) "entry" else "entries"}"
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            if (dates.isEmpty()) {
+                item {
+                    Surface(
+                        shape = RoundedCornerShape(24.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.AutoStories,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(36.dp)
+                            )
+                            Text(
+                                text = "Your journal archive is empty",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = "Days with journal entries will appear here. Start an Open-Ended note, pick tailored Prompts, or reflect in a Conversational AI chat.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Button(
+                                onClick = onCreateNewEntry,
+                                modifier = Modifier.testTag("journal_empty_add_button")
+                            ) {
+                                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Add First Journal Entry")
+                            }
+                        }
+                    }
+                }
+            } else {
+                items(dates, key = { it }) { dateKey ->
+                    val dayEntries = entriesByDate[dateKey].orEmpty().sortedByDescending { it.createdAtMillis }
+                    val dayDaily = dailyByDate[dateKey]
+                    val dayChecks = checksByDate[dateKey].orEmpty()
+                    val moodLevel = dayDaily?.overallMoodLevel
+                        ?: dayChecks.lastOrNull()?.moodLevel
+                    val styles = dayEntries.map { it.style }.distinct()
+                    val previewText = dayDaily?.aiSummary?.takeIf { it.isNotBlank() }?.let {
+                        MarkdownParser.plainTextPreview(it)
+                    } ?: buildEntryPreview(dayEntries.first(), state.messagesByEntryId[dayEntries.first().id].orEmpty())
+
+                    Surface(
+                        shape = RoundedCornerShape(22.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onOpenDate(dateKey) }
+                            .testTag("journal_day_card_$dateKey")
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                if (moodLevel != null) {
+                                    SmileyFaceBadge(level = moodLevel, size = 38.dp)
+                                }
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = formatFriendlyDateKey(dateKey, state.todayKey),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    Text(
+                                        text = buildString {
+                                            append("${dayEntries.size} ${if (dayEntries.size == 1) "entry" else "entries"}")
+                                            if (dayChecks.isNotEmpty()) {
+                                                append(" · ${dayChecks.size} temp check${if (dayChecks.size == 1) "" else "s"}")
+                                            }
+                                        },
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                    contentDescription = "Open entries for $dateKey",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                styles.forEach { style ->
+                                    JournalStylePill(style = style)
+                                }
+                                if (!dayDaily?.aiSummary.isNullOrBlank()) {
+                                    Surface(
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.7f)
+                                    ) {
+                                        Text(
+                                            text = "Takeaway Saved",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                        )
+                                    }
+                                }
+                            }
+
+                            if (previewText.isNotBlank()) {
+                                Text(
+                                    text = previewText,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        ExtendedFloatingActionButton(
+            onClick = onCreateNewEntry,
+            icon = { Icon(Icons.Default.Add, contentDescription = null) },
+            text = { Text("New Entry") },
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(20.dp)
+                .testTag("journal_new_entry_fab")
+        )
+    }
+}
+
+@Composable
+private fun JournalDayDetailView(
+    dateKey: String,
+    state: SonderUiState,
+    onBack: () -> Unit,
+    onOpenEntry: (JournalEntry) -> Unit,
+    onAddEntryForDate: () -> Unit,
+    onRequestDeleteEntry: (JournalEntry) -> Unit,
+    onGenerateDayTakeaway: () -> Unit,
+    onOpenAiSettings: () -> Unit
+) {
+    BackHandler(onBack = onBack)
+
+    val dayDaily = state.allDailyEntries.firstOrNull { it.dateKey == dateKey }
+    val dayChecks = state.allCheckIns.filter { it.dateKey == dateKey }
+    val dayEntries = state.allJournalEntries
+        .filter { it.dateKey == dateKey }
+        .sortedByDescending { it.createdAtMillis }
+    val isAiEnabled = state.preferences.isAiEnabled
+    val hasTakeaway = !dayDaily?.aiSummary.isNullOrBlank()
+    val hasDayContent = dayEntries.isNotEmpty() || dayChecks.isNotEmpty() || dayDaily != null
+    val timeFmt = remember { SimpleDateFormat("h:mm a", Locale.getDefault()) }
+
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .widthIn(max = 680.dp),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 96.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            // Top Header
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(
+                        onClick = onBack,
+                        modifier = Modifier.testTag("journal_day_back_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Back to journal days"
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = formatFriendlyDateKey(dateKey, state.todayKey),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = "${dayEntries.size} ${if (dayEntries.size == 1) "entry" else "entries"} · ${dayChecks.size} temp check${if (dayChecks.size == 1) "" else "s"}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+
+            // Day Mood Context & Repeatable AI Takeaway Card
+            item {
+                Surface(
+                    shape = RoundedCornerShape(22.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            val moodLvl = dayDaily?.overallMoodLevel ?: dayChecks.lastOrNull()?.moodLevel
+                            if (moodLvl != null) {
+                                SmileyFaceBadge(level = moodLvl, size = 38.dp)
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = if (dayDaily != null) {
+                                        "Overall Mood: ${MoodSmiley.fromLevel(dayDaily.overallMoodLevel).label} (${dayDaily.overallMoodLevel}/5)"
+                                    } else if (dayChecks.isNotEmpty()) {
+                                        "${dayChecks.size} Temperature Check${if (dayChecks.size == 1) "" else "s"} Logged"
+                                    } else {
+                                        "Day Summary & Takeaway"
+                                    },
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                val feelings = (dayDaily?.overallFeelings.orEmpty() + dayChecks.flatMap { it.feelings }).distinct()
+                                if (feelings.isNotEmpty()) {
+                                    Text(
+                                        text = "Feelings: ${feelings.take(8).joinToString(", ")}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+
+                        if (hasTakeaway) {
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("journal_day_saved_takeaway_card")
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Text(
+                                        text = "Day Reflection Takeaway",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    MarkdownText(
+                                        markdown = dayDaily!!.aiSummary,
+                                        baseStyle = MaterialTheme.typography.bodySmall,
+                                        textColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        accentColor = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                            }
+                        }
+
+                        // Save / Update Takeaway button (never locked out after first save; grayed out when AI is off)
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .alpha(if (isAiEnabled) 1f else 0.55f),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            FilledTonalButton(
+                                onClick = onGenerateDayTakeaway,
+                                enabled = isAiEnabled && hasDayContent && !state.isGeneratingSummary && !state.isStreamingReply,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("journal_save_summary_button")
+                            ) {
+                                if (state.isGeneratingSummary) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(16.dp),
+                                        strokeWidth = 2.dp
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text("Synthesizing day's entries…")
+                                } else {
+                                    Icon(
+                                        Icons.Outlined.BookmarkAdded,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(if (hasTakeaway) "Update Takeaway" else "Save Takeaway")
+                                }
+                            }
+
+                            if (!isAiEnabled) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "AI is disabled. Re-enable AI to summarize this day's entries.",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    TextButton(onClick = onOpenAiSettings) {
+                                        Text("Enable AI")
+                                    }
+                                }
+                            } else {
+                                Text(
+                                    text = if (hasTakeaway) {
+                                        "Synthesizes all entries for this day—tap Update Takeaway anytime you add, edit, or delete entries."
+                                    } else {
+                                        "Summarizes all journal entries and check-ins recorded on this date."
+                                    },
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (dayEntries.isEmpty()) {
+                item {
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(20.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = "No entries on this day yet",
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                            Text(
+                                text = "Add an Open-Ended, Prompt-Based, or Conversational journal entry for this date.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            OutlinedButton(
+                                onClick = onAddEntryForDate,
+                                modifier = Modifier.testTag("day_empty_add_entry_button")
+                            ) {
+                                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Add Entry")
+                            }
+                        }
+                    }
+                }
+            } else {
+                items(dayEntries, key = { it.id }) { entry ->
+                    val msgs = state.messagesByEntryId[entry.id].orEmpty()
+                    val preview = buildEntryPreview(entry, msgs)
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onOpenEntry(entry) }
+                            .testTag("journal_entry_card_${entry.id}")
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        JournalStylePill(style = entry.style)
+                                        Text(
+                                            text = timeFmt.format(Date(entry.createdAtMillis)),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = entry.title.ifBlank { entry.style.label },
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                IconButton(
+                                    onClick = { onRequestDeleteEntry(entry) },
+                                    modifier = Modifier.testTag("delete_journal_entry_${entry.id}")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.DeleteOutline,
+                                        contentDescription = "Delete ${entry.title}",
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                            if (preview.isNotBlank()) {
+                                Text(
+                                    text = preview,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 3,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            } else {
+                                Text(
+                                    text = "Tap to open and write…",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        ExtendedFloatingActionButton(
+            onClick = onAddEntryForDate,
+            icon = { Icon(Icons.Default.Add, contentDescription = null) },
+            text = { Text("Add Entry") },
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(20.dp)
+                .testTag("journal_day_add_entry_fab")
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun NewJournalEntryDialog(
+    initialDateKey: String,
+    todayKey: String,
+    isAiEnabled: Boolean,
+    onSelectStyle: (dateKey: String, style: JournalStyle) -> Unit,
+    onOpenAiSettings: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    var chosenDateKey by remember(initialDateKey) { mutableStateOf(initialDateKey) }
+    var showDatePicker by remember { mutableStateOf(false) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("New Journal Entry", style = MaterialTheme.typography.headlineSmall) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                // Date picker row
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { showDatePicker = true }
+                        .testTag("new_entry_date_picker_row")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.CalendarMonth,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Entry Date",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = formatFriendlyDateKey(chosenDateKey, todayKey),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                        Text(
+                            text = "Change",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+
+                Text(
+                    text = "Choose a journaling style",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                JournalStyle.entries.forEach { style ->
+                    val enabled = !style.requiresAi || isAiEnabled
+                    val icon = when (style) {
+                        JournalStyle.CONVERSATIONAL -> Icons.Outlined.ChatBubbleOutline
+                        JournalStyle.OPEN_ENDED -> Icons.Outlined.EditNote
+                        JournalStyle.PROMPT_BASED -> Icons.Outlined.ListAlt
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = if (enabled) {
+                            MaterialTheme.colorScheme.surfaceContainerLowest
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.6f)
+                        },
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .alpha(if (enabled) 1f else 0.55f)
+                            .clickable(enabled = enabled) {
+                                onSelectStyle(chosenDateKey, style)
+                            }
+                            .testTag("new_entry_style_${style.name.lowercase()}")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Icon(
+                                imageVector = icon,
+                                contentDescription = null,
+                                tint = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(22.dp)
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = style.label,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Text(
+                                    text = if (!enabled) {
+                                        "Requires AI · Re-enable AI in Settings to use Conversational journaling"
+                                    } else {
+                                        style.subtitle
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (!isAiEnabled) {
+                    TextButton(
+                        onClick = onOpenAiSettings,
+                        modifier = Modifier.align(Alignment.End)
+                    ) {
+                        Text("Open AI Settings")
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        }
+    )
+
+    if (showDatePicker) {
+        val initialMillis = runCatching {
+            LocalDate.parse(chosenDateKey).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+        }.getOrElse {
+            LocalDate.now().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+        }
+        val pickerState = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pickerState.selectedDateMillis?.let { millis ->
+                            val picked = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
+                            chosenDateKey = picked.format(DateTimeFormatter.ISO_LOCAL_DATE)
+                        }
+                        showDatePicker = false
+                    }
+                ) { Text("Select") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDatePicker = false }) { Text("Cancel") }
+            }
+        ) {
+            DatePicker(state = pickerState)
+        }
+    }
+}
+
+@Composable
+private fun JournalStylePill(style: JournalStyle) {
+    val (bg, fg) = when (style) {
+        JournalStyle.CONVERSATIONAL ->
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f) to MaterialTheme.colorScheme.onPrimaryContainer
+        JournalStyle.OPEN_ENDED ->
+            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f) to MaterialTheme.colorScheme.onSecondaryContainer
+        JournalStyle.PROMPT_BASED ->
+            MaterialTheme.colorScheme.surfaceContainerHigh to MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Surface(
+        shape = RoundedCornerShape(10.dp),
+        color = bg
+    ) {
+        Text(
+            text = style.label,
+            style = MaterialTheme.typography.labelSmall,
+            color = fg,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+        )
+    }
+}
+
+private fun buildEntryPreview(
+    entry: JournalEntry,
+    messages: List<com.example.data.model.JournalChatMessage>
+): String {
+    val raw = when (entry.style) {
+        JournalStyle.OPEN_ENDED -> entry.bodyText.trim()
+        JournalStyle.PROMPT_BASED -> {
+            val answered = entry.promptResponses.firstOrNull { it.answerText.isNotBlank() }
+            when {
+                answered != null -> "${answered.promptText} — ${answered.answerText}"
+                entry.promptResponses.isNotEmpty() -> "${entry.promptResponses.size} prompt${if (entry.promptResponses.size == 1) "" else "s"} selected"
+                else -> ""
+            }
+        }
+        JournalStyle.CONVERSATIONAL -> {
+            messages.lastOrNull { it.role == "user" }?.text
+                ?: messages.lastOrNull()?.text
+                ?: ""
+        }
+    }
+    return if (raw.isBlank()) "" else MarkdownParser.plainTextPreview(raw)
+}
+
+internal fun formatFriendlyDateKey(dateKey: String, todayKey: String): String {
+    if (dateKey == todayKey) return "Today"
+    val yesterdayKey = runCatching {
+        LocalDate.parse(todayKey).minusDays(1).format(DateTimeFormatter.ISO_LOCAL_DATE)
+    }.getOrNull()
+    if (dateKey == yesterdayKey) return "Yesterday"
+    return runCatching {
+        val fmt = DateTimeFormatter.ofPattern("EEE, MMM d, yyyy", Locale.getDefault())
+        LocalDate.parse(dateKey).format(fmt)
+    }.getOrDefault(dateKey)
+}
