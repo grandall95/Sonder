@@ -27,11 +27,11 @@ object ReleaseNotesRegistry {
 
     const val GOOGLE_PLAY_V012_NOTES: String =
         "What's New in Sonder 0.0.12:\n" +
-            "• Custom Items: Edit or delete custom feelings, emotions & factors (past logs stay intact).\n" +
-            "• In-App Updates: Auto & manual updates via Google Play or native GitHub Releases (SHA-256).\n" +
-            "• UI Styles: Material 3, OneUI, Frosted Glass & Liquid Glass with live blur/refraction sliders.\n" +
-            "• Navigation: Floating pill bar (slide-to-switch), Predictive Back peek & scroll retention.\n" +
-            "• Hardening: Local backup privacy & speed boosts."
+            "• Custom Items: Edit/delete custom feelings, emotions & factors (past logs stay intact).\n" +
+            "• In-App Updates: Auto & manual via Google Play or GitHub Releases (SHA-256).\n" +
+            "• UI Styles: Material 3, OneUI, Frosted Glass & Liquid Glass with live sliders.\n" +
+            "• Navigation: Floating pill bar (slide-to-switch), Predictive Back & scroll retention.\n" +
+            "• Security: Patched 71 advisories (BouncyCastle, Guava, Netty, Lang3, JDOM2) & hardened backups."
 
     const val GOOGLE_PLAY_V011_NOTES: String =
         "What's New in Sonder 0.0.11:\n" +
@@ -61,7 +61,7 @@ object ReleaseNotesRegistry {
         ReleaseNotesEntry(
             versionName = "0.0.12",
             versionCode = 12,
-            summary = "Editable & deletable custom feelings and factors, Google Play & native GitHub in-app updates, Material 3 / OneUI / Frosted Glass / Liquid Glass UI styles with live customization sliders, floating pill navigation with slide-to-switch, fluid spring animations, Predictive Back peek, scroll position retention, and privacy/performance hardening.",
+            summary = "Editable & deletable custom feelings and factors, Google Play & native GitHub in-app updates, Material 3 / OneUI / Frosted Glass / Liquid Glass UI styles with live customization sliders, floating pill navigation with slide-to-switch, fluid spring animations, Predictive Back peek, scroll position retention, privacy/performance hardening, and 71 patched dependency security advisories.",
             sections = listOf(
                 ReleaseNoteSection(
                     title = "Custom Feelings, Emotions & Factors",
@@ -130,6 +130,11 @@ object ReleaseNotesRegistry {
                             title = "Privacy Backup Hardening",
                             tag = "Security",
                             description = "Disabled Android OS cloud auto-backup and configured explicit exclusion rules for local databases, DataStore preferences, and Keystore-bound secrets so Sonder stays strictly 100% on-device."
+                        ),
+                        ReleaseNoteItem(
+                            title = "Transitive Dependency Security Fixes",
+                            tag = "Security",
+                            description = "Pinned minimum patched versions across app runtime, KSP, unit tests, and build tooling to resolve 71 dependency security advisories (6 critical, 27 high, 35 moderate, 3 low)—updating BouncyCastle to 1.87, Guava to 33.7.2-jre, Netty 4.1.x to 4.1.142.Final, Commons Lang 3 to 3.18.0, and JDOM2 to 2.0.6.1."
                         ),
                         ReleaseNoteItem(
                             title = "Performance & Dependency Updates",
