@@ -1328,16 +1328,16 @@ enum class BuiltInNotificationSound(
     val description: String,
     val rawResName: String
 ) {
-    MORNING_DEW("Morning Dew", "Soft rising bell harmonic", "notif_morning_dew"),
-    WARM_CHIME("Warm Chime", "Gentle mellow chord", "notif_warm_chime"),
-    WOODEN_BLOCK("Wooden Block", "Soft organic marimba tap", "notif_wooden_block"),
-    TIBETAN_BOWL("Tibetan Bowl", "Resonant calm singing bowl", "notif_tibetan_bowl"),
-    GENTLE_BREEZE("Gentle Breeze", "Airy soft chime swell", "notif_gentle_breeze"),
-    PAPER_LANTERN("Paper Lantern", "Delicate plucked dyad", "notif_paper_lantern"),
-    QUIET_STREAM("Quiet Stream", "Soft descending drop arpeggio", "notif_quiet_stream"),
-    SUNBEAM("Sunbeam", "Warm uplifting triad ping", "notif_sunbeam"),
-    SOFT_PULSE("Soft Pulse", "Minimal low muted tone", "notif_soft_pulse"),
-    TWILIGHT_BELL("Twilight Bell", "Calm evening bell fade", "notif_twilight_bell");
+    MORNING_DEW("Morning Dew", "Bright rising octave bell", "notif_morning_dew"),
+    WARM_CHIME("Warm Chime", "Warm mellow descending chime", "notif_warm_chime"),
+    WOODEN_BLOCK("Wooden Block", "Crisp double marimba tap", "notif_wooden_block"),
+    TIBETAN_BOWL("Tibetan Bowl", "Deep resonant harmonic ring", "notif_tibetan_bowl"),
+    GENTLE_BREEZE("Gentle Breeze", "Light rising chime swell", "notif_gentle_breeze"),
+    PAPER_LANTERN("Paper Lantern", "Delicate soft plucked interval", "notif_paper_lantern"),
+    QUIET_STREAM("Quiet Stream", "Gentle flowing rising ripple", "notif_quiet_stream"),
+    SUNBEAM("Sunbeam", "Warm three-note uplifting chime", "notif_sunbeam"),
+    SOFT_PULSE("Soft Pulse", "Quick clean mid-tone pulse", "notif_soft_pulse"),
+    TWILIGHT_BELL("Twilight Bell", "Slow resonant evening swell", "notif_twilight_bell");
 
     companion object {
         fun fromNameOrNull(raw: String?): BuiltInNotificationSound? =

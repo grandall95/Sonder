@@ -28,7 +28,8 @@ import java.util.UUID
 object NotificationSoundManager {
     private const val SOUNDS_DIR_NAME = "notification_sounds"
     private const val MAX_CUSTOM_SOUND_BYTES = 5L * 1024L * 1024L // 5 MB safety cap
-    private const val CHANNEL_PREFIX = "sonder_rem_v2"
+    private const val CHANNEL_PREFIX = "sonder_rem_v3"
+    private const val LEGACY_CHANNEL_PREFIX = "sonder_rem_v2_"
     private const val SYSTEM_UI_PACKAGE = "com.android.systemui"
 
     private var activePlayer: MediaPlayer? = null
@@ -157,7 +158,20 @@ object NotificationSoundManager {
             }
         }
         manager.createNotificationChannel(channel)
+        deleteLegacyChannels(manager)
         return channelId
+    }
+
+    /**
+     * Removes superseded v2 reminder channels created for the old generated WAV chimes
+     * so Android's system notification settings stay tidy after upgrading to v3 MP3 channels.
+     */
+    private fun deleteLegacyChannels(manager: NotificationManager) {
+        runCatching {
+            manager.notificationChannels
+                .filter { it.id.startsWith(LEGACY_CHANNEL_PREFIX) }
+                .forEach { manager.deleteNotificationChannel(it.id) }
+        }
     }
 
     /**
