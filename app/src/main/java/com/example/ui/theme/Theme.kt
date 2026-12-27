@@ -9,13 +9,18 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.example.data.model.AppThemeMode
 import com.example.data.model.ColorPaletteTheme
+import com.example.data.model.HolidayThemeId
+import java.time.LocalDate
 
 val LocalIsDarkTheme = staticCompositionLocalOf { false }
+val LocalIsTrueBlackAmoled = staticCompositionLocalOf { false }
+val LocalActiveHolidayTheme = staticCompositionLocalOf<HolidayThemeId?> { null }
 
 val SonderShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
@@ -29,6 +34,9 @@ val SonderShapes = Shapes(
 fun SonderTheme(
     themeMode: AppThemeMode = AppThemeMode.SYSTEM,
     palette: ColorPaletteTheme = ColorPaletteTheme.SAGE_CALM,
+    holidayThemesAutoEnabled: Boolean = true,
+    holidayThemeOverride: HolidayThemeId? = null,
+    amoledTrueBlackEnabled: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
@@ -39,18 +47,33 @@ fun SonderTheme(
         AppThemeMode.DARK -> true
     }
 
-    val colorScheme = if (
-        palette == ColorPaletteTheme.DYNAMIC_WALLPAPER &&
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    ) {
-        if (useDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-    } else {
-        colorSchemeFor(palette, useDark)
+    val effectiveHoliday = remember(holidayThemesAutoEnabled, holidayThemeOverride) {
+        HolidayThemeResolver.resolveEffectiveHoliday(
+            autoEnabled = holidayThemesAutoEnabled,
+            override = holidayThemeOverride,
+            today = LocalDate.now()
+        )
     }
 
-    CompositionLocalProvider(LocalIsDarkTheme provides useDark) {
+    val baseScheme = when {
+        effectiveHoliday != null -> colorSchemeForHoliday(effectiveHoliday, useDark)
+        palette == ColorPaletteTheme.DYNAMIC_WALLPAPER &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+            if (useDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        }
+        else -> colorSchemeFor(palette, useDark)
+    }
+
+    val useTrueBlack = useDark && amoledTrueBlackEnabled
+    val finalScheme = if (useTrueBlack) baseScheme.toTrueBlackAmoled() else baseScheme
+
+    CompositionLocalProvider(
+        LocalIsDarkTheme provides useDark,
+        LocalIsTrueBlackAmoled provides useTrueBlack,
+        LocalActiveHolidayTheme provides effectiveHoliday
+    ) {
         MaterialTheme(
-            colorScheme = colorScheme,
+            colorScheme = finalScheme,
             typography = Typography,
             shapes = SonderShapes,
             content = content

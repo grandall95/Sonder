@@ -283,12 +283,151 @@ enum class CustomAiProvider(
     }
 }
 
+enum class AiThinkingLevel(val label: String, val apiValue: String?) {
+    DEFAULT("Default", null),
+    OFF("Off", "off"),
+    LOW("Low", "low"),
+    MEDIUM("Medium", "medium"),
+    HIGH("High", "high");
+
+    companion object {
+        fun fromName(raw: String?): AiThinkingLevel =
+            entries.firstOrNull { it.name == raw } ?: DEFAULT
+    }
+}
+
+data class ProviderTuningCapabilities(
+    val supportsCustomPrompt: Boolean = true,
+    val supportsTemperature: Boolean = true,
+    val minTemperature: Float = 0f,
+    val maxTemperature: Float = 2f,
+    val supportsTopP: Boolean = true,
+    val supportsMaxOutputTokens: Boolean = true,
+    val supportsThinkingToggle: Boolean = false,
+    val supportedThinkingLevels: List<AiThinkingLevel> = emptyList()
+) {
+    val supportsThinking: Boolean
+        get() = supportsThinkingToggle || supportedThinkingLevels.isNotEmpty()
+}
+
+data class CustomProviderTuning(
+    val customSystemPrompt: String = "",
+    val overrideSafetyFooter: Boolean = false,
+    val temperature: Float? = null,
+    val topP: Float? = null,
+    val maxOutputTokens: Int? = null,
+    val thinkingEnabled: Boolean? = null,
+    val thinkingLevel: AiThinkingLevel = AiThinkingLevel.DEFAULT
+) {
+    val activeOverrideCount: Int
+        get() = (if (customSystemPrompt.isNotBlank()) 1 else 0) +
+            (if (overrideSafetyFooter && customSystemPrompt.isNotBlank()) 1 else 0) +
+            (if (temperature != null) 1 else 0) +
+            (if (topP != null) 1 else 0) +
+            (if (maxOutputTokens != null) 1 else 0) +
+            (if (thinkingEnabled != null) 1 else 0) +
+            (if (thinkingLevel != AiThinkingLevel.DEFAULT) 1 else 0)
+
+    val isDefault: Boolean
+        get() = activeOverrideCount == 0
+}
+
+val CustomAiProvider.tuningCapabilities: ProviderTuningCapabilities
+    get() = when (this) {
+        CustomAiProvider.GEMINI -> ProviderTuningCapabilities(
+            supportsCustomPrompt = true,
+            supportsTemperature = true,
+            minTemperature = 0f,
+            maxTemperature = 2f,
+            supportsTopP = true,
+            supportsMaxOutputTokens = true,
+            supportsThinkingToggle = true,
+            supportedThinkingLevels = listOf(
+                AiThinkingLevel.DEFAULT,
+                AiThinkingLevel.OFF,
+                AiThinkingLevel.LOW,
+                AiThinkingLevel.MEDIUM,
+                AiThinkingLevel.HIGH
+            )
+        )
+        CustomAiProvider.OPENAI -> ProviderTuningCapabilities(
+            supportsCustomPrompt = true,
+            supportsTemperature = true,
+            minTemperature = 0f,
+            maxTemperature = 2f,
+            supportsTopP = true,
+            supportsMaxOutputTokens = true,
+            supportsThinkingToggle = false,
+            supportedThinkingLevels = listOf(
+                AiThinkingLevel.DEFAULT,
+                AiThinkingLevel.LOW,
+                AiThinkingLevel.MEDIUM,
+                AiThinkingLevel.HIGH
+            )
+        )
+        CustomAiProvider.GROK -> ProviderTuningCapabilities(
+            supportsCustomPrompt = true,
+            supportsTemperature = true,
+            minTemperature = 0f,
+            maxTemperature = 2f,
+            supportsTopP = true,
+            supportsMaxOutputTokens = true,
+            supportsThinkingToggle = false,
+            supportedThinkingLevels = listOf(
+                AiThinkingLevel.DEFAULT,
+                AiThinkingLevel.LOW,
+                AiThinkingLevel.HIGH
+            )
+        )
+        CustomAiProvider.GROQ -> ProviderTuningCapabilities(
+            supportsCustomPrompt = true,
+            supportsTemperature = true,
+            minTemperature = 0f,
+            maxTemperature = 2f,
+            supportsTopP = true,
+            supportsMaxOutputTokens = true,
+            supportsThinkingToggle = false,
+            supportedThinkingLevels = listOf(
+                AiThinkingLevel.DEFAULT,
+                AiThinkingLevel.LOW,
+                AiThinkingLevel.MEDIUM,
+                AiThinkingLevel.HIGH
+            )
+        )
+        CustomAiProvider.OPENROUTER -> ProviderTuningCapabilities(
+            supportsCustomPrompt = true,
+            supportsTemperature = true,
+            minTemperature = 0f,
+            maxTemperature = 2f,
+            supportsTopP = true,
+            supportsMaxOutputTokens = true,
+            supportsThinkingToggle = true,
+            supportedThinkingLevels = listOf(
+                AiThinkingLevel.DEFAULT,
+                AiThinkingLevel.LOW,
+                AiThinkingLevel.MEDIUM,
+                AiThinkingLevel.HIGH
+            )
+        )
+        CustomAiProvider.OPENAI_COMPATIBLE -> ProviderTuningCapabilities(
+            supportsCustomPrompt = true,
+            supportsTemperature = true,
+            minTemperature = 0f,
+            maxTemperature = 2f,
+            supportsTopP = true,
+            supportsMaxOutputTokens = true,
+            supportsThinkingToggle = false,
+            supportedThinkingLevels = emptyList()
+        )
+    }
+
 data class CustomProviderConfig(
     val provider: CustomAiProvider,
     val modelId: String = provider.presetModels.first(),
     val customBaseUrl: String = "",
     val hasApiKey: Boolean = false,
-    val keyPreview: String = ""
+    val keyPreview: String = "",
+    val tuning: CustomProviderTuning = CustomProviderTuning()
 ) {
     val effectiveBaseUrl: String
         get() = if (provider.requiresCustomBaseUrl) customBaseUrl.trim().trimEnd('/') else provider.defaultBaseUrl
@@ -303,7 +442,8 @@ data class ResolvedCustomModelRequest(
     val provider: CustomAiProvider,
     val modelId: String,
     val baseUrl: String,
-    val apiKey: String
+    val apiKey: String,
+    val tuning: CustomProviderTuning = CustomProviderTuning()
 )
 
 enum class SettingsSection(val title: String) {
@@ -548,6 +688,26 @@ enum class ColorPaletteTheme(val label: String, val subtitle: String, val swatch
     companion object {
         fun fromName(raw: String): ColorPaletteTheme =
             entries.firstOrNull { it.name == raw } ?: SAGE_CALM
+    }
+}
+
+enum class HolidayThemeId(
+    val displayName: String,
+    val shortGreeting: String,
+    val swatchHex: Long
+) {
+    NEW_YEARS("New Year's", "New Year's", 0xFF394A78),
+    VALENTINES("Valentine's Day", "Valentine's", 0xFFA64A67),
+    ST_PATRICKS("St. Patrick's Day", "St. Patrick's", 0xFF2D6E4E),
+    EASTER("Easter", "Easter", 0xFF7B6399),
+    FOURTH_OF_JULY("4th of July", "4th of July", 0xFF2A4B7C),
+    HALLOWEEN("Halloween", "Halloween", 0xFFB85B25),
+    THANKSGIVING("Thanksgiving", "Thanksgiving", 0xFFA35732),
+    CHRISTMAS("Christmas", "Christmas", 0xFF265C43);
+
+    companion object {
+        fun fromNameOrNull(raw: String?): HolidayThemeId? =
+            raw?.takeIf { it.isNotBlank() }?.let { name -> entries.firstOrNull { it.name == name } }
     }
 }
 
@@ -884,12 +1044,292 @@ data class TrendInsight(
     val customModelLabel: String? = null
 )
 
+enum class NotificationScheduleMode(val label: String) {
+    DAILY("Daily"),
+    CUSTOM_DAYS("Custom Days"),
+    EVERY_N_DAYS("Every N Days");
+
+    companion object {
+        fun fromName(raw: String?): NotificationScheduleMode =
+            entries.firstOrNull { it.name == raw } ?: DAILY
+    }
+}
+
+data class DayTimeSlot(
+    val hour: Int,
+    val minute: Int
+) {
+    val safeHour: Int get() = hour.coerceIn(0, 23)
+    val safeMinute: Int get() = minute.coerceIn(0, 59)
+
+    fun toLocalTime(): LocalTime = LocalTime.of(safeHour, safeMinute)
+
+    fun formatted(): String {
+        val amPm = if (safeHour < 12) "AM" else "PM"
+        val h12 = when {
+            safeHour == 0 -> 12
+            safeHour > 12 -> safeHour - 12
+            else -> safeHour
+        }
+        return String.format(Locale.getDefault(), "%d:%02d %s", h12, safeMinute, amPm)
+    }
+}
+
+data class NotificationScheduleConfig(
+    val mode: NotificationScheduleMode = NotificationScheduleMode.DAILY,
+    /** ISO DayOfWeek values: 1 = Monday .. 7 = Sunday. */
+    val enabledDaysOfWeek: Set<Int> = ALL_DAYS_OF_WEEK,
+    /** Optional per-day time overrides keyed by ISO DayOfWeek value (1..7). */
+    val perDayTimes: Map<Int, DayTimeSlot> = emptyMap(),
+    val intervalDays: Int = 1,
+    val startDateIso: String = LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE)
+) {
+    val normalizedDays: Set<Int>
+        get() = enabledDaysOfWeek.filter { it in 1..7 }.toSet().ifEmpty { ALL_DAYS_OF_WEEK }
+
+    val safeIntervalDays: Int
+        get() = intervalDays.coerceIn(1, 365)
+
+    fun parsedStartDate(): LocalDate =
+        runCatching { LocalDate.parse(startDateIso) }.getOrElse { LocalDate.now() }
+
+    fun timeForDay(isoDayOfWeek: Int, baseHour: Int, baseMinute: Int): DayTimeSlot {
+        val override = perDayTimes[isoDayOfWeek]
+        return if (override != null) {
+            DayTimeSlot(override.safeHour, override.safeMinute)
+        } else {
+            DayTimeSlot(baseHour.coerceIn(0, 23), baseMinute.coerceIn(0, 59))
+        }
+    }
+
+    /**
+     * Computes the exact next occurrence strictly after [now].
+     */
+    fun computeNextOccurrence(
+        baseHour: Int,
+        baseMinute: Int,
+        now: LocalDateTime = LocalDateTime.now()
+    ): LocalDateTime {
+        val fallbackTime = LocalTime.of(baseHour.coerceIn(0, 23), baseMinute.coerceIn(0, 59))
+        return when (mode) {
+            NotificationScheduleMode.DAILY -> {
+                val todayCandidate = LocalDateTime.of(now.toLocalDate(), fallbackTime)
+                if (todayCandidate.isAfter(now)) todayCandidate else todayCandidate.plusDays(1)
+            }
+            NotificationScheduleMode.CUSTOM_DAYS -> {
+                val days = normalizedDays
+                for (offset in 0..7) {
+                    val date = now.toLocalDate().plusDays(offset.toLong())
+                    val dow = date.dayOfWeek.value
+                    if (dow in days) {
+                        val slot = timeForDay(dow, baseHour, baseMinute)
+                        val candidate = LocalDateTime.of(date, slot.toLocalTime())
+                        if (candidate.isAfter(now)) return candidate
+                    }
+                }
+                val fallbackDate = now.toLocalDate().plusDays(1)
+                LocalDateTime.of(fallbackDate, timeForDay(fallbackDate.dayOfWeek.value, baseHour, baseMinute).toLocalTime())
+            }
+            NotificationScheduleMode.EVERY_N_DAYS -> {
+                val anchor = parsedStartDate()
+                val step = safeIntervalDays.toLong()
+                var candidate = LocalDateTime.of(anchor, fallbackTime)
+                if (!candidate.isAfter(now)) {
+                    val daysBetween = java.time.temporal.ChronoUnit.DAYS.between(anchor, now.toLocalDate())
+                    val jumps = if (daysBetween > 0) daysBetween / step else 0L
+                    candidate = LocalDateTime.of(anchor.plusDays(jumps * step), fallbackTime)
+                    while (!candidate.isAfter(now)) {
+                        candidate = candidate.plusDays(step)
+                    }
+                }
+                candidate
+            }
+        }
+    }
+
+    fun nextOccurrenceMillis(
+        baseHour: Int,
+        baseMinute: Int,
+        now: LocalDateTime = LocalDateTime.now(),
+        zone: ZoneId = ZoneId.systemDefault()
+    ): Long = computeNextOccurrence(baseHour, baseMinute, now).atZone(zone).toInstant().toEpochMilli()
+
+    fun summaryLabel(baseHour: Int, baseMinute: Int): String = when (mode) {
+        NotificationScheduleMode.DAILY -> "Daily"
+        NotificationScheduleMode.CUSTOM_DAYS -> {
+            val days = normalizedDays
+            val dayLabel = when {
+                days == ALL_DAYS_OF_WEEK -> "Every day"
+                days == WEEKDAYS -> "Weekdays"
+                days == WEEKENDS -> "Weekends"
+                else -> days.sorted().joinToString(", ") { shortDayLabel(it) }
+            }
+            val customCount = perDayTimes.count { it.key in days }
+            if (customCount > 0) "$dayLabel · Custom times" else dayLabel
+        }
+        NotificationScheduleMode.EVERY_N_DAYS -> {
+            val n = safeIntervalDays
+            if (n == 1) "Daily" else "Every $n days"
+        }
+    }
+
+    fun formattedNextOccurrence(
+        baseHour: Int,
+        baseMinute: Int,
+        now: LocalDateTime = LocalDateTime.now()
+    ): String {
+        val next = computeNextOccurrence(baseHour, baseMinute, now)
+        val fmt = DateTimeFormatter.ofPattern("EEE, MMM d 'at' h:mm a", Locale.getDefault())
+        return next.format(fmt)
+    }
+
+    companion object {
+        val ALL_DAYS_OF_WEEK: Set<Int> = setOf(1, 2, 3, 4, 5, 6, 7)
+        val WEEKDAYS: Set<Int> = setOf(1, 2, 3, 4, 5)
+        val WEEKENDS: Set<Int> = setOf(6, 7)
+
+        fun shortDayLabel(isoDayOfWeek: Int): String = when (isoDayOfWeek) {
+            1 -> "Mon"
+            2 -> "Tue"
+            3 -> "Wed"
+            4 -> "Thu"
+            5 -> "Fri"
+            6 -> "Sat"
+            7 -> "Sun"
+            else -> ""
+        }
+
+        fun tinyDayLabel(isoDayOfWeek: Int): String = when (isoDayOfWeek) {
+            1 -> "M"
+            2 -> "T"
+            3 -> "W"
+            4 -> "T"
+            5 -> "F"
+            6 -> "S"
+            7 -> "S"
+            else -> ""
+        }
+    }
+}
+
+enum class ReminderCategory(val label: String, val slug: String) {
+    TEMP_CHECK("Temperature Checks", "temp"),
+    EVENING("End-of-Day Reflection", "evening"),
+    SCREENING("PHQ-9 & GAD-7", "screening");
+
+    companion object {
+        fun fromName(raw: String?): ReminderCategory =
+            entries.firstOrNull { it.name == raw } ?: TEMP_CHECK
+    }
+}
+
+enum class BuiltInNotificationSound(
+    val displayName: String,
+    val description: String,
+    val rawResName: String
+) {
+    MORNING_DEW("Morning Dew", "Soft rising bell harmonic", "notif_morning_dew"),
+    WARM_CHIME("Warm Chime", "Gentle mellow chord", "notif_warm_chime"),
+    WOODEN_BLOCK("Wooden Block", "Soft organic marimba tap", "notif_wooden_block"),
+    TIBETAN_BOWL("Tibetan Bowl", "Resonant calm singing bowl", "notif_tibetan_bowl"),
+    GENTLE_BREEZE("Gentle Breeze", "Airy soft chime swell", "notif_gentle_breeze"),
+    PAPER_LANTERN("Paper Lantern", "Delicate plucked dyad", "notif_paper_lantern"),
+    QUIET_STREAM("Quiet Stream", "Soft descending drop arpeggio", "notif_quiet_stream"),
+    SUNBEAM("Sunbeam", "Warm uplifting triad ping", "notif_sunbeam"),
+    SOFT_PULSE("Soft Pulse", "Minimal low muted tone", "notif_soft_pulse"),
+    TWILIGHT_BELL("Twilight Bell", "Calm evening bell fade", "notif_twilight_bell");
+
+    companion object {
+        fun fromNameOrNull(raw: String?): BuiltInNotificationSound? =
+            raw?.takeIf { it.isNotBlank() }?.let { n -> entries.firstOrNull { it.name == n } }
+    }
+}
+
+enum class NotificationSoundType {
+    SYSTEM_DEFAULT,
+    BUILT_IN,
+    CUSTOM_FILE;
+
+    companion object {
+        fun fromName(raw: String?): NotificationSoundType =
+            entries.firstOrNull { it.name == raw } ?: SYSTEM_DEFAULT
+    }
+}
+
+data class NotificationSoundSelection(
+    val type: NotificationSoundType = NotificationSoundType.SYSTEM_DEFAULT,
+    val builtInSound: BuiltInNotificationSound? = null,
+    val customFileName: String = "",
+    val customDisplayName: String = ""
+) {
+    val displayLabel: String
+        get() = when (type) {
+            NotificationSoundType.SYSTEM_DEFAULT -> "System Default"
+            NotificationSoundType.BUILT_IN -> builtInSound?.displayName ?: "System Default"
+            NotificationSoundType.CUSTOM_FILE -> customDisplayName.ifBlank { "Custom Sound" }
+        }
+
+    val channelSlug: String
+        get() = when (type) {
+            NotificationSoundType.SYSTEM_DEFAULT -> "sys_default"
+            NotificationSoundType.BUILT_IN -> builtInSound?.rawResName ?: "sys_default"
+            NotificationSoundType.CUSTOM_FILE -> {
+                val safe = customFileName.replace(Regex("[^a-zA-Z0-9_]"), "_").take(28)
+                if (safe.isBlank()) "sys_default" else "custom_$safe"
+            }
+        }
+
+    companion object {
+        val SystemDefault = NotificationSoundSelection(type = NotificationSoundType.SYSTEM_DEFAULT)
+
+        fun builtIn(sound: BuiltInNotificationSound) = NotificationSoundSelection(
+            type = NotificationSoundType.BUILT_IN,
+            builtInSound = sound
+        )
+
+        fun custom(fileName: String, displayName: String) = NotificationSoundSelection(
+            type = NotificationSoundType.CUSTOM_FILE,
+            customFileName = fileName,
+            customDisplayName = displayName
+        )
+    }
+}
+
+data class NotificationSoundSettings(
+    val defaultSound: NotificationSoundSelection = NotificationSoundSelection.SystemDefault,
+    val tempCheckSoundOverride: NotificationSoundSelection? = null,
+    val eveningSoundOverride: NotificationSoundSelection? = null,
+    val screeningSoundOverride: NotificationSoundSelection? = null
+) {
+    fun soundFor(category: ReminderCategory): NotificationSoundSelection = when (category) {
+        ReminderCategory.TEMP_CHECK -> tempCheckSoundOverride ?: defaultSound
+        ReminderCategory.EVENING -> eveningSoundOverride ?: defaultSound
+        ReminderCategory.SCREENING -> screeningSoundOverride ?: defaultSound
+    }
+
+    fun overrideFor(category: ReminderCategory): NotificationSoundSelection? = when (category) {
+        ReminderCategory.TEMP_CHECK -> tempCheckSoundOverride
+        ReminderCategory.EVENING -> eveningSoundOverride
+        ReminderCategory.SCREENING -> screeningSoundOverride
+    }
+
+    fun withOverride(
+        category: ReminderCategory,
+        override: NotificationSoundSelection?
+    ): NotificationSoundSettings = when (category) {
+        ReminderCategory.TEMP_CHECK -> copy(tempCheckSoundOverride = override)
+        ReminderCategory.EVENING -> copy(eveningSoundOverride = override)
+        ReminderCategory.SCREENING -> copy(screeningSoundOverride = override)
+    }
+}
+
 data class TemperatureReminderItem(
     val id: String,
     val hour: Int,
     val minute: Int,
     val enabled: Boolean = true,
-    val label: String = ""
+    val label: String = "",
+    val schedule: NotificationScheduleConfig = NotificationScheduleConfig()
 )
 
 enum class ScreeningReminderFrequency(val label: String, val shortDescription: String) {
@@ -985,9 +1425,14 @@ data class ScreeningReminderSchedule(
 data class UserPreferences(
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
     val colorPalette: ColorPaletteTheme = ColorPaletteTheme.SAGE_CALM,
+    val holidayThemesAutoEnabled: Boolean = true,
+    val holidayThemeOverride: HolidayThemeId? = null,
+    val amoledTrueBlackEnabled: Boolean = false,
+    val amoledOverrideEnabled: Boolean = false,
     val aiEngineMode: AiEngineMode = AiEngineMode.OFF,
     val lastActiveAiEngineMode: AiEngineMode = AiEngineMode.AUTO_ON_DEVICE_FIRST,
     val aiAssistantName: String = AiModelLabelFormatter.DEFAULT_AI_NAME,
+    val aiEmojiRepliesEnabled: Boolean = true,
     val activeCustomProvider: CustomAiProvider = CustomAiProvider.GEMINI,
     val customProviders: Map<CustomAiProvider, CustomProviderConfig> = defaultCustomProviders(),
     val appLockMethod: AppLockMethod = AppLockMethod.NONE,
@@ -997,7 +1442,9 @@ data class UserPreferences(
     val eveningReminderEnabled: Boolean = false,
     val eveningReminderHour: Int = 20,
     val eveningReminderMinute: Int = 30,
+    val eveningReminderSchedule: NotificationScheduleConfig = NotificationScheduleConfig(),
     val screeningReminder: ScreeningReminderSchedule = ScreeningReminderSchedule(),
+    val notificationSoundSettings: NotificationSoundSettings = NotificationSoundSettings(),
     val hasSavedBackupPassphrase: Boolean = false,
     val autoBackupSettings: AutoBackupSettings = AutoBackupSettings(),
     val hasSavedPdfPassphrase: Boolean = false,

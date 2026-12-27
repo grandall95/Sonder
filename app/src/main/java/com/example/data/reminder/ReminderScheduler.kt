@@ -6,11 +6,13 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import com.example.data.model.NotificationScheduleConfig
+import com.example.data.model.NotificationSoundSettings
+import com.example.data.model.ReminderCategory
 import com.example.data.model.ScreeningReminderSchedule
 import com.example.data.model.TemperatureReminderItem
 import com.example.data.model.UserPreferences
 import java.time.LocalDateTime
-import java.util.Calendar
 import kotlin.math.abs
 
 object ReminderScheduler {
@@ -47,26 +49,43 @@ object ReminderScheduler {
     }
 
     /**
-     * Synchronizes all scheduled alarms on this device with the user's persisted preferences.
+     * Synchronizes all scheduled alarms and sound channels on this device with persisted preferences.
      * Safe to invoke on app startup, after backup restore, after device reboot, or timezone change.
      */
     fun syncAllReminders(context: Context, prefs: UserPreferences) {
         ensureNotificationChannel(context)
-        scheduleTemperatureReminders(context, prefs.tempReminders)
+        ensureCategoryChannels(context, prefs.notificationSoundSettings)
+        scheduleTemperatureReminders(context, prefs.tempReminders, prefs.notificationSoundSettings)
         scheduleEveningReminder(
             context = context,
             enabled = prefs.eveningReminderEnabled,
             hour = prefs.eveningReminderHour,
-            minute = prefs.eveningReminderMinute
+            minute = prefs.eveningReminderMinute,
+            schedule = prefs.eveningReminderSchedule,
+            soundSettings = prefs.notificationSoundSettings
         )
-        scheduleScreeningReminder(context, prefs.screeningReminder)
+        scheduleScreeningReminder(context, prefs.screeningReminder, soundSettings = prefs.notificationSoundSettings)
     }
 
+    fun ensureCategoryChannels(context: Context, soundSettings: NotificationSoundSettings) {
+        ReminderCategory.entries.forEach { category ->
+            NotificationSoundManager.ensureChannelFor(context, category, soundSettings)
+        }
+    }
+
+    /**
+     * Schedules all temperature check reminders using dynamic Play-compliant one-shot alarms
+     * (`setAndAllowWhileIdle`) chained on delivery by [ReminderReceiver] so custom days,
+     * per-day times, and every-N-day schedules stay exact.
+     */
     fun scheduleTemperatureReminders(
         context: Context,
-        reminders: List<TemperatureReminderItem>
+        reminders: List<TemperatureReminderItem>,
+        soundSettings: NotificationSoundSettings = NotificationSoundSettings(),
+        afterTime: LocalDateTime = LocalDateTime.now()
     ) {
         ensureNotificationChannel(context)
+        NotificationSoundManager.ensureChannelFor(context, ReminderCategory.TEMP_CHECK, soundSettings)
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
 
         // Cancel legacy single temp alarm from v0.0.4 so it never fires as a duplicate
@@ -94,20 +113,14 @@ object ReminderScheduler {
             if (!item.enabled) {
                 alarmManager.cancel(pendingIntent)
             } else {
-                val trigger = Calendar.getInstance().apply {
-                    set(Calendar.HOUR_OF_DAY, item.hour.coerceIn(0, 23))
-                    set(Calendar.MINUTE, item.minute.coerceIn(0, 59))
-                    set(Calendar.SECOND, 0)
-                    set(Calendar.MILLISECOND, 0)
-                    if (timeInMillis <= System.currentTimeMillis()) {
-                        add(Calendar.DAY_OF_YEAR, 1)
-                    }
-                }
-                // Play-compliant inexact repeating daily alarm (requires no SCHEDULE_EXACT_ALARM)
-                alarmManager.setInexactRepeating(
+                val triggerMillis = item.schedule.nextOccurrenceMillis(
+                    baseHour = item.hour,
+                    baseMinute = item.minute,
+                    now = afterTime
+                )
+                alarmManager.setAndAllowWhileIdle(
                     AlarmManager.RTC_WAKEUP,
-                    trigger.timeInMillis,
-                    AlarmManager.INTERVAL_DAY,
+                    triggerMillis,
                     pendingIntent
                 )
                 activeCodes.add(reqCode.toString())
@@ -121,9 +134,13 @@ object ReminderScheduler {
         context: Context,
         enabled: Boolean,
         hour: Int,
-        minute: Int
+        minute: Int,
+        schedule: NotificationScheduleConfig = NotificationScheduleConfig(),
+        soundSettings: NotificationSoundSettings = NotificationSoundSettings(),
+        afterTime: LocalDateTime = LocalDateTime.now()
     ) {
         ensureNotificationChannel(context)
+        NotificationSoundManager.ensureChannelFor(context, ReminderCategory.EVENING, soundSettings)
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val pendingIntent = buildPendingIntent(context, TYPE_EVENING_CHECK, REQ_EVENING)
 
@@ -132,20 +149,14 @@ object ReminderScheduler {
             return
         }
 
-        val trigger = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, hour.coerceIn(0, 23))
-            set(Calendar.MINUTE, minute.coerceIn(0, 59))
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-            if (timeInMillis <= System.currentTimeMillis()) {
-                add(Calendar.DAY_OF_YEAR, 1)
-            }
-        }
-
-        alarmManager.setInexactRepeating(
+        val triggerMillis = schedule.nextOccurrenceMillis(
+            baseHour = hour,
+            baseMinute = minute,
+            now = afterTime
+        )
+        alarmManager.setAndAllowWhileIdle(
             AlarmManager.RTC_WAKEUP,
-            trigger.timeInMillis,
-            AlarmManager.INTERVAL_DAY,
+            triggerMillis,
             pendingIntent
         )
     }
@@ -153,14 +164,15 @@ object ReminderScheduler {
     /**
      * Schedules the next upcoming combined PHQ-9 & GAD-7 check-in reminder using a one-shot
      * Play-compliant inexact alarm (`setAndAllowWhileIdle`), chained on delivery by [ReminderReceiver].
-     * Chaining avoids drift on calendar-month and custom N-day / N-week schedules.
      */
     fun scheduleScreeningReminder(
         context: Context,
         schedule: ScreeningReminderSchedule,
-        afterTime: LocalDateTime = LocalDateTime.now()
+        afterTime: LocalDateTime = LocalDateTime.now(),
+        soundSettings: NotificationSoundSettings = NotificationSoundSettings()
     ) {
         ensureNotificationChannel(context)
+        NotificationSoundManager.ensureChannelFor(context, ReminderCategory.SCREENING, soundSettings)
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         // Cancel both new and legacy screening pending intents first
         alarmManager.cancel(buildPendingIntent(context, TYPE_BIWEEKLY, REQ_SCREENING))

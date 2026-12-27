@@ -83,6 +83,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.data.model.CustomAiProvider
 import com.example.data.model.CustomProviderConfig
+import com.example.data.model.CustomProviderTuning
 import com.example.ui.SonderUiState
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -95,7 +96,8 @@ fun CustomAiModelScreen(
         modelId: String,
         customBaseUrl: String,
         newApiKey: String?,
-        activateImmediately: Boolean
+        activateImmediately: Boolean,
+        tuning: CustomProviderTuning
     ) -> Unit,
     onClearProviderKey: (CustomAiProvider) -> Unit,
     onFetchModels: (
@@ -107,7 +109,8 @@ fun CustomAiModelScreen(
         provider: CustomAiProvider,
         modelId: String,
         customBaseUrl: String,
-        enteredApiKey: String
+        enteredApiKey: String,
+        tuning: CustomProviderTuning
     ) -> Unit,
     onClearTestResult: () -> Unit,
     onClearFetchError: () -> Unit,
@@ -129,6 +132,9 @@ fun CustomAiModelScreen(
     }
     var customBaseUrlInput by remember(selectedProvider, savedConfig.customBaseUrl) {
         mutableStateOf(savedConfig.customBaseUrl)
+    }
+    var tuningDraft by remember(selectedProvider, savedConfig.tuning) {
+        mutableStateOf(savedConfig.tuning)
     }
     var apiKeyDraft by remember(selectedProvider) { mutableStateOf("") }
     var showApiKey by remember(selectedProvider) { mutableStateOf(false) }
@@ -738,6 +744,16 @@ fun CustomAiModelScreen(
                             }
                         }
 
+                        // Advanced / Expert Tuning (collapsible, provider-aware)
+                        CustomAiAdvancedTuningSection(
+                            provider = selectedProvider,
+                            tuning = tuningDraft,
+                            onTuningChange = {
+                                tuningDraft = it
+                                onClearTestResult()
+                            }
+                        )
+
                         // Test & Save Actions
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedButton(
@@ -746,7 +762,8 @@ fun CustomAiModelScreen(
                                         selectedProvider,
                                         modelIdInput,
                                         customBaseUrlInput,
-                                        apiKeyDraft
+                                        apiKeyDraft,
+                                        tuningDraft
                                     )
                                 },
                                 enabled = canTestOrSave && !state.isTestingCustomConnection,
@@ -779,7 +796,8 @@ fun CustomAiModelScreen(
                                         modelIdInput,
                                         customBaseUrlInput,
                                         apiKeyDraft.takeIf { it.isNotBlank() },
-                                        true
+                                        true,
+                                        tuningDraft
                                     )
                                     apiKeyDraft = ""
                                 },
@@ -798,7 +816,8 @@ fun CustomAiModelScreen(
                                         modelIdInput,
                                         customBaseUrlInput,
                                         apiKeyDraft.takeIf { it.isNotBlank() },
-                                        false
+                                        false,
+                                        tuningDraft
                                     )
                                     apiKeyDraft = ""
                                 },

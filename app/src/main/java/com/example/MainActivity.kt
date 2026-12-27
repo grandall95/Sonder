@@ -65,6 +65,7 @@ import com.example.data.model.ExportContentType
 import com.example.data.model.ExportDateFilter
 import com.example.ui.components.ReleaseNotesDialog
 import com.example.data.model.ExportFormat
+import com.example.data.model.ReminderCategory
 import com.example.data.model.SettingsSection
 import com.example.data.reminder.ReminderScheduler
 import com.example.data.security.DeviceSecurityHelper
@@ -177,6 +178,7 @@ private fun SonderAppRoot(
     var pendingBackupExport by remember { mutableStateOf<PreparedExportFile?>(null) }
     var pendingBackupRestore by remember { mutableStateOf<PendingBackupRestore?>(null) }
     var pendingAutoExportFolderType by remember { mutableStateOf<ExportContentType?>(null) }
+    var pendingSoundImportCategory by remember { mutableStateOf<ReminderCategory?>(null) }
     var lockScreenAuthError by remember { mutableStateOf<String?>(null) }
 
     // Apply FLAG_SECURE whenever App Lock is active and Recents screen privacy is enabled
@@ -364,6 +366,16 @@ private fun SonderAppRoot(
         }
     }
 
+    val pickCustomSoundLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        val targetCat = pendingSoundImportCategory
+        pendingSoundImportCategory = null
+        if (uri != null) {
+            viewModel.importCustomNotificationSound(uri, targetCat)
+        }
+    }
+
     // Runtime notification permission for reminders on Android 13+
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -509,7 +521,10 @@ private fun SonderAppRoot(
 
     SonderTheme(
         themeMode = state.preferences.themeMode,
-        palette = state.preferences.colorPalette
+        palette = state.preferences.colorPalette,
+        holidayThemesAutoEnabled = state.preferences.holidayThemesAutoEnabled,
+        holidayThemeOverride = state.preferences.holidayThemeOverride,
+        amoledTrueBlackEnabled = state.preferences.amoledTrueBlackEnabled
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             when (val overlay = activeOverlay) {
@@ -589,6 +604,7 @@ private fun SonderAppRoot(
                         SettingsSection.AI_ENGINE -> AiEngineSettingsScreen(
                             state = state,
                             onToggleAiEnabled = viewModel::setAiEnabled,
+                            onToggleAiEmojis = viewModel::setAiEmojiRepliesEnabled,
                             onSaveAiAssistantName = viewModel::setAiAssistantName,
                             onSelectAiMode = viewModel::setAiEngineMode,
                             onOpenCustomAiSubmenu = {
@@ -652,14 +668,18 @@ private fun SonderAppRoot(
                             state = state,
                             onSelectThemeMode = viewModel::setThemeMode,
                             onSelectColorPalette = viewModel::setColorPalette,
+                            onToggleHolidayThemesAuto = viewModel::setHolidayThemesAutoEnabled,
+                            onSelectHolidayThemeOverride = viewModel::setHolidayThemeOverride,
+                            onToggleAmoledTrueBlack = viewModel::setAmoledTrueBlackEnabled,
+                            onToggleAmoledOverride = viewModel::setAmoledOverrideEnabled,
                             onBack = goBack
                         )
 
                         SettingsSection.REMINDERS -> RemindersSettingsScreen(
                             state = state,
-                            onAddTempReminder = { hour, minute, label ->
+                            onAddTempReminder = { hour, minute, label, sched ->
                                 requestNotificationPermissionIfNeeded()
-                                viewModel.addTempReminder(hour, minute, label)
+                                viewModel.addTempReminder(hour, minute, label, sched)
                             },
                             onUpdateTempReminder = { item ->
                                 if (item.enabled) requestNotificationPermissionIfNeeded()
@@ -670,13 +690,19 @@ private fun SonderAppRoot(
                                 viewModel.toggleTempReminder(id, enabled)
                             },
                             onDeleteTempReminder = viewModel::deleteTempReminder,
-                            onUpdateEveningReminder = { enabled, hour, minute ->
+                            onUpdateEveningReminder = { enabled, hour, minute, sched ->
                                 if (enabled) requestNotificationPermissionIfNeeded()
-                                viewModel.updateEveningReminder(enabled, hour, minute)
+                                viewModel.updateEveningReminder(enabled, hour, minute, sched)
                             },
                             onUpdateScreeningReminder = { schedule ->
                                 if (schedule.enabled) requestNotificationPermissionIfNeeded()
                                 viewModel.updateScreeningReminder(schedule)
+                            },
+                            onSelectDefaultSound = viewModel::setDefaultNotificationSound,
+                            onSelectCategorySoundOverride = viewModel::setCategoryNotificationSoundOverride,
+                            onPickCustomAudio = { categoryOrNull ->
+                                pendingSoundImportCategory = categoryOrNull
+                                pickCustomSoundLauncher.launch(arrayOf("audio/*"))
                             },
                             onBack = goBack
                         )

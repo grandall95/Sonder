@@ -1,6 +1,7 @@
 package com.example.ui
 
 import android.app.Application
+import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -13,6 +14,7 @@ import com.example.data.ai.CustomAiModelClient
 import com.example.data.ai.LocalPatternAnalyzer
 import com.example.data.ai.NanoAvailability
 import com.example.data.ai.OfflineReflectionEngine
+import com.example.data.ai.PartialStreamInterruptedException
 import com.example.data.ai.WellnessAiEngine
 import com.example.data.backup.AutoBackupEngine
 import com.example.data.backup.AutoBackupExecutionResult
@@ -40,18 +42,23 @@ import com.example.data.model.ColorPaletteTheme
 import com.example.data.model.CustomAiProvider
 import com.example.data.model.CustomItem
 import com.example.data.model.CustomItemType
+import com.example.data.model.CustomProviderTuning
 import com.example.data.model.DailyEntry
 import com.example.data.model.DefaultContributingFactors
 import com.example.data.model.ExportContentType
 import com.example.data.model.ExportDateFilter
 import com.example.data.model.ExportFormat
 import com.example.data.model.FeelingItem
+import com.example.data.model.HolidayThemeId
 import com.example.data.model.JournalChatMessage
 import com.example.data.model.JournalEntry
 import com.example.data.model.JournalStyle
 import com.example.data.model.MoodSmiley
+import com.example.data.model.NotificationScheduleConfig
+import com.example.data.model.NotificationSoundSelection
 import com.example.data.model.OfflineMemoryState
 import com.example.data.model.ReflectionFocus
+import com.example.data.model.ReminderCategory
 import com.example.data.model.ResolvedCustomModelRequest
 import com.example.data.model.ScreeningReminderSchedule
 import com.example.data.model.TemperatureCheck
@@ -59,6 +66,7 @@ import com.example.data.model.TemperatureReminderItem
 import com.example.data.model.TrendInsight
 import com.example.data.model.UserPreferences
 import com.example.data.model.WellnessAssessment
+import com.example.data.reminder.NotificationSoundManager
 import com.example.data.reminder.ReminderScheduler
 import com.example.data.security.DeviceAuthCapability
 import com.example.data.security.DeviceSecurityHelper
@@ -72,6 +80,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.text.SimpleDateFormat
 import java.time.LocalDate
@@ -731,7 +740,8 @@ class SonderViewModel(private val application: Application) : ViewModel() {
         modelId: String,
         customBaseUrl: String,
         newApiKey: String?,
-        activateImmediately: Boolean
+        activateImmediately: Boolean,
+        tuning: CustomProviderTuning? = null
     ) {
         viewModelScope.launch {
             try {
@@ -743,7 +753,8 @@ class SonderViewModel(private val application: Application) : ViewModel() {
                     modelId = modelId,
                     customBaseUrl = customBaseUrl,
                     newApiKey = newApiKey,
-                    activateImmediately = activateImmediately
+                    activateImmediately = activateImmediately,
+                    tuning = tuning
                 )
                 _uiState.update {
                     it.copy(
@@ -780,7 +791,8 @@ class SonderViewModel(private val application: Application) : ViewModel() {
         provider: CustomAiProvider,
         modelId: String,
         customBaseUrl: String,
-        enteredApiKey: String
+        enteredApiKey: String,
+        tuning: CustomProviderTuning = CustomProviderTuning()
     ) {
         if (_uiState.value.isTestingCustomConnection) return
         viewModelScope.launch {
@@ -798,7 +810,8 @@ class SonderViewModel(private val application: Application) : ViewModel() {
                     provider = provider,
                     modelId = modelId.trim().ifBlank { provider.presetModels.first() },
                     baseUrl = baseUrl,
-                    apiKey = effectiveKey
+                    apiKey = effectiveKey,
+                    tuning = tuning
                 )
                 val res = CustomAiModelClient.testConnection(req)
                 res.onSuccess { msg ->
@@ -1179,11 +1192,39 @@ class SonderViewModel(private val application: Application) : ViewModel() {
             )
         }
 
-        var finalSource = AiEngineSource.LOCAL_ADAPTIVE
+        var finalSource = AiEngineSource.CUSTOM_BYOK
         var finalModelLabel = ""
         var finalText = ""
         var usedPromptId: String? = null
         var resolvedFocus: ReflectionFocus? = null
+        var alreadySaved = false
+
+        suspend fun persistCapturedReply(textToSave: String): Boolean {
+            if (alreadySaved || textToSave.isBlank()) return false
+            val persistedModelLabel = finalModelLabel.ifBlank {
+                AiModelLabelFormatter.simpleModelName(finalSource, customRequest?.modelId)
+            }
+            val savedMsg = repository.appendChatMessage(
+                entryId = entryId,
+                dateKey = dateKey,
+                role = "model",
+                engineSource = finalSource,
+                modelLabel = persistedModelLabel,
+                text = textToSave
+            )
+            alreadySaved = true
+            runCatching {
+                prefsRepository.recordOfflineUsage(
+                    promptId = usedPromptId,
+                    focusName = resolvedFocus?.name
+                )
+            }
+            // Wait briefly for Room Flow to emit the saved message so the bubble never flashes away
+            withTimeoutOrNull(1200L) {
+                _uiState.first { ui -> ui.allChatMessages.any { it.id == savedMsg.id } }
+            }
+            return true
+        }
 
         try {
             aiEngine.streamJournalReply(
@@ -1199,7 +1240,8 @@ class SonderViewModel(private val application: Application) : ViewModel() {
                 patternSnapshot = recentPattern,
                 offlineMemory = offlineMemory,
                 userPrompt = userPrompt,
-                aiAssistantName = state.preferences.resolvedAiName
+                aiAssistantName = state.preferences.resolvedAiName,
+                allowEmojis = state.preferences.aiEmojiRepliesEnabled
             ).collect { chunk ->
                 finalSource = chunk.source
                 if (chunk.modelLabel.isNotBlank()) finalModelLabel = chunk.modelLabel
@@ -1215,25 +1257,29 @@ class SonderViewModel(private val application: Application) : ViewModel() {
                 }
             }
             if (finalText.isNotBlank()) {
-                val persistedModelLabel = finalModelLabel.ifBlank {
-                    AiModelLabelFormatter.simpleModelName(finalSource, customRequest?.modelId)
-                }
-                repository.appendChatMessage(
-                    entryId = entryId,
-                    dateKey = dateKey,
-                    role = "model",
-                    engineSource = finalSource,
-                    modelLabel = persistedModelLabel,
-                    text = finalText
-                )
-                prefsRepository.recordOfflineUsage(
-                    promptId = usedPromptId,
-                    focusName = resolvedFocus?.name
-                )
+                persistCapturedReply(finalText)
             }
         } catch (e: CancellationException) {
             throw e
+        } catch (e: PartialStreamInterruptedException) {
+            val captured = e.partialText.ifBlank { finalText }
+            Log.w(TAG, "Stream interrupted after receiving ${captured.length} chars; auto-saving reply", e)
+            val saved = runCatching { persistCapturedReply(captured) }.getOrDefault(false)
+            if (saved) {
+                showMessage("Reply saved — connection ended early.")
+            } else {
+                _uiState.update {
+                    it.copy(journalAiError = e.localizedMessage ?: "Connection ended before the reply finished.")
+                }
+            }
         } catch (e: AiEngineUnavailableException) {
+            if (finalText.isNotBlank()) {
+                val saved = runCatching { persistCapturedReply(finalText) }.getOrDefault(false)
+                if (saved) {
+                    showMessage("Reply saved — connection ended early.")
+                    return
+                }
+            }
             _uiState.update {
                 it.copy(
                     journalAiError = e.message,
@@ -1243,10 +1289,21 @@ class SonderViewModel(private val application: Application) : ViewModel() {
             }
         } catch (e: Exception) {
             Log.e(TAG, "Journal AI reply failed", e)
-            _uiState.update {
-                it.copy(
-                    journalAiError = e.localizedMessage ?: "Couldn't generate a reflection reply right now."
-                )
+            if (finalText.isNotBlank()) {
+                val saved = runCatching { persistCapturedReply(finalText) }.getOrDefault(false)
+                if (saved) {
+                    showMessage("Reply saved — connection ended early.")
+                } else {
+                    _uiState.update {
+                        it.copy(journalAiError = e.localizedMessage ?: "Couldn't finish saving the reply.")
+                    }
+                }
+            } else {
+                _uiState.update {
+                    it.copy(
+                        journalAiError = e.localizedMessage ?: "Couldn't generate a reflection reply right now."
+                    )
+                }
             }
         } finally {
             _uiState.update {
@@ -1515,6 +1572,32 @@ class SonderViewModel(private val application: Application) : ViewModel() {
         viewModelScope.launch { prefsRepository.setColorPalette(palette) }
     }
 
+    fun setHolidayThemesAutoEnabled(enabled: Boolean) {
+        viewModelScope.launch { prefsRepository.setHolidayThemesAutoEnabled(enabled) }
+    }
+
+    fun setHolidayThemeOverride(override: HolidayThemeId?) {
+        viewModelScope.launch { prefsRepository.setHolidayThemeOverride(override) }
+    }
+
+    fun setAmoledTrueBlackEnabled(enabled: Boolean) {
+        viewModelScope.launch { prefsRepository.setAmoledTrueBlackEnabled(enabled) }
+    }
+
+    fun setAmoledOverrideEnabled(enabled: Boolean) {
+        viewModelScope.launch { prefsRepository.setAmoledOverrideEnabled(enabled) }
+    }
+
+    fun setAiEmojiRepliesEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            prefsRepository.setAiEmojiRepliesEnabled(enabled)
+            showMessage(
+                if (enabled) "AI emoji usage enabled (light & sparing)."
+                else "AI replies will avoid emojis."
+            )
+        }
+    }
+
     fun setAiEnabled(enabled: Boolean) {
         viewModelScope.launch {
             prefsRepository.setAiEnabled(enabled)
@@ -1548,69 +1631,93 @@ class SonderViewModel(private val application: Application) : ViewModel() {
         }
     }
 
-    fun addTempReminder(hour: Int, minute: Int, label: String) {
+    fun addTempReminder(
+        hour: Int,
+        minute: Int,
+        label: String,
+        schedule: NotificationScheduleConfig = NotificationScheduleConfig()
+    ) {
         viewModelScope.launch {
-            val current = _uiState.value.preferences.tempReminders
+            val prefs = _uiState.value.preferences
             val cleanLabel = label.trim().ifBlank { PreferencesRepository.defaultLabelForHour(hour) }
             val newItem = TemperatureReminderItem(
                 id = "temp_${UUID.randomUUID().toString().replace("-", "").take(10)}",
                 hour = hour.coerceIn(0, 23),
                 minute = minute.coerceIn(0, 59),
                 enabled = true,
-                label = cleanLabel
+                label = cleanLabel,
+                schedule = schedule
             )
-            val updated = current + newItem
+            val updated = prefs.tempReminders + newItem
             prefsRepository.saveTempReminders(updated)
-            ReminderScheduler.scheduleTemperatureReminders(application, updated)
+            ReminderScheduler.scheduleTemperatureReminders(application, updated, prefs.notificationSoundSettings)
             showMessage("Added temperature check reminder ($cleanLabel).")
         }
     }
 
     fun updateTempReminder(item: TemperatureReminderItem) {
         viewModelScope.launch {
-            val current = _uiState.value.preferences.tempReminders
+            val prefs = _uiState.value.preferences
             val clean = item.copy(
                 label = item.label.trim().ifBlank { PreferencesRepository.defaultLabelForHour(item.hour) }
             )
-            val updated = current.map { if (it.id == clean.id) clean else it }
+            val updated = prefs.tempReminders.map { if (it.id == clean.id) clean else it }
             prefsRepository.saveTempReminders(updated)
-            ReminderScheduler.scheduleTemperatureReminders(application, updated)
+            ReminderScheduler.scheduleTemperatureReminders(application, updated, prefs.notificationSoundSettings)
             showMessage("Temperature check reminder updated.")
         }
     }
 
     fun toggleTempReminder(id: String, enabled: Boolean) {
         viewModelScope.launch {
-            val current = _uiState.value.preferences.tempReminders
-            val updated = current.map { if (it.id == id) it.copy(enabled = enabled) else it }
+            val prefs = _uiState.value.preferences
+            val updated = prefs.tempReminders.map { if (it.id == id) it.copy(enabled = enabled) else it }
             prefsRepository.saveTempReminders(updated)
-            ReminderScheduler.scheduleTemperatureReminders(application, updated)
+            ReminderScheduler.scheduleTemperatureReminders(application, updated, prefs.notificationSoundSettings)
             showMessage(if (enabled) "Temperature reminder enabled." else "Temperature reminder paused.")
         }
     }
 
     fun deleteTempReminder(id: String) {
         viewModelScope.launch {
-            val current = _uiState.value.preferences.tempReminders
-            val updated = current.filterNot { it.id == id }
+            val prefs = _uiState.value.preferences
+            val updated = prefs.tempReminders.filterNot { it.id == id }
             prefsRepository.saveTempReminders(updated)
-            ReminderScheduler.scheduleTemperatureReminders(application, updated)
+            ReminderScheduler.scheduleTemperatureReminders(application, updated, prefs.notificationSoundSettings)
             showMessage("Temperature reminder removed.")
         }
     }
 
-    fun updateEveningReminder(enabled: Boolean, hour: Int, minute: Int) {
+    fun updateEveningReminder(
+        enabled: Boolean,
+        hour: Int,
+        minute: Int,
+        schedule: NotificationScheduleConfig = _uiState.value.preferences.eveningReminderSchedule
+    ) {
         viewModelScope.launch {
-            prefsRepository.setEveningReminder(enabled, hour, minute)
-            ReminderScheduler.scheduleEveningReminder(application, enabled, hour, minute)
-            showMessage(if (enabled) "Evening reflection reminder set." else "Evening reminder paused.")
+            val soundSettings = _uiState.value.preferences.notificationSoundSettings
+            prefsRepository.setEveningReminder(enabled, hour, minute, schedule)
+            ReminderScheduler.scheduleEveningReminder(
+                context = application,
+                enabled = enabled,
+                hour = hour,
+                minute = minute,
+                schedule = schedule,
+                soundSettings = soundSettings
+            )
+            showMessage(if (enabled) "Evening reflection reminder updated." else "Evening reminder paused.")
         }
     }
 
     fun updateScreeningReminder(schedule: ScreeningReminderSchedule, showToast: Boolean = true) {
         viewModelScope.launch {
+            val soundSettings = _uiState.value.preferences.notificationSoundSettings
             prefsRepository.saveScreeningReminder(schedule)
-            ReminderScheduler.scheduleScreeningReminder(application, schedule)
+            ReminderScheduler.scheduleScreeningReminder(
+                context = application,
+                schedule = schedule,
+                soundSettings = soundSettings
+            )
             if (showToast) {
                 showMessage(
                     if (schedule.enabled) {
@@ -1619,6 +1726,56 @@ class SonderViewModel(private val application: Application) : ViewModel() {
                         "PHQ-9 & GAD-7 reminder paused."
                     }
                 )
+            }
+        }
+    }
+
+    fun setDefaultNotificationSound(selection: NotificationSoundSelection) {
+        viewModelScope.launch {
+            val updated = _uiState.value.preferences.notificationSoundSettings.copy(defaultSound = selection)
+            prefsRepository.saveNotificationSoundSettings(updated)
+            NotificationSoundManager.pruneUnusedCustomFiles(application, updated)
+            ReminderScheduler.ensureCategoryChannels(application, updated)
+            showMessage("Default reminder sound set to ${selection.displayLabel}.")
+        }
+    }
+
+    fun setCategoryNotificationSoundOverride(
+        category: ReminderCategory,
+        overrideSelection: NotificationSoundSelection?
+    ) {
+        viewModelScope.launch {
+            val updated = _uiState.value.preferences.notificationSoundSettings
+                .withOverride(category, overrideSelection)
+            prefsRepository.saveNotificationSoundSettings(updated)
+            NotificationSoundManager.pruneUnusedCustomFiles(application, updated)
+            ReminderScheduler.ensureCategoryChannels(application, updated)
+            val label = overrideSelection?.displayLabel ?: "Default"
+            showMessage("${category.label} sound set to $label.")
+        }
+    }
+
+    fun importCustomNotificationSound(
+        sourceUri: Uri,
+        targetCategory: ReminderCategory?
+    ) {
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                NotificationSoundManager.importCustomSound(application, sourceUri)
+            }
+            result.onSuccess { imported ->
+                val current = _uiState.value.preferences.notificationSoundSettings
+                val updated = if (targetCategory == null) {
+                    current.copy(defaultSound = imported)
+                } else {
+                    current.withOverride(targetCategory, imported)
+                }
+                prefsRepository.saveNotificationSoundSettings(updated)
+                NotificationSoundManager.pruneUnusedCustomFiles(application, updated)
+                ReminderScheduler.ensureCategoryChannels(application, updated)
+                showMessage("Imported \"${imported.displayLabel}\" as notification sound.")
+            }.onFailure { err ->
+                showMessage(err.localizedMessage ?: "Could not import that audio file.")
             }
         }
     }

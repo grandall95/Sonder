@@ -116,7 +116,15 @@ import com.example.data.model.ColorPaletteTheme
 import com.example.data.model.ExportContentType
 import com.example.data.model.ExportDateFilter
 import com.example.data.model.ExportFormat
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.outlined.Celebration
+import androidx.compose.material.icons.outlined.Mood
 import com.example.data.model.ExportPresetRange
+import com.example.data.model.HolidayThemeId
+import com.example.data.model.NotificationScheduleConfig
+import com.example.data.model.NotificationSoundSelection
+import com.example.data.model.ReminderCategory
 import com.example.data.model.ScreeningReminderFrequency
 import com.example.data.model.ScreeningReminderSchedule
 import com.example.data.model.TemperatureReminderItem
@@ -125,6 +133,8 @@ import com.example.ui.components.PinSetupDialog
 import com.example.ui.components.PinVerifyDialog
 import kotlinx.coroutines.launch
 import com.example.ui.components.ReleaseNotesDialog
+import com.example.ui.theme.AmoledDisplayHelper
+import com.example.ui.theme.HolidayThemeResolver
 import com.example.ui.theme.LocalIsDarkTheme
 import java.time.Instant
 import java.time.LocalDate
@@ -282,6 +292,7 @@ internal fun SettingsSectionCard(
 fun AiEngineSettingsScreen(
     state: SonderUiState,
     onToggleAiEnabled: (Boolean) -> Unit,
+    onToggleAiEmojis: (Boolean) -> Unit,
     onSaveAiAssistantName: (String) -> Unit,
     onSelectAiMode: (AiEngineMode) -> Unit,
     onOpenCustomAiSubmenu: () -> Unit,
@@ -339,6 +350,53 @@ fun AiEngineSettingsScreen(
                         checked = aiEnabled,
                         onCheckedChange = onToggleAiEnabled,
                         modifier = Modifier.testTag("ai_master_enabled_switch")
+                    )
+                }
+
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .alpha(if (aiEnabled) 1f else 0.48f),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 12.dp),
+                        verticalAlignment = Alignment.Top,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Mood,
+                            contentDescription = null,
+                            tint = if (aiEnabled && prefs.aiEmojiRepliesEnabled) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            modifier = Modifier.padding(top = 2.dp)
+                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = "Allow Emojis in AI Replies",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = "You can always send emojis. When on, the AI may include 0–2 fitting emojis lightly (never during distress or crisis moments).",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    Switch(
+                        checked = prefs.aiEmojiRepliesEnabled,
+                        enabled = aiEnabled,
+                        onCheckedChange = onToggleAiEmojis,
+                        modifier = Modifier.testTag("ai_emoji_replies_switch")
                     )
                 }
             }
@@ -1320,18 +1378,33 @@ fun ExportReportsSettingsScreen(
 }
 
 // 3. Appearance & Color Themes Sub-Screen
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun AppearanceSettingsScreen(
     state: SonderUiState,
     onSelectThemeMode: (AppThemeMode) -> Unit,
     onSelectColorPalette: (ColorPaletteTheme) -> Unit,
+    onToggleHolidayThemesAuto: (Boolean) -> Unit,
+    onSelectHolidayThemeOverride: (HolidayThemeId?) -> Unit,
+    onToggleAmoledTrueBlack: (Boolean) -> Unit,
+    onToggleAmoledOverride: (Boolean) -> Unit,
     onBack: () -> Unit
 ) {
     val prefs = state.preferences
     val context = LocalContext.current
     val isDark = LocalIsDarkTheme.current
     val supportsDynamic = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val amoledSupport = remember(context) { AmoledDisplayHelper.detectAmoledSupport(context) }
+    val amoledSwitchInteractive = amoledSupport.isLikelySupported || prefs.amoledOverrideEnabled
+    val todayHoliday = remember { HolidayThemeResolver.activeHoliday(LocalDate.now()) }
+    val effectiveHoliday = remember(prefs.holidayThemesAutoEnabled, prefs.holidayThemeOverride) {
+        HolidayThemeResolver.resolveEffectiveHoliday(
+            autoEnabled = prefs.holidayThemesAutoEnabled,
+            override = prefs.holidayThemeOverride,
+            today = LocalDate.now()
+        )
+    }
+
     val dynamicPrimaryColor = remember(supportsDynamic, isDark) {
         if (supportsDynamic) {
             if (isDark) dynamicDarkColorScheme(context).primary
@@ -1341,7 +1414,12 @@ fun AppearanceSettingsScreen(
 
     SettingsDetailScaffold(
         title = "Appearance & Color Themes",
-        subtitle = "${prefs.themeMode.label} · ${prefs.colorPalette.label}",
+        subtitle = buildString {
+            append(prefs.themeMode.label)
+            if (isDark && prefs.amoledTrueBlackEnabled) append(" (True Black)")
+            append(" · ")
+            append(effectiveHoliday?.displayName ?: prefs.colorPalette.label)
+        },
         onBack = onBack
     ) {
         item {
@@ -1354,6 +1432,160 @@ fun AppearanceSettingsScreen(
                             shape = SegmentedButtonDefaults.itemShape(index = idx, count = AppThemeMode.entries.size),
                             label = { Text(mode.label) },
                             modifier = Modifier.testTag("theme_mode_${mode.name.lowercase()}")
+                        )
+                    }
+                }
+
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .alpha(if (amoledSwitchInteractive) 1f else 0.55f),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = "True Black Dark Mode (AMOLED)",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = if (amoledSupport.isLikelySupported) {
+                                amoledSupport.reason
+                            } else {
+                                "OLED/AMOLED display not confirmed on this device. Enable override below if your screen supports true black."
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = prefs.amoledTrueBlackEnabled,
+                        enabled = amoledSwitchInteractive,
+                        onCheckedChange = onToggleAmoledTrueBlack,
+                        modifier = Modifier.testTag("amoled_true_black_switch")
+                    )
+                }
+
+                if (!amoledSupport.isLikelySupported) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                            Text(
+                                text = "Show True Black Override",
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                            Text(
+                                text = "Allow toggling #000000 backgrounds even though panel detection was uncertain.",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = prefs.amoledOverrideEnabled,
+                            onCheckedChange = { overrideOn ->
+                                onToggleAmoledOverride(overrideOn)
+                                if (!overrideOn && prefs.amoledTrueBlackEnabled) {
+                                    onToggleAmoledTrueBlack(false)
+                                }
+                            },
+                            modifier = Modifier.testTag("amoled_override_switch")
+                        )
+                    }
+                }
+            }
+        }
+
+        item {
+            SettingsSectionCard(title = "Holiday Themes") {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 12.dp),
+                        verticalAlignment = Alignment.Top,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Celebration,
+                            contentDescription = null,
+                            tint = if (effectiveHoliday != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 2.dp)
+                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = "Auto-Apply Seasonal Themes",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = buildString {
+                                    append("Automatically applies calm seasonal palettes (overrides all themes, including Wallpaper Dynamic) during major holidays.")
+                                    if (todayHoliday != null && prefs.holidayThemeOverride == null) {
+                                        append(" Today matches ${todayHoliday.displayName}.")
+                                    }
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    Switch(
+                        checked = prefs.holidayThemesAutoEnabled,
+                        onCheckedChange = onToggleHolidayThemesAuto,
+                        modifier = Modifier.testTag("holiday_themes_auto_switch")
+                    )
+                }
+
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                Text(
+                    text = "Preview or Force a Holiday Theme",
+                    style = MaterialTheme.typography.labelLarge
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    FilterChip(
+                        selected = prefs.holidayThemeOverride == null,
+                        onClick = { onSelectHolidayThemeOverride(null) },
+                        label = {
+                            Text(
+                                if (prefs.holidayThemesAutoEnabled) "Auto" else "None"
+                            )
+                        },
+                        modifier = Modifier.testTag("holiday_override_auto")
+                    )
+                    HolidayThemeId.entries.forEach { holiday ->
+                        val isSelected = prefs.holidayThemeOverride == holiday
+                        FilterChip(
+                            selected = isSelected,
+                            onClick = { onSelectHolidayThemeOverride(holiday) },
+                            leadingIcon = {
+                                Box(
+                                    modifier = Modifier
+                                        .size(12.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(holiday.swatchHex))
+                                )
+                            },
+                            label = { Text(holiday.displayName) },
+                            modifier = Modifier.testTag("holiday_override_${holiday.name.lowercase()}")
                         )
                     }
                 }
@@ -1445,12 +1677,15 @@ fun AppearanceSettingsScreen(
 @Composable
 fun RemindersSettingsScreen(
     state: SonderUiState,
-    onAddTempReminder: (hour: Int, minute: Int, label: String) -> Unit,
+    onAddTempReminder: (hour: Int, minute: Int, label: String, schedule: NotificationScheduleConfig) -> Unit,
     onUpdateTempReminder: (TemperatureReminderItem) -> Unit,
     onToggleTempReminder: (id: String, enabled: Boolean) -> Unit,
     onDeleteTempReminder: (id: String) -> Unit,
-    onUpdateEveningReminder: (enabled: Boolean, hour: Int, minute: Int) -> Unit,
+    onUpdateEveningReminder: (enabled: Boolean, hour: Int, minute: Int, schedule: NotificationScheduleConfig) -> Unit,
     onUpdateScreeningReminder: (ScreeningReminderSchedule) -> Unit,
+    onSelectDefaultSound: (NotificationSoundSelection) -> Unit,
+    onSelectCategorySoundOverride: (ReminderCategory, NotificationSoundSelection?) -> Unit,
+    onPickCustomAudio: (ReminderCategory?) -> Unit,
     onBack: () -> Unit
 ) {
     val prefs = state.preferences
@@ -1459,6 +1694,7 @@ fun RemindersSettingsScreen(
     var showAddTempDialog by remember { mutableStateOf(false) }
     var editingTempReminder by remember { mutableStateOf<TemperatureReminderItem?>(null) }
     var showEveningTimePicker by remember { mutableStateOf(false) }
+    var showEveningScheduleEditor by remember { mutableStateOf(false) }
     var showScreeningTimePicker by remember { mutableStateOf(false) }
     var showScreeningStartDatePicker by remember { mutableStateOf(false) }
 
@@ -1469,14 +1705,14 @@ fun RemindersSettingsScreen(
 
     SettingsDetailScaffold(
         title = "Reminders",
-        subtitle = "Gentle on-device check-in notifications",
+        subtitle = "Dynamic check-in schedules & custom sounds",
         onBack = onBack
     ) {
         // Card 1: Multiple Emotional Temperature Check Reminders
         item {
             SettingsSectionCard(title = "Emotional Temperature Checks") {
                 Text(
-                    text = "Add as many reminders throughout the day as you'd like to pause and log how you're feeling.",
+                    text = "Add as many reminders as you'd like—each with its own days, per-day times, or repeat interval.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1539,11 +1775,12 @@ fun RemindersSettingsScreen(
                                             }
                                         )
                                     }
+                                    val schedLabel = item.schedule.summaryLabel(item.hour, item.minute)
                                     Text(
                                         text = if (item.label.isNotBlank()) {
-                                            "${item.label} · Daily · Tap to edit"
+                                            "${item.label} · $schedLabel · Tap to edit"
                                         } else {
-                                            "Daily · Tap to edit time or label"
+                                            "$schedLabel · Tap to edit schedule or label"
                                         },
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1582,19 +1819,65 @@ fun RemindersSettingsScreen(
             }
         }
 
-        // Card 2: End-of-Day Reflection Reminder
+        // Card 2: End-of-Day Reflection Reminder (Dynamic Schedule)
         item {
             SettingsSectionCard(title = "End-of-Day Reflection") {
+                val eveningSchedSummary = prefs.eveningReminderSchedule.summaryLabel(
+                    prefs.eveningReminderHour,
+                    prefs.eveningReminderMinute
+                )
                 ReminderToggleRow(
                     title = "Evening Check-In",
-                    subtitle = "Daily at ${formatReminderTime(prefs.eveningReminderHour, prefs.eveningReminderMinute)}",
+                    subtitle = "$eveningSchedSummary · Default ${formatReminderTime(prefs.eveningReminderHour, prefs.eveningReminderMinute)}",
                     checked = prefs.eveningReminderEnabled,
                     onCheckedChange = { enabled ->
-                        onUpdateEveningReminder(enabled, prefs.eveningReminderHour, prefs.eveningReminderMinute)
+                        onUpdateEveningReminder(
+                            enabled,
+                            prefs.eveningReminderHour,
+                            prefs.eveningReminderMinute,
+                            prefs.eveningReminderSchedule
+                        )
                     },
                     onEditTime = { showEveningTimePicker = true }
                 )
+
+                TextButton(
+                    onClick = { showEveningScheduleEditor = !showEveningScheduleEditor },
+                    modifier = Modifier.testTag("evening_toggle_schedule_editor")
+                ) {
+                    Text(
+                        if (showEveningScheduleEditor) "Hide Schedule Options"
+                        else "Customize Days, Per-Day Times & Frequency"
+                    )
+                }
+
+                AnimatedVisibility(visible = showEveningScheduleEditor) {
+                    DynamicScheduleEditor(
+                        baseHour = prefs.eveningReminderHour,
+                        baseMinute = prefs.eveningReminderMinute,
+                        schedule = prefs.eveningReminderSchedule,
+                        onScheduleChange = { updatedSched ->
+                            onUpdateEveningReminder(
+                                prefs.eveningReminderEnabled,
+                                prefs.eveningReminderHour,
+                                prefs.eveningReminderMinute,
+                                updatedSched
+                            )
+                        },
+                        testTagPrefix = "evening_sched"
+                    )
+                }
             }
+        }
+
+        // Card 3: Notification Sounds (10 Built-In + Custom Audio Import)
+        item {
+            NotificationSoundsCard(
+                soundSettings = prefs.notificationSoundSettings,
+                onSelectDefaultSound = onSelectDefaultSound,
+                onSelectCategoryOverride = onSelectCategorySoundOverride,
+                onPickCustomAudio = onPickCustomAudio
+            )
         }
 
         // Card 3: Combined Custom PHQ-9 & GAD-7 Check-In Reminder
@@ -1892,9 +2175,10 @@ fun RemindersSettingsScreen(
             initialHour = 10,
             initialMinute = 0,
             initialLabel = "",
+            initialSchedule = NotificationScheduleConfig(),
             confirmLabel = "Add",
-            onConfirm = { hour, minute, label ->
-                onAddTempReminder(hour, minute, label)
+            onConfirm = { hour, minute, label, sched ->
+                onAddTempReminder(hour, minute, label, sched)
                 showAddTempDialog = false
             },
             onDismiss = { showAddTempDialog = false }
@@ -1908,13 +2192,15 @@ fun RemindersSettingsScreen(
             initialHour = existing.hour,
             initialMinute = existing.minute,
             initialLabel = existing.label,
+            initialSchedule = existing.schedule,
             confirmLabel = "Save",
-            onConfirm = { hour, minute, label ->
+            onConfirm = { hour, minute, label, sched ->
                 onUpdateTempReminder(
                     existing.copy(
                         hour = hour,
                         minute = minute,
                         label = label,
+                        schedule = sched,
                         enabled = true
                     )
                 )
@@ -1932,12 +2218,17 @@ fun RemindersSettingsScreen(
         )
         AlertDialog(
             onDismissRequest = { showEveningTimePicker = false },
-            title = { Text("Evening Reflection Time") },
+            title = { Text("Evening Reflection Default Time") },
             text = { TimePicker(state = pickerState) },
             confirmButton = {
                 Button(
                     onClick = {
-                        onUpdateEveningReminder(true, pickerState.hour, pickerState.minute)
+                        onUpdateEveningReminder(
+                            true,
+                            pickerState.hour,
+                            pickerState.minute,
+                            prefs.eveningReminderSchedule
+                        )
                         showEveningTimePicker = false
                     }
                 ) { Text("Save") }
@@ -2019,8 +2310,9 @@ private fun TemperatureReminderEditorDialog(
     initialHour: Int,
     initialMinute: Int,
     initialLabel: String,
+    initialSchedule: NotificationScheduleConfig,
     confirmLabel: String,
-    onConfirm: (hour: Int, minute: Int, label: String) -> Unit,
+    onConfirm: (hour: Int, minute: Int, label: String, schedule: NotificationScheduleConfig) -> Unit,
     onDismiss: () -> Unit
 ) {
     val pickerState = rememberTimePickerState(
@@ -2028,12 +2320,18 @@ private fun TemperatureReminderEditorDialog(
         initialMinute = initialMinute
     )
     var labelDraft by remember { mutableStateOf(initialLabel) }
+    var scheduleDraft by remember { mutableStateOf(initialSchedule) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title, style = MaterialTheme.typography.titleLarge) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                modifier = Modifier
+                    .heightIn(max = 460.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 TimePicker(state = pickerState)
                 OutlinedTextField(
                     value = labelDraft,
@@ -2046,11 +2344,21 @@ private fun TemperatureReminderEditorDialog(
                         .fillMaxWidth()
                         .testTag("temp_reminder_label_input")
                 )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                DynamicScheduleEditor(
+                    baseHour = pickerState.hour,
+                    baseMinute = pickerState.minute,
+                    schedule = scheduleDraft,
+                    onScheduleChange = { scheduleDraft = it },
+                    testTagPrefix = "temp_sched"
+                )
             }
         },
         confirmButton = {
             Button(
-                onClick = { onConfirm(pickerState.hour, pickerState.minute, labelDraft.trim()) },
+                onClick = {
+                    onConfirm(pickerState.hour, pickerState.minute, labelDraft.trim(), scheduleDraft)
+                },
                 modifier = Modifier.testTag("temp_reminder_dialog_confirm")
             ) {
                 Text(confirmLabel)
