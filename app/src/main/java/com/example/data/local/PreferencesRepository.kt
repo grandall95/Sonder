@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.data.model.AiEngineMode
 import com.example.data.model.AiModelLabelFormatter
+import com.example.data.model.AiThinkingLevel
 import com.example.data.model.AppLockMethod
 import com.example.data.model.AppThemeMode
 import com.example.data.model.AutoBackupFrequency
@@ -16,13 +17,23 @@ import com.example.data.model.AutoBackupRetentionMode
 import com.example.data.model.AutoBackupSettings
 import com.example.data.model.AutoExportFrequency
 import com.example.data.model.AutoExportSettings
+import com.example.data.model.BuiltInNotificationSound
 import com.example.data.model.ColorPaletteTheme
 import com.example.data.model.CustomAiProvider
 import com.example.data.model.CustomProviderConfig
+import com.example.data.model.CustomProviderTuning
+import com.example.data.model.DayTimeSlot
 import com.example.data.model.ExportContentType
 import com.example.data.model.ExportFormat
 import com.example.data.model.ExportPresetRange
+import com.example.data.model.HolidayThemeId
+import com.example.data.model.NotificationScheduleConfig
+import com.example.data.model.NotificationScheduleMode
+import com.example.data.model.NotificationSoundSelection
+import com.example.data.model.NotificationSoundSettings
+import com.example.data.model.NotificationSoundType
 import com.example.data.model.OfflineMemoryState
+import com.example.data.model.ReminderCategory
 import com.example.data.model.ResolvedCustomModelRequest
 import com.example.data.model.ScreeningReminderFrequency
 import com.example.data.model.ScreeningReminderSchedule
@@ -128,6 +139,18 @@ class PreferencesRepository(private val context: Context) {
 
         fun providerBaseUrl(provider: CustomAiProvider) =
             stringPreferencesKey("byok_url_${provider.name.lowercase()}")
+
+        // v0.0.11 Holiday themes, True Black AMOLED, AI Emoji toggle, AI Tuning, Dynamic Schedules & Sounds
+        val HOLIDAY_THEMES_AUTO_ENABLED = booleanPreferencesKey("holiday_themes_auto_enabled")
+        val HOLIDAY_THEME_OVERRIDE = stringPreferencesKey("holiday_theme_override")
+        val AMOLED_TRUE_BLACK_ENABLED = booleanPreferencesKey("amoled_true_black_enabled")
+        val AMOLED_OVERRIDE_ENABLED = booleanPreferencesKey("amoled_override_enabled")
+        val AI_EMOJI_REPLIES_ENABLED = booleanPreferencesKey("ai_emoji_replies_enabled")
+        val EVENING_REMINDER_SCHEDULE_JSON = stringPreferencesKey("evening_reminder_schedule_json")
+        val NOTIFICATION_SOUNDS_JSON = stringPreferencesKey("notification_sounds_json")
+
+        fun providerTuningJson(provider: CustomAiProvider) =
+            stringPreferencesKey("byok_tuning_json_${provider.name.lowercase()}")
     }
 
     val preferencesFlow: Flow<UserPreferences> = context.sonderDataStore.data.map { prefs ->
@@ -143,12 +166,14 @@ class PreferencesRepository(private val context: Context) {
                 ?.takeIf { it.isNotBlank() }
                 ?: provider.presetModels.first()
             val savedUrl = prefs[Keys.providerBaseUrl(provider)].orEmpty()
+            val tuning = decodeProviderTuning(prefs[Keys.providerTuningJson(provider)])
             CustomProviderConfig(
                 provider = provider,
                 modelId = savedModel,
                 customBaseUrl = savedUrl,
                 hasApiKey = encKey.isNotBlank(),
-                keyPreview = preview
+                keyPreview = preview,
+                tuning = tuning
             )
         }
 
@@ -245,12 +270,21 @@ class PreferencesRepository(private val context: Context) {
             lastRunMessage = prefs[Keys.autoExportLastRunMessage(type)].orEmpty()
         )
 
+        val holidayOverride = HolidayThemeId.fromNameOrNull(prefs[Keys.HOLIDAY_THEME_OVERRIDE])
+        val eveningSchedule = decodeScheduleConfig(prefs[Keys.EVENING_REMINDER_SCHEDULE_JSON])
+        val soundSettings = decodeNotificationSoundSettings(prefs[Keys.NOTIFICATION_SOUNDS_JSON])
+
         UserPreferences(
             themeMode = AppThemeMode.fromName(prefs[Keys.THEME_MODE] ?: AppThemeMode.SYSTEM.name),
             colorPalette = ColorPaletteTheme.fromName(prefs[Keys.COLOR_PALETTE] ?: ColorPaletteTheme.SAGE_CALM.name),
+            holidayThemesAutoEnabled = prefs[Keys.HOLIDAY_THEMES_AUTO_ENABLED] ?: true,
+            holidayThemeOverride = holidayOverride,
+            amoledTrueBlackEnabled = prefs[Keys.AMOLED_TRUE_BLACK_ENABLED] ?: false,
+            amoledOverrideEnabled = prefs[Keys.AMOLED_OVERRIDE_ENABLED] ?: false,
             aiEngineMode = currentAiMode,
             lastActiveAiEngineMode = savedLastActive,
             aiAssistantName = AiModelLabelFormatter.sanitizeAiName(prefs[Keys.AI_ASSISTANT_NAME]),
+            aiEmojiRepliesEnabled = prefs[Keys.AI_EMOJI_REPLIES_ENABLED] ?: true,
             activeCustomProvider = CustomAiProvider.fromName(
                 prefs[Keys.ACTIVE_CUSTOM_PROVIDER] ?: CustomAiProvider.GEMINI.name
             ),
@@ -262,7 +296,9 @@ class PreferencesRepository(private val context: Context) {
             eveningReminderEnabled = prefs[Keys.EVENING_REMINDER_ENABLED] ?: false,
             eveningReminderHour = prefs[Keys.EVENING_REMINDER_HOUR] ?: 20,
             eveningReminderMinute = prefs[Keys.EVENING_REMINDER_MINUTE] ?: 30,
+            eveningReminderSchedule = eveningSchedule,
             screeningReminder = screeningSchedule,
+            notificationSoundSettings = soundSettings,
             hasSavedBackupPassphrase = hasBackupPassphrase,
             autoBackupSettings = autoBackupSettings,
             hasSavedPdfPassphrase = hasSavedPdfPassphrase,
@@ -315,6 +351,38 @@ class PreferencesRepository(private val context: Context) {
         context.sonderDataStore.edit { it[Keys.COLOR_PALETTE] = palette.name }
     }
 
+    suspend fun setHolidayThemesAutoEnabled(enabled: Boolean) {
+        context.sonderDataStore.edit { it[Keys.HOLIDAY_THEMES_AUTO_ENABLED] = enabled }
+    }
+
+    suspend fun setHolidayThemeOverride(override: HolidayThemeId?) {
+        context.sonderDataStore.edit { prefs ->
+            if (override == null) {
+                prefs.remove(Keys.HOLIDAY_THEME_OVERRIDE)
+            } else {
+                prefs[Keys.HOLIDAY_THEME_OVERRIDE] = override.name
+            }
+        }
+    }
+
+    suspend fun setAmoledTrueBlackEnabled(enabled: Boolean) {
+        context.sonderDataStore.edit { it[Keys.AMOLED_TRUE_BLACK_ENABLED] = enabled }
+    }
+
+    suspend fun setAmoledOverrideEnabled(enabled: Boolean) {
+        context.sonderDataStore.edit { it[Keys.AMOLED_OVERRIDE_ENABLED] = enabled }
+    }
+
+    suspend fun setAiEmojiRepliesEnabled(enabled: Boolean) {
+        context.sonderDataStore.edit { it[Keys.AI_EMOJI_REPLIES_ENABLED] = enabled }
+    }
+
+    suspend fun saveNotificationSoundSettings(settings: NotificationSoundSettings) {
+        context.sonderDataStore.edit { prefs ->
+            prefs[Keys.NOTIFICATION_SOUNDS_JSON] = encodeNotificationSoundSettings(settings)
+        }
+    }
+
     suspend fun setAiEngineMode(mode: AiEngineMode) {
         val safeMode = if (mode in AiEngineMode.selectableEngines) mode else AiEngineMode.OFF
         context.sonderDataStore.edit { prefs ->
@@ -357,7 +425,8 @@ class PreferencesRepository(private val context: Context) {
         modelId: String,
         customBaseUrl: String,
         newApiKey: String?,
-        activateImmediately: Boolean
+        activateImmediately: Boolean,
+        tuning: CustomProviderTuning? = null
     ) {
         val cleanModel = modelId.trim().ifBlank { provider.presetModels.first() }
         val cleanUrl = customBaseUrl.trim().trimEnd('/')
@@ -365,6 +434,9 @@ class PreferencesRepository(private val context: Context) {
             prefs[Keys.providerModel(provider)] = cleanModel
             if (provider.requiresCustomBaseUrl) {
                 prefs[Keys.providerBaseUrl(provider)] = cleanUrl
+            }
+            if (tuning != null) {
+                prefs[Keys.providerTuningJson(provider)] = encodeProviderTuning(tuning)
             }
             if (newApiKey != null) {
                 val trimmedKey = newApiKey.trim()
@@ -378,6 +450,12 @@ class PreferencesRepository(private val context: Context) {
                 prefs[Keys.AI_ENGINE_MODE] = AiEngineMode.CUSTOM_BYOK.name
                 prefs[Keys.LAST_ACTIVE_AI_ENGINE_MODE] = AiEngineMode.CUSTOM_BYOK.name
             }
+        }
+    }
+
+    suspend fun saveCustomProviderTuning(provider: CustomAiProvider, tuning: CustomProviderTuning) {
+        context.sonderDataStore.edit { prefs ->
+            prefs[Keys.providerTuningJson(provider)] = encodeProviderTuning(tuning)
         }
     }
 
@@ -407,11 +485,13 @@ class PreferencesRepository(private val context: Context) {
             provider.defaultBaseUrl
         }
         val apiKey = KeyCryptoManager.decryptLocalSecret(prefs[Keys.providerKeyEnc(provider)])
+        val tuning = decodeProviderTuning(prefs[Keys.providerTuningJson(provider)])
         return ResolvedCustomModelRequest(
             provider = provider,
             modelId = modelId,
             baseUrl = baseUrl,
-            apiKey = apiKey
+            apiKey = apiKey,
+            tuning = tuning
         )
     }
 
@@ -429,11 +509,19 @@ class PreferencesRepository(private val context: Context) {
         }
     }
 
-    suspend fun setEveningReminder(enabled: Boolean, hour: Int, minute: Int) {
-        context.sonderDataStore.edit {
-            it[Keys.EVENING_REMINDER_ENABLED] = enabled
-            it[Keys.EVENING_REMINDER_HOUR] = hour.coerceIn(0, 23)
-            it[Keys.EVENING_REMINDER_MINUTE] = minute.coerceIn(0, 59)
+    suspend fun setEveningReminder(
+        enabled: Boolean,
+        hour: Int,
+        minute: Int,
+        schedule: NotificationScheduleConfig? = null
+    ) {
+        context.sonderDataStore.edit { prefs ->
+            prefs[Keys.EVENING_REMINDER_ENABLED] = enabled
+            prefs[Keys.EVENING_REMINDER_HOUR] = hour.coerceIn(0, 23)
+            prefs[Keys.EVENING_REMINDER_MINUTE] = minute.coerceIn(0, 59)
+            if (schedule != null) {
+                prefs[Keys.EVENING_REMINDER_SCHEDULE_JSON] = encodeScheduleConfig(schedule)
+            }
         }
     }
 
@@ -462,6 +550,10 @@ class PreferencesRepository(private val context: Context) {
             val item = JSONObject().apply {
                 put("modelId", model)
                 put("customBaseUrl", customUrl)
+                val tuning = decodeProviderTuning(rawPrefs[Keys.providerTuningJson(provider)])
+                if (!tuning.isDefault) {
+                    put("tuning", encodeProviderTuningObject(tuning))
+                }
                 if (includeApiKeys) {
                     val plainKey = KeyCryptoManager.decryptLocalSecret(rawPrefs[Keys.providerKeyEnc(provider)])
                     if (plainKey.isNotBlank()) {
@@ -480,6 +572,7 @@ class PreferencesRepository(private val context: Context) {
                     put("minute", r.minute)
                     put("enabled", r.enabled)
                     put("label", r.label)
+                    put("schedule", encodeScheduleObject(r.schedule))
                 })
             }
         }
@@ -496,9 +589,14 @@ class PreferencesRepository(private val context: Context) {
         return JSONObject().apply {
             put("themeMode", current.themeMode.name)
             put("colorPalette", current.colorPalette.name)
+            put("holidayThemesAutoEnabled", current.holidayThemesAutoEnabled)
+            current.holidayThemeOverride?.let { put("holidayThemeOverride", it.name) }
+            put("amoledTrueBlackEnabled", current.amoledTrueBlackEnabled)
+            put("amoledOverrideEnabled", current.amoledOverrideEnabled)
             put("aiEngineMode", current.aiEngineMode.name)
             put("lastActiveAiEngineMode", current.lastActiveAiEngineMode.name)
             put("aiAssistantName", current.resolvedAiName)
+            put("aiEmojiRepliesEnabled", current.aiEmojiRepliesEnabled)
             put("activeCustomProvider", current.activeCustomProvider.name)
             put("hideContentInRecents", current.hideContentInRecents)
             put("tempReminders", tempRemindersArr)
@@ -510,6 +608,8 @@ class PreferencesRepository(private val context: Context) {
             put("eveningReminderEnabled", current.eveningReminderEnabled)
             put("eveningReminderHour", current.eveningReminderHour)
             put("eveningReminderMinute", current.eveningReminderMinute)
+            put("eveningReminderSchedule", encodeScheduleObject(current.eveningReminderSchedule))
+            put("notificationSounds", encodeNotificationSoundSettingsObject(current.notificationSoundSettings))
             put("biweeklyReminderEnabled", current.screeningReminder.enabled)
             put("screeningReminder", screeningObj)
             put("usedPromptIds", rawPrefs[Keys.USED_PROMPT_IDS].orEmpty())
@@ -544,6 +644,35 @@ class PreferencesRepository(private val context: Context) {
             }
             if (prefsObj.has("colorPalette")) {
                 prefs[Keys.COLOR_PALETTE] = ColorPaletteTheme.fromName(prefsObj.optString("colorPalette")).name
+            }
+            if (prefsObj.has("holidayThemesAutoEnabled")) {
+                prefs[Keys.HOLIDAY_THEMES_AUTO_ENABLED] = prefsObj.optBoolean("holidayThemesAutoEnabled", true)
+            }
+            if (prefsObj.has("holidayThemeOverride")) {
+                val parsed = HolidayThemeId.fromNameOrNull(prefsObj.optString("holidayThemeOverride"))
+                if (parsed != null) {
+                    prefs[Keys.HOLIDAY_THEME_OVERRIDE] = parsed.name
+                } else {
+                    prefs.remove(Keys.HOLIDAY_THEME_OVERRIDE)
+                }
+            } else if (replaceAll) {
+                prefs.remove(Keys.HOLIDAY_THEME_OVERRIDE)
+            }
+            if (prefsObj.has("amoledTrueBlackEnabled")) {
+                prefs[Keys.AMOLED_TRUE_BLACK_ENABLED] = prefsObj.optBoolean("amoledTrueBlackEnabled", false)
+            }
+            if (prefsObj.has("amoledOverrideEnabled")) {
+                prefs[Keys.AMOLED_OVERRIDE_ENABLED] = prefsObj.optBoolean("amoledOverrideEnabled", false)
+            }
+            if (prefsObj.has("aiEmojiRepliesEnabled")) {
+                prefs[Keys.AI_EMOJI_REPLIES_ENABLED] = prefsObj.optBoolean("aiEmojiRepliesEnabled", true)
+            }
+            prefsObj.optJSONObject("eveningReminderSchedule")?.let { schedObj ->
+                prefs[Keys.EVENING_REMINDER_SCHEDULE_JSON] = encodeScheduleConfig(decodeScheduleObject(schedObj))
+            }
+            prefsObj.optJSONObject("notificationSounds")?.let { soundsObj ->
+                prefs[Keys.NOTIFICATION_SOUNDS_JSON] =
+                    encodeNotificationSoundSettings(decodeNotificationSoundSettingsObject(soundsObj))
             }
             if (prefsObj.has("aiEngineMode")) {
                 val restoredMode = AiEngineMode.fromName(prefsObj.optString("aiEngineMode"))
@@ -658,6 +787,7 @@ class PreferencesRepository(private val context: Context) {
                             prefs.remove(Keys.providerBaseUrl(provider))
                             prefs.remove(Keys.providerKeyEnc(provider))
                             prefs.remove(Keys.providerKeyPreview(provider))
+                            prefs.remove(Keys.providerTuningJson(provider))
                         }
                         return@forEach
                     }
@@ -667,6 +797,13 @@ class PreferencesRepository(private val context: Context) {
 
                     if (modelId.isNotBlank()) {
                         prefs[Keys.providerModel(provider)] = modelId
+                    }
+                    val tuningObj = item.optJSONObject("tuning")
+                    if (tuningObj != null) {
+                        prefs[Keys.providerTuningJson(provider)] =
+                            encodeProviderTuning(decodeProviderTuningObject(tuningObj))
+                    } else if (replaceAll) {
+                        prefs.remove(Keys.providerTuningJson(provider))
                     }
                     if (provider.requiresCustomBaseUrl) {
                         if (customUrl.isNotBlank()) {
@@ -912,6 +1049,7 @@ class PreferencesRepository(private val context: Context) {
                     put("minute", r.minute.coerceIn(0, 59))
                     put("enabled", r.enabled)
                     put("label", r.label)
+                    put("schedule", encodeScheduleObject(r.schedule))
                 })
             }
             return arr.toString()
@@ -925,17 +1063,194 @@ class PreferencesRepository(private val context: Context) {
                     val id = o.optString("id").trim().ifBlank { "temp_rem_$i" }
                     val h = o.optInt("hour", 13).coerceIn(0, 23)
                     val m = o.optInt("minute", 0).coerceIn(0, 59)
+                    val schedule = o.optJSONObject("schedule")?.let(::decodeScheduleObject)
+                        ?: NotificationScheduleConfig()
                     add(
                         TemperatureReminderItem(
                             id = id,
                             hour = h,
                             minute = m,
                             enabled = o.optBoolean("enabled", true),
-                            label = o.optString("label").ifBlank { defaultLabelForHour(h) }
+                            label = o.optString("label").ifBlank { defaultLabelForHour(h) },
+                            schedule = schedule
                         )
                     )
                 }
             }.sortedWith(compareBy<TemperatureReminderItem> { it.hour }.thenBy { it.minute })
         }.getOrDefault(UserPreferences.defaultTempReminders())
+
+        fun encodeScheduleObject(config: NotificationScheduleConfig): JSONObject = JSONObject().apply {
+            put("mode", config.mode.name)
+            put("enabledDays", JSONArray(config.normalizedDays.sorted()))
+            val timesObj = JSONObject()
+            config.perDayTimes.forEach { (dow, slot) ->
+                if (dow in 1..7) {
+                    timesObj.put(
+                        dow.toString(),
+                        JSONObject().apply {
+                            put("hour", slot.safeHour)
+                            put("minute", slot.safeMinute)
+                        }
+                    )
+                }
+            }
+            put("perDayTimes", timesObj)
+            put("intervalDays", config.safeIntervalDays)
+            put("startDateIso", config.startDateIso)
+        }
+
+        fun encodeScheduleConfig(config: NotificationScheduleConfig): String =
+            encodeScheduleObject(config).toString()
+
+        fun decodeScheduleObject(obj: JSONObject): NotificationScheduleConfig = runCatching {
+            val mode = NotificationScheduleMode.fromName(obj.optString("mode"))
+            val daysArr = obj.optJSONArray("enabledDays")
+            val days = if (daysArr != null && daysArr.length() > 0) {
+                buildSet {
+                    for (i in 0 until daysArr.length()) {
+                        val d = daysArr.optInt(i, -1)
+                        if (d in 1..7) add(d)
+                    }
+                }.ifEmpty { NotificationScheduleConfig.ALL_DAYS_OF_WEEK }
+            } else {
+                NotificationScheduleConfig.ALL_DAYS_OF_WEEK
+            }
+            val timesObj = obj.optJSONObject("perDayTimes")
+            val perDayTimes = buildMap {
+                if (timesObj != null) {
+                    val keys = timesObj.keys()
+                    while (keys.hasNext()) {
+                        val key = keys.next()
+                        val dow = key.toIntOrNull() ?: continue
+                        if (dow !in 1..7) continue
+                        val slotObj = timesObj.optJSONObject(key) ?: continue
+                        put(
+                            dow,
+                            DayTimeSlot(
+                                hour = slotObj.optInt("hour", 9).coerceIn(0, 23),
+                                minute = slotObj.optInt("minute", 0).coerceIn(0, 59)
+                            )
+                        )
+                    }
+                }
+            }
+            val interval = obj.optInt("intervalDays", 1).coerceIn(1, 365)
+            val startIso = obj.optString("startDateIso").takeIf {
+                runCatching { LocalDate.parse(it) }.isSuccess
+            } ?: LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE)
+            NotificationScheduleConfig(
+                mode = mode,
+                enabledDaysOfWeek = days,
+                perDayTimes = perDayTimes,
+                intervalDays = interval,
+                startDateIso = startIso
+            )
+        }.getOrDefault(NotificationScheduleConfig())
+
+        private fun decodeScheduleConfig(raw: String?): NotificationScheduleConfig {
+            if (raw.isNullOrBlank()) return NotificationScheduleConfig()
+            return runCatching { decodeScheduleObject(JSONObject(raw)) }
+                .getOrDefault(NotificationScheduleConfig())
+        }
+
+        private fun encodeSoundSelectionObject(sel: NotificationSoundSelection): JSONObject = JSONObject().apply {
+            put("type", sel.type.name)
+            sel.builtInSound?.let { put("builtInSound", it.name) }
+            if (sel.customFileName.isNotBlank()) put("customFileName", sel.customFileName)
+            if (sel.customDisplayName.isNotBlank()) put("customDisplayName", sel.customDisplayName)
+        }
+
+        private fun decodeSoundSelectionObject(obj: JSONObject): NotificationSoundSelection {
+            val type = NotificationSoundType.fromName(obj.optString("type"))
+            return when (type) {
+                NotificationSoundType.SYSTEM_DEFAULT -> NotificationSoundSelection.SystemDefault
+                NotificationSoundType.BUILT_IN -> {
+                    val sound = BuiltInNotificationSound.fromNameOrNull(obj.optString("builtInSound"))
+                    if (sound != null) NotificationSoundSelection.builtIn(sound)
+                    else NotificationSoundSelection.SystemDefault
+                }
+                NotificationSoundType.CUSTOM_FILE -> {
+                    val fileName = obj.optString("customFileName").trim()
+                    val displayName = obj.optString("customDisplayName").trim()
+                    if (fileName.isNotBlank()) NotificationSoundSelection.custom(fileName, displayName)
+                    else NotificationSoundSelection.SystemDefault
+                }
+            }
+        }
+
+        fun encodeNotificationSoundSettingsObject(settings: NotificationSoundSettings): JSONObject = JSONObject().apply {
+            put("defaultSound", encodeSoundSelectionObject(settings.defaultSound))
+            settings.tempCheckSoundOverride?.let { put("tempCheck", encodeSoundSelectionObject(it)) }
+            settings.eveningSoundOverride?.let { put("evening", encodeSoundSelectionObject(it)) }
+            settings.screeningSoundOverride?.let { put("screening", encodeSoundSelectionObject(it)) }
+        }
+
+        fun encodeNotificationSoundSettings(settings: NotificationSoundSettings): String =
+            encodeNotificationSoundSettingsObject(settings).toString()
+
+        fun decodeNotificationSoundSettingsObject(obj: JSONObject): NotificationSoundSettings = runCatching {
+            NotificationSoundSettings(
+                defaultSound = obj.optJSONObject("defaultSound")?.let(::decodeSoundSelectionObject)
+                    ?: NotificationSoundSelection.SystemDefault,
+                tempCheckSoundOverride = obj.optJSONObject("tempCheck")?.let(::decodeSoundSelectionObject),
+                eveningSoundOverride = obj.optJSONObject("evening")?.let(::decodeSoundSelectionObject),
+                screeningSoundOverride = obj.optJSONObject("screening")?.let(::decodeSoundSelectionObject)
+            )
+        }.getOrDefault(NotificationSoundSettings())
+
+        private fun decodeNotificationSoundSettings(raw: String?): NotificationSoundSettings {
+            if (raw.isNullOrBlank()) return NotificationSoundSettings()
+            return runCatching { decodeNotificationSoundSettingsObject(JSONObject(raw)) }
+                .getOrDefault(NotificationSoundSettings())
+        }
+
+        fun encodeProviderTuningObject(tuning: CustomProviderTuning): JSONObject = JSONObject().apply {
+            if (tuning.customSystemPrompt.isNotBlank()) {
+                put("customSystemPrompt", tuning.customSystemPrompt)
+            }
+            if (tuning.overrideSafetyFooter) {
+                put("overrideSafetyFooter", true)
+            }
+            tuning.temperature?.let { put("temperature", it.toDouble()) }
+            tuning.topP?.let { put("topP", it.toDouble()) }
+            tuning.maxOutputTokens?.let { put("maxOutputTokens", it) }
+            tuning.thinkingEnabled?.let { put("thinkingEnabled", it) }
+            if (tuning.thinkingLevel != AiThinkingLevel.DEFAULT) {
+                put("thinkingLevel", tuning.thinkingLevel.name)
+            }
+        }
+
+        fun encodeProviderTuning(tuning: CustomProviderTuning): String =
+            encodeProviderTuningObject(tuning).toString()
+
+        fun decodeProviderTuningObject(obj: JSONObject): CustomProviderTuning = runCatching {
+            val temp = if (obj.has("temperature") && !obj.isNull("temperature")) {
+                obj.optDouble("temperature").toFloat().coerceIn(0f, 2f)
+            } else null
+            val topP = if (obj.has("topP") && !obj.isNull("topP")) {
+                obj.optDouble("topP").toFloat().coerceIn(0f, 1f)
+            } else null
+            val maxTok = if (obj.has("maxOutputTokens") && !obj.isNull("maxOutputTokens")) {
+                obj.optInt("maxOutputTokens").takeIf { it > 0 }?.coerceIn(64, 65536)
+            } else null
+            val thinkingEnabled = if (obj.has("thinkingEnabled") && !obj.isNull("thinkingEnabled")) {
+                obj.optBoolean("thinkingEnabled")
+            } else null
+            CustomProviderTuning(
+                customSystemPrompt = obj.optString("customSystemPrompt"),
+                overrideSafetyFooter = obj.optBoolean("overrideSafetyFooter", false),
+                temperature = temp,
+                topP = topP,
+                maxOutputTokens = maxTok,
+                thinkingEnabled = thinkingEnabled,
+                thinkingLevel = AiThinkingLevel.fromName(obj.optString("thinkingLevel"))
+            )
+        }.getOrDefault(CustomProviderTuning())
+
+        private fun decodeProviderTuning(raw: String?): CustomProviderTuning {
+            if (raw.isNullOrBlank()) return CustomProviderTuning()
+            return runCatching { decodeProviderTuningObject(JSONObject(raw)) }
+                .getOrDefault(CustomProviderTuning())
+        }
     }
 }

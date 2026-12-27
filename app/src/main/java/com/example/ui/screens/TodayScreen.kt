@@ -55,6 +55,8 @@ import com.example.data.model.TemperatureCheck
 import com.example.ui.SonderUiState
 import com.example.ui.components.MarkdownText
 import com.example.ui.components.SmileyFaceBadge
+import com.example.ui.theme.LocalActiveHolidayTheme
+import androidx.compose.material.icons.outlined.Celebration
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -158,6 +160,33 @@ fun TodayScreen(
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    val activeHoliday = LocalActiveHolidayTheme.current
+                    if (activeHoliday != null) {
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+                            modifier = Modifier.testTag("today_holiday_theme_badge")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Celebration,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.size(13.dp)
+                                )
+                                Text(
+                                    text = "${activeHoliday.shortGreeting} Theme",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
+                        }
+                    }
                 }
             }
 

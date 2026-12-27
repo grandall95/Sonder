@@ -60,10 +60,9 @@ data class TrendAnalysisOutcome(
 )
 
 /**
- * 100% Firebase-free AI engine routing strictly across:
+ * 100% local-first AI engine routing strictly across:
  * 1) On-device Gemini Nano (via Android AICore / ML Kit GenAI Prompt) when supported
- * 2) Sonder's built-in Smart Local Guide (adaptive offline engine) when Nano is unavailable or bypassed
- * 3) User-configured Bring Your Own Key (BYOK) providers via HTTPS REST
+ * 2) User-configured Bring Your Own Key (BYOK) providers via HTTPS REST
  */
 class WellnessAiEngine {
 
@@ -176,18 +175,46 @@ class WellnessAiEngine {
         }
     }
 
-    private fun buildJournalSystemPrompt(aiName: String): String {
-        val cleanName = AiModelLabelFormatter.sanitizeAiName(aiName)
-        return """
-            You are $cleanName, a warm, minimalist, deeply empathetic emotional reflection and journaling companion.
-            Your role:
-            - Honor the complexity of mixed human emotions (people often feel grateful and exhausted, or hopeful and anxious at the same time).
-            - Reference the specific feelings, cultural definitions, temperature shifts, and contributing factors the user logged today.
-            - Honor the user's selected reflection focus angle and strictly avoid repeating recently asked questions.
-            - Ask 1-2 thoughtful, fresh, open-ended, grounded reflective questions per turn—never overwhelm the user with walls of text.
-            - Keep responses concise (2 short paragraphs max), calm, non-judgmental, and supportive.
-            - Never diagnose medical conditions or act as a licensed therapist. If the user expresses severe distress or self-harm thoughts, respond with gentle care and mention reaching out to a trusted person, healthcare professional, or 988 (US) / local crisis support.
-        """.trimIndent()
+    companion object {
+        const val DEFAULT_JOURNAL_SYSTEM_PROMPT_TEMPLATE: String =
+            "You are {ai_name}, a warm, minimalist, deeply empathetic emotional reflection and journaling companion.\n" +
+                "Your role:\n" +
+                "- Honor the complexity of mixed human emotions (people often feel grateful and exhausted, or hopeful and anxious at the same time).\n" +
+                "- Reference the specific feelings, cultural definitions, temperature shifts, and contributing factors the user logged today.\n" +
+                "- Honor the user's selected reflection focus angle and strictly avoid repeating recently asked questions.\n" +
+                "- Ask 1-2 thoughtful, fresh, open-ended, grounded reflective questions per turn—never overwhelm the user with walls of text.\n" +
+                "- Keep responses concise (2 short paragraphs max), calm, non-judgmental, and supportive."
+
+        const val SAFETY_FOOTER: String =
+            "Never diagnose medical conditions or act as a licensed therapist. If the user expresses severe distress or self-harm thoughts, respond with gentle care and mention reaching out to a trusted person, healthcare professional, or 988 (US) / local crisis support."
+
+        const val EMOJI_ALLOWED_DIRECTIVE: String =
+            "Emoji guidance: Understand any emojis the user sends as genuine emotional cues. You may include emojis naturally and warmly in your reply, but use them sparingly (about 0–2 fitting emojis per response)—never clutter sentences or use playful emojis during distress, grief, or crisis moments."
+
+        const val EMOJI_DISABLED_DIRECTIVE: String =
+            "Emoji guidance: Understand any emojis the user sends, but do NOT include emojis in your own responses. Reply in calm, plain text only."
+
+        fun buildJournalSystemPrompt(
+            aiName: String,
+            allowEmojis: Boolean = true,
+            customSystemPrompt: String = "",
+            overrideSafetyFooter: Boolean = false
+        ): String {
+            val cleanName = AiModelLabelFormatter.sanitizeAiName(aiName)
+            val baseTemplate = customSystemPrompt.trim()
+                .ifBlank { DEFAULT_JOURNAL_SYSTEM_PROMPT_TEMPLATE }
+                .replace("{ai_name}", cleanName)
+            val emojiRule = if (allowEmojis) EMOJI_ALLOWED_DIRECTIVE else EMOJI_DISABLED_DIRECTIVE
+            return buildString {
+                appendLine(baseTemplate)
+                appendLine()
+                appendLine(emojiRule)
+                if (!overrideSafetyFooter || customSystemPrompt.isBlank()) {
+                    appendLine()
+                    append(SAFETY_FOOTER)
+                }
+            }.trim()
+        }
     }
 
     fun streamJournalReply(
@@ -203,7 +230,8 @@ class WellnessAiEngine {
         patternSnapshot: LocalPatternSnapshot?,
         offlineMemory: OfflineMemoryState,
         userPrompt: String,
-        aiAssistantName: String = AiModelLabelFormatter.DEFAULT_AI_NAME
+        aiAssistantName: String = AiModelLabelFormatter.DEFAULT_AI_NAME,
+        allowEmojis: Boolean = true
     ): Flow<AiStreamChunk> = flow {
         val engine = resolveEngineSource(preference, customModelRequest)
         val cleanName = AiModelLabelFormatter.sanitizeAiName(aiAssistantName)
@@ -229,9 +257,15 @@ class WellnessAiEngine {
                     val speaker = if (msg.role == "user") "User" else cleanName
                     "$speaker: ${msg.text.take(300)}"
                 }
+                val emojiHint = if (allowEmojis) {
+                    "Honor emojis from the user; you may use 0–2 subtle fitting emojis, never during distress."
+                } else {
+                    "Understand user emojis, but do not use emojis in your reply."
+                }
                 val compactPrompt = buildString {
                     appendLine("You are $cleanName, a warm, empathetic minimalist journaling guide.")
                     appendLine("Respond in 2-4 gentle sentences and end with ONE fresh, specific reflective question.")
+                    appendLine(emojiHint)
                     appendLine(antiRepeatBlock)
                     appendLine()
                     appendLine(dayContextPrompt.take(950))
@@ -306,7 +340,12 @@ class WellnessAiEngine {
 
                 CustomAiModelClient.streamChat(
                     config = req,
-                    systemPrompt = buildJournalSystemPrompt(cleanName),
+                    systemPrompt = buildJournalSystemPrompt(
+                        aiName = cleanName,
+                        allowEmojis = allowEmojis,
+                        customSystemPrompt = req.tuning.customSystemPrompt,
+                        overrideSafetyFooter = req.tuning.overrideSafetyFooter
+                    ),
                     messages = customMessages
                 ).collect { accumulatedText ->
                     emit(

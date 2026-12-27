@@ -25,6 +25,14 @@ data class ReleaseNotesEntry(
  */
 object ReleaseNotesRegistry {
 
+    const val GOOGLE_PLAY_V011_NOTES: String =
+        "What's New in Sonder 0.0.11:\n" +
+            "• Dynamic Reminders: Custom days, per-day times & N-day intervals for Temperature Checks & End-of-Day.\n" +
+            "• Custom Sounds: 10 built-in chimes + import your own audio per reminder category.\n" +
+            "• Holiday Themes & True Black: 8 seasonal palettes + #000000 AMOLED dark mode.\n" +
+            "• AI Emojis & Tuning: Light emoji replies (toggleable) + expert per-provider tuning.\n" +
+            "• Fixes: Fixed streaming reply cutoff bug, removed Firebase leftovers & updated dependencies."
+
     const val GOOGLE_PLAY_V010_NOTES: String =
         "What's New in Sonder 0.0.10:\n" +
             "• Separate Automated Exports: Schedule Journal & Moods and PHQ-9 & GAD-7 reports independently (PDF/Markdown, custom cadence & date range).\n" +
@@ -42,6 +50,78 @@ object ReleaseNotesRegistry {
             "• Release Notes: First-launch popup, About section row, and tappable Settings footer."
 
     val allVersions: List<ReleaseNotesEntry> = listOf(
+        ReleaseNotesEntry(
+            versionName = "0.0.11",
+            versionCode = 11,
+            summary = "Dynamic notification schedules, 10 built-in chimes plus custom audio sounds, 8 seasonal holiday themes, True Black AMOLED mode, tasteful AI emoji support, provider-aware AI tuning, streaming bug fix, and dependency cleanup/upgrades.",
+            sections = listOf(
+                ReleaseNoteSection(
+                    title = "Notifications",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "Dynamic Notifications",
+                            tag = "Enhancement",
+                            description = "Choose Daily, Custom Days (with optional different times for each day of the week), or Every N Days schedules for Temperature Checks and End-of-Day Reflections."
+                        ),
+                        ReleaseNoteItem(
+                            title = "Custom Notification Sounds",
+                            tag = "New Feature",
+                            description = "Includes 10 new calm built-in chimes with live preview plus the ability to import your own audio files (MP3, WAV, OGG, M4A up to 5 MB). Assign a shared default or override sounds per reminder category."
+                        )
+                    )
+                ),
+                ReleaseNoteSection(
+                    title = "Appearance & Theme",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "Holiday Themes",
+                            tag = "New Feature",
+                            description = "Automatic calm seasonal themes for New Year's, Valentine's Day, St. Patrick's Day, Easter, 4th of July, Halloween, Thanksgiving, and Christmas—with a subtle Today badge, auto-apply toggle (takes priority over Wallpaper Dynamic during holiday dates), and manual preview/override picker."
+                        ),
+                        ReleaseNoteItem(
+                            title = "True Black for AMOLED Devices",
+                            tag = "Enhancement",
+                            description = "Toggle true #000000 dark mode backgrounds across standard, Dynamic Wallpaper, and Holiday themes. Auto-detected on HDR/OLED devices, with an opt-in override when detection is uncertain."
+                        )
+                    )
+                ),
+                ReleaseNoteSection(
+                    title = "Journaling",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "Conversational AI Emoji Support",
+                            tag = "Enhancement",
+                            description = "Send and receive emojis naturally in AI conversations with full UTF-8 preservation across chat and PDF/Markdown exports. AI replies use emojis lightly (0–2 fitting emojis, never during distress/crisis) and include a toggle in AI Settings."
+                        )
+                    )
+                ),
+                ReleaseNoteSection(
+                    title = "AI Reflection Engine",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "AI Tuning (Advanced / Expert)",
+                            tag = "Enhancement",
+                            description = "Each BYOK provider now includes a collapsible Advanced / Expert Tuning panel showing only supported options: Conversational system prompt editing (keeping Sonder's safety footer by default, with optional override), temperature, top-P, max output tokens, and thinking/reasoning toggle & level."
+                        )
+                    )
+                ),
+                ReleaseNoteSection(
+                    title = "Bug Fixes & Other Changes",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "AI Streaming Reply Fix",
+                            tag = "Fix",
+                            description = "Fixed an issue where a completed AI response stayed stuck showing \"thinking\" and then disappeared with an error. Streams now close cleanly on [DONE], wait for local persistence before clearing the live bubble, and auto-save partial replies if a connection drops mid-stream."
+                        ),
+                        ReleaseNoteItem(
+                            title = "Dependency Cleanup & Upgrades",
+                            tag = "Maintenance",
+                            description = "Removed leftover unused Firebase configuration files, plugins, and commented-out dependencies, and updated active libraries (Compose BOM, Room, Lifecycle, Activity Compose, WorkManager, DataStore, Core, and OkHttp) to latest compatible stable versions."
+                        )
+                    )
+                )
+            )
+        ),
         ReleaseNotesEntry(
             versionName = "0.0.10",
             versionCode = 10,

@@ -1,7 +1,10 @@
 package com.example.data.ai
 
+import com.example.data.model.AiThinkingLevel
 import com.example.data.model.CustomAiProvider
+import com.example.data.model.CustomProviderTuning
 import com.example.data.model.ResolvedCustomModelRequest
+import com.example.data.model.tuningCapabilities
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -18,6 +21,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.BufferedReader
+import java.io.IOException
 import java.io.InputStreamReader
 import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
@@ -26,6 +30,15 @@ data class CustomChatMessage(
     val role: String, // "system", "user", "assistant"
     val content: String
 )
+
+/**
+ * Thrown when an SSE stream disconnects or times out after partial visible text was already emitted,
+ * allowing callers to preserve and persist the captured text instead of discarding it.
+ */
+class PartialStreamInterruptedException(
+    val partialText: String,
+    cause: Throwable
+) : Exception(cause.localizedMessage ?: "Connection ended before the reply finished.", cause)
 
 /**
  * Lightweight, HTTPS-enforced streaming, completion, and live model discovery client for BYOK providers:
@@ -203,7 +216,6 @@ object CustomAiModelClient {
         }
         val distinct = result.distinct()
         if (provider == CustomAiProvider.OPENROUTER) {
-            // Surface free & popular chat models cleanly first
             val freeModels = distinct.filter { it.endsWith(":free") }.sorted()
             val otherModels = distinct.filterNot { it.endsWith(":free") }.sorted()
             (freeModels + otherModels).take(120)
@@ -237,67 +249,125 @@ object CustomAiModelClient {
         }
 
         val call = httpClient.newCall(request)
-        call.execute().use { response ->
-            if (!response.isSuccessful) {
-                val errBody = runCatching { response.body?.string().orEmpty() }.getOrDefault("")
-                throw IllegalStateException(formatHttpError(config.provider, response.code, errBody))
-            }
-            val contentType = response.header("Content-Type").orEmpty().lowercase()
-            val body = response.body ?: throw IllegalStateException("Empty response from ${config.provider.displayName}.")
+        val accumulated = StringBuilder()
+        var sawFinishMarker = false
+        var inlineError: String? = null
 
-            // Fallback gracefully if a provider ignores stream=true and returns plain application/json
-            if (contentType.contains("application/json") && !contentType.contains("event-stream")) {
-                val raw = body.string()
-                val text = if (config.provider.isGeminiRest) {
-                    extractGeminiNonStreamingText(raw, allowReasoningFallback = false)
-                } else {
-                    extractOpenAiNonStreamingText(raw, allowReasoningFallback = false)
+        try {
+            call.execute().use { response ->
+                if (!response.isSuccessful) {
+                    val errBody = runCatching { response.body.string() }.getOrDefault("")
+                    throw IllegalStateException(formatHttpError(config.provider, response.code, errBody))
                 }
-                if (text.isBlank()) {
-                    throw IllegalStateException("${config.provider.displayName} returned an empty response.")
-                }
-                emit(text)
-                return@use
-            }
+                val contentType = response.header("Content-Type").orEmpty().lowercase()
+                val body = response.body
 
-            val accumulated = StringBuilder()
-            val rawLines = StringBuilder()
-            val reader = BufferedReader(InputStreamReader(body.byteStream(), Charsets.UTF_8))
-            reader.useLines { lines ->
-                for (rawLine in lines) {
-                    currentCoroutineContext().ensureActive()
-                    val line = rawLine.trim()
-                    if (line.isEmpty()) continue
-                    if (rawLines.length < 16_000) rawLines.appendLine(line)
-                    if (!line.startsWith("data:")) continue
-                    val data = line.removePrefix("data:").trim()
-                    if (data.isEmpty() || data == "[DONE]") continue
-                    val delta = if (config.provider.isGeminiRest) {
-                        extractGeminiDelta(data)
+                // Fallback gracefully if a provider ignores stream=true and returns plain application/json
+                if (contentType.contains("application/json") && !contentType.contains("event-stream")) {
+                    val raw = body.string()
+                    val text = if (config.provider.isGeminiRest) {
+                        extractGeminiNonStreamingText(raw, allowReasoningFallback = false)
                     } else {
-                        extractOpenAiDelta(data)
+                        extractOpenAiNonStreamingText(raw, allowReasoningFallback = false)
                     }
-                    if (delta.isNotEmpty()) {
-                        accumulated.append(delta)
-                        emit(accumulated.toString())
+                    if (text.isBlank()) {
+                        val diagnostic = extractEmptyResponseReason(raw, config.provider.isGeminiRest)
+                        throw IllegalStateException(
+                            diagnostic ?: "${config.provider.displayName} returned an empty response."
+                        )
+                    }
+                    emit(text)
+                    return@use
+                }
+
+                val rawLines = StringBuilder()
+                val reader = BufferedReader(InputStreamReader(body.byteStream(), Charsets.UTF_8))
+                try {
+                    reader.useLines { lines ->
+                        for (rawLine in lines) {
+                            currentCoroutineContext().ensureActive()
+                            val line = rawLine.trim()
+                            if (line.isEmpty()) continue
+                            if (rawLines.length < 16_000) rawLines.appendLine(line)
+                            if (!line.startsWith("data:")) continue
+                            val data = line.removePrefix("data:").trim()
+                            if (data.isEmpty()) continue
+
+                            // Fix v0.0.11: BREAK immediately on [DONE] so keep-alive connections
+                            // never leave the UI stuck in "thinking" until readTimeout fires.
+                            if (data == "[DONE]") {
+                                sawFinishMarker = true
+                                break
+                            }
+
+                            val errMsg = extractInlineSseError(data)
+                            if (!errMsg.isNullOrBlank()) {
+                                inlineError = errMsg
+                                break
+                            }
+
+                            val delta = if (config.provider.isGeminiRest) {
+                                extractGeminiDelta(data)
+                            } else {
+                                extractOpenAiDelta(data)
+                            }
+                            if (delta.isNotEmpty()) {
+                                accumulated.append(delta)
+                                emit(accumulated.toString())
+                            }
+
+                            if (isTerminalSseChunk(data, config.provider.isGeminiRest)) {
+                                sawFinishMarker = true
+                            }
+                        }
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: IOException) {
+                    // If the stream already sent a terminal finish marker and visible text,
+                    // treat trailing keep-alive reset/EOF/timeout as normal completion.
+                    if (sawFinishMarker && accumulated.isNotBlank()) {
+                        return@use
+                    }
+                    if (accumulated.isNotBlank()) {
+                        throw PartialStreamInterruptedException(accumulated.toString(), e)
+                    }
+                    throw e
+                }
+
+                if (inlineError != null) {
+                    if (accumulated.isNotBlank()) {
+                        throw PartialStreamInterruptedException(
+                            accumulated.toString(),
+                            IllegalStateException(inlineError)
+                        )
+                    }
+                    throw IllegalStateException(inlineError)
+                }
+
+                if (accumulated.isBlank()) {
+                    // Attempt parsing raw payload in case the endpoint sent non-SSE JSON
+                    val fallback = rawLines.toString().trim()
+                    val recovered = if (fallback.startsWith("{")) {
+                        if (config.provider.isGeminiRest) {
+                            extractGeminiNonStreamingText(fallback, allowReasoningFallback = false)
+                        } else {
+                            extractOpenAiNonStreamingText(fallback, allowReasoningFallback = false)
+                        }
+                    } else ""
+                    if (recovered.isNotBlank()) {
+                        emit(recovered)
+                    } else {
+                        val diagnostic = extractEmptyResponseReason(fallback, config.provider.isGeminiRest)
+                        throw IllegalStateException(
+                            diagnostic ?: "${config.provider.displayName} returned an empty response. Try another model or check your key quota."
+                        )
                     }
                 }
             }
-            if (accumulated.isBlank()) {
-                // Attempt parsing raw payload in case the endpoint sent non-SSE JSON
-                val fallback = rawLines.toString().trim()
-                val recovered = if (fallback.startsWith("{")) {
-                    if (config.provider.isGeminiRest) {
-                        extractGeminiNonStreamingText(fallback, allowReasoningFallback = false)
-                    } else {
-                        extractOpenAiNonStreamingText(fallback, allowReasoningFallback = false)
-                    }
-                } else ""
-                if (recovered.isNotBlank()) {
-                    emit(recovered)
-                } else {
-                    throw IllegalStateException("${config.provider.displayName} returned an empty response. Try another model or check your key quota.")
-                }
+        } finally {
+            if (!call.isCanceled()) {
+                runCatching { call.cancel() }
             }
         }
     }.flowOn(Dispatchers.IO)
@@ -334,7 +404,7 @@ object CustomAiModelClient {
 
         val client = if (useTestClient) testHttpClient else httpClient
         client.newCall(request).execute().use { response ->
-            val rawBody = response.body?.string().orEmpty()
+            val rawBody = response.body.string()
             if (!response.isSuccessful) {
                 throw IllegalStateException(formatHttpError(config.provider, response.code, rawBody))
             }
@@ -355,8 +425,6 @@ object CustomAiModelClient {
 
     /**
      * Tests connectivity cleanly without starving modern thinking/reasoning models of output tokens.
-     * Deliberately omits tiny max_tokens caps (which caused reasoning models to spend all tokens
-     * on internal thoughts and emit an empty text field) and handles reasoning/guard models gracefully.
      */
     suspend fun testConnection(config: ResolvedCustomModelRequest): Result<String> {
         return try {
@@ -380,20 +448,14 @@ object CustomAiModelClient {
         }
     }
 
-    private fun buildGeminiRequest(
-        config: ResolvedCustomModelRequest,
+    internal fun buildGeminiBody(
+        modelId: String,
+        tuning: CustomProviderTuning,
         systemPrompt: String,
         messages: List<CustomChatMessage>,
-        streaming: Boolean,
         expectJson: Boolean,
-        maxTokens: Int? = null
-    ): Request {
-        val base = validateHttpsBaseUrl(config.baseUrl)
-        val cleanModel = config.modelId.trim().removePrefix("models/")
-        val encodedModel = URLEncoder.encode(cleanModel, "UTF-8")
-        val action = if (streaming) "streamGenerateContent?alt=sse" else "generateContent"
-        val url = "$base/models/$encodedModel:$action"
-
+        explicitMaxTokens: Int? = null
+    ): JSONObject {
         val contents = JSONArray()
         messages.forEach { msg ->
             val role = if (msg.role == "assistant") "model" else "user"
@@ -410,10 +472,15 @@ object CustomAiModelClient {
 
         val genConfig = JSONObject().apply {
             if (expectJson) put("responseMimeType", "application/json")
-            if (maxTokens != null) put("maxOutputTokens", maxTokens)
+            tuning.temperature?.let { put("temperature", it.coerceIn(0f, 2f).toDouble()) }
+            tuning.topP?.let { put("topP", it.coerceIn(0f, 1f).toDouble()) }
+            val maxTok = explicitMaxTokens ?: tuning.maxOutputTokens
+            if (maxTok != null && maxTok > 0) put("maxOutputTokens", maxTok)
+
+            buildGeminiThinkingConfig(modelId, tuning)?.let { put("thinkingConfig", it) }
         }
 
-        val bodyObj = JSONObject().apply {
+        return JSONObject().apply {
             if (systemPrompt.isNotBlank()) {
                 put(
                     "systemInstruction",
@@ -428,6 +495,63 @@ object CustomAiModelClient {
                 put("generationConfig", genConfig)
             }
         }
+    }
+
+    private fun buildGeminiThinkingConfig(modelId: String, tuning: CustomProviderTuning): JSONObject? {
+        val lower = modelId.lowercase()
+        val usesThinkingLevel = lower.contains("gemini-3") || lower.contains("gemini-4")
+        return when {
+            tuning.thinkingEnabled == false || tuning.thinkingLevel == AiThinkingLevel.OFF -> {
+                JSONObject().put("thinkingBudget", 0)
+            }
+            tuning.thinkingLevel != AiThinkingLevel.DEFAULT -> {
+                if (usesThinkingLevel) {
+                    val lvl = when (tuning.thinkingLevel) {
+                        AiThinkingLevel.LOW -> "low"
+                        AiThinkingLevel.MEDIUM -> "medium"
+                        AiThinkingLevel.HIGH -> "high"
+                        else -> null
+                    }
+                    lvl?.let { JSONObject().put("thinkingLevel", it) }
+                } else {
+                    val budget = when (tuning.thinkingLevel) {
+                        AiThinkingLevel.LOW -> 1024
+                        AiThinkingLevel.MEDIUM -> 4096
+                        AiThinkingLevel.HIGH -> 16384
+                        else -> null
+                    }
+                    budget?.let { JSONObject().put("thinkingBudget", it) }
+                }
+            }
+            tuning.thinkingEnabled == true -> {
+                JSONObject().put("thinkingBudget", -1)
+            }
+            else -> null
+        }
+    }
+
+    private fun buildGeminiRequest(
+        config: ResolvedCustomModelRequest,
+        systemPrompt: String,
+        messages: List<CustomChatMessage>,
+        streaming: Boolean,
+        expectJson: Boolean,
+        maxTokens: Int? = null
+    ): Request {
+        val base = validateHttpsBaseUrl(config.baseUrl)
+        val cleanModel = config.modelId.trim().removePrefix("models/")
+        val encodedModel = URLEncoder.encode(cleanModel, "UTF-8")
+        val action = if (streaming) "streamGenerateContent?alt=sse" else "generateContent"
+        val url = "$base/models/$encodedModel:$action"
+
+        val bodyObj = buildGeminiBody(
+            modelId = cleanModel,
+            tuning = config.tuning,
+            systemPrompt = systemPrompt,
+            messages = messages,
+            expectJson = expectJson,
+            explicitMaxTokens = maxTokens
+        )
 
         return Request.Builder()
             .url(url)
@@ -437,21 +561,17 @@ object CustomAiModelClient {
             .build()
     }
 
-    private fun buildOpenAiCompatibleRequest(
-        config: ResolvedCustomModelRequest,
+    internal fun buildOpenAiCompatibleBody(
+        provider: CustomAiProvider,
+        modelId: String,
+        tuning: CustomProviderTuning,
         systemPrompt: String,
         messages: List<CustomChatMessage>,
         streaming: Boolean,
         expectJson: Boolean,
-        maxTokens: Int? = null
-    ): Request {
-        val base = validateHttpsBaseUrl(config.baseUrl)
-        val url = if (base.endsWith("/chat/completions")) {
-            base
-        } else {
-            "$base/chat/completions"
-        }
-
+        explicitMaxTokens: Int? = null
+    ): JSONObject {
+        val caps = provider.tuningCapabilities
         val msgArray = JSONArray()
         if (systemPrompt.isNotBlank()) {
             msgArray.put(
@@ -475,27 +595,88 @@ object CustomAiModelClient {
             )
         }
 
-        val bodyObj = JSONObject().apply {
-            put("model", config.modelId.trim())
+        return JSONObject().apply {
+            put("model", modelId.trim())
             put("messages", msgArray)
             put("stream", streaming)
-            if (maxTokens != null) {
-                // Newer OpenAI models use max_completion_tokens; others use max_tokens
-                if (config.provider == CustomAiProvider.OPENAI) {
-                    put("max_completion_tokens", maxTokens)
+
+            if (caps.supportsTemperature) {
+                tuning.temperature?.let { put("temperature", it.coerceIn(caps.minTemperature, caps.maxTemperature).toDouble()) }
+            }
+            if (caps.supportsTopP) {
+                tuning.topP?.let { put("top_p", it.coerceIn(0f, 1f).toDouble()) }
+            }
+
+            val maxTok = explicitMaxTokens ?: tuning.maxOutputTokens
+            if (maxTok != null && maxTok > 0) {
+                if (provider == CustomAiProvider.OPENAI) {
+                    put("max_completion_tokens", maxTok)
                 } else {
-                    put("max_tokens", maxTokens)
+                    put("max_tokens", maxTok)
                 }
             }
+
+            when (provider) {
+                CustomAiProvider.OPENAI,
+                CustomAiProvider.GROK,
+                CustomAiProvider.GROQ -> {
+                    val lvl = tuning.thinkingLevel
+                    if (lvl in caps.supportedThinkingLevels && lvl != AiThinkingLevel.DEFAULT && lvl.apiValue != null) {
+                        put("reasoning_effort", lvl.apiValue)
+                    }
+                }
+                CustomAiProvider.OPENROUTER -> {
+                    val reasoningObj = JSONObject()
+                    if (tuning.thinkingEnabled != null) {
+                        reasoningObj.put("enabled", tuning.thinkingEnabled)
+                    }
+                    val lvl = tuning.thinkingLevel
+                    if (lvl != AiThinkingLevel.DEFAULT && lvl.apiValue != null && lvl != AiThinkingLevel.OFF) {
+                        reasoningObj.put("effort", lvl.apiValue)
+                    }
+                    if (reasoningObj.length() > 0) {
+                        put("reasoning", reasoningObj)
+                    }
+                }
+                else -> Unit
+            }
+
             if (expectJson && (
-                    config.provider == CustomAiProvider.OPENAI ||
-                        config.provider == CustomAiProvider.GROK ||
-                        config.provider == CustomAiProvider.GROQ
+                    provider == CustomAiProvider.OPENAI ||
+                        provider == CustomAiProvider.GROK ||
+                        provider == CustomAiProvider.GROQ
                     )
             ) {
                 put("response_format", JSONObject().put("type", "json_object"))
             }
         }
+    }
+
+    private fun buildOpenAiCompatibleRequest(
+        config: ResolvedCustomModelRequest,
+        systemPrompt: String,
+        messages: List<CustomChatMessage>,
+        streaming: Boolean,
+        expectJson: Boolean,
+        maxTokens: Int? = null
+    ): Request {
+        val base = validateHttpsBaseUrl(config.baseUrl)
+        val url = if (base.endsWith("/chat/completions")) {
+            base
+        } else {
+            "$base/chat/completions"
+        }
+
+        val bodyObj = buildOpenAiCompatibleBody(
+            provider = config.provider,
+            modelId = config.modelId,
+            tuning = config.tuning,
+            systemPrompt = systemPrompt,
+            messages = messages,
+            streaming = streaming,
+            expectJson = expectJson,
+            explicitMaxTokens = maxTokens
+        )
 
         val builder = Request.Builder()
             .url(url)
@@ -511,6 +692,32 @@ object CustomAiModelClient {
         }
         return builder.build()
     }
+
+    private fun extractInlineSseError(jsonStr: String): String? = runCatching {
+        if (!jsonStr.startsWith("{")) return null
+        val obj = JSONObject(jsonStr)
+        val errObj = obj.optJSONObject("error") ?: return null
+        errObj.optString("message").takeIf { it.isNotBlank() }?.take(220)
+            ?: "Provider reported an error while streaming."
+    }.getOrNull()
+
+    internal fun isTerminalSseChunk(jsonStr: String, isGemini: Boolean): Boolean = runCatching {
+        if (!jsonStr.startsWith("{")) return false
+        val obj = JSONObject(jsonStr)
+        if (isGemini) {
+            val finish = obj.optJSONArray("candidates")
+                ?.optJSONObject(0)
+                ?.optString("finishReason")
+                .orEmpty()
+            finish.isNotBlank()
+        } else {
+            val finish = obj.optJSONArray("choices")
+                ?.optJSONObject(0)
+                ?.optString("finish_reason")
+                .orEmpty()
+            finish.isNotBlank() && finish != "null"
+        }
+    }.getOrDefault(false)
 
     private fun extractContentField(rawValue: Any?): String {
         return when (rawValue) {
@@ -532,7 +739,7 @@ object CustomAiModelClient {
         }
     }
 
-    private fun extractOpenAiDelta(jsonStr: String): String = runCatching {
+    internal fun extractOpenAiDelta(jsonStr: String): String = runCatching {
         val obj = JSONObject(jsonStr)
         val choices = obj.optJSONArray("choices") ?: return ""
         if (choices.length() == 0) return ""
@@ -540,7 +747,6 @@ object CustomAiModelClient {
         val delta = first.optJSONObject("delta")
         val deltaContent = extractContentField(delta?.opt("content"))
         if (deltaContent.isNotEmpty()) return deltaContent
-        // Some providers emit complete message in final chunk
         val message = first.optJSONObject("message")
         extractContentField(message?.opt("content"))
     }.getOrDefault("")
@@ -550,7 +756,6 @@ object CustomAiModelClient {
         allowReasoningFallback: Boolean
     ): String = runCatching {
         val obj = JSONObject(jsonStr)
-        // Standard Chat Completions format
         val choices = obj.optJSONArray("choices")
         if (choices != null && choices.length() > 0) {
             val first = choices.optJSONObject(0)
@@ -558,11 +763,9 @@ object CustomAiModelClient {
             val content = extractContentField(msg?.opt("content")).trim()
             if (content.isNotEmpty()) return content
 
-            // Legacy text completion fallback
             val choiceText = first?.optString("text").orEmpty().trim()
             if (choiceText.isNotEmpty()) return choiceText
 
-            // Reasoning/thinking-only fallback during connection checks
             if (allowReasoningFallback && msg != null) {
                 val reasoning = msg.optString("reasoning_content").ifBlank {
                     msg.optString("reasoning")
@@ -570,14 +773,13 @@ object CustomAiModelClient {
                 if (reasoning.isNotEmpty()) return reasoning
             }
         }
-        // OpenAI Responses API style fallback (output_text)
         val outputText = obj.optString("output_text").trim()
         if (outputText.isNotEmpty()) return outputText
 
         ""
     }.getOrDefault("")
 
-    private fun extractGeminiDelta(jsonStr: String): String =
+    internal fun extractGeminiDelta(jsonStr: String): String =
         extractGeminiNonStreamingText(jsonStr, allowReasoningFallback = false)
 
     private fun extractGeminiNonStreamingText(
@@ -594,7 +796,7 @@ object CustomAiModelClient {
         val thoughts = StringBuilder()
         for (i in 0 until parts.length()) {
             val part = parts.optJSONObject(i) ?: continue
-            val partText = part.optString("text").orEmpty()
+            val partText = part.optString("text")
             if (partText.isEmpty()) continue
             if (part.optBoolean("thought", false)) {
                 thoughts.append(partText)
