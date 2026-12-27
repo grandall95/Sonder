@@ -56,9 +56,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.model.BuiltInNotificationSound
 import com.example.data.model.DayTimeSlot
@@ -96,18 +100,48 @@ internal fun DynamicScheduleEditor(
             text = "Schedule",
             style = MaterialTheme.typography.labelLarge
         )
-        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-            NotificationScheduleMode.entries.forEachIndexed { idx, mode ->
-                SegmentedButton(
-                    selected = schedule.mode == mode,
-                    onClick = { onScheduleChange(schedule.copy(mode = mode)) },
-                    shape = SegmentedButtonDefaults.itemShape(
-                        index = idx,
-                        count = NotificationScheduleMode.entries.size
-                    ),
-                    label = { Text(mode.label, maxLines = 1) },
-                    modifier = Modifier.testTag("${testTagPrefix}_mode_${mode.name.lowercase()}")
-                )
+        Surface(
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                NotificationScheduleMode.entries.forEach { mode ->
+                    val isSelected = schedule.mode == mode
+                    Surface(
+                        shape = CircleShape,
+                        color = if (isSelected) MaterialTheme.colorScheme.secondaryContainer else androidx.compose.ui.graphics.Color.Transparent,
+                        contentColor = if (isSelected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier
+                            .weight(if (mode == NotificationScheduleMode.DAILY) 0.78f else 1.11f)
+                            .clip(CircleShape)
+                            .heightIn(min = 42.dp)
+                            .clickable { onScheduleChange(schedule.copy(mode = mode)) }
+                            .testTag("${testTagPrefix}_mode_${mode.name.lowercase()}")
+                    ) {
+                        androidx.compose.foundation.layout.Box(
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = mode.label,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Clip,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                }
             }
         }
 

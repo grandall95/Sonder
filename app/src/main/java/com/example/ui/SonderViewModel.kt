@@ -759,6 +759,13 @@ class SonderViewModel(private val application: Application) : ViewModel() {
 
     fun selectActiveCustomProvider(provider: CustomAiProvider) {
         viewModelScope.launch {
+            val cfg = _uiState.value.preferences.customProviders[provider]
+            val isConfigured = cfg?.hasApiKey == true ||
+                (provider.requiresCustomBaseUrl && cfg?.customBaseUrl?.trim()?.startsWith("https://") == true)
+            if (!isConfigured) {
+                showMessage("Add an API key and save ${provider.shortName} before setting it as active.")
+                return@launch
+            }
             prefsRepository.setActiveCustomProvider(provider)
             _uiState.update { it.copy(customTestResult = null, fetchModelsError = null) }
         }

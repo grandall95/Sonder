@@ -245,7 +245,7 @@ class PreferencesRepository(private val context: Context) {
             retentionMode = AutoBackupRetentionMode.fromName(
                 prefs[Keys.AUTO_BACKUP_RETENTION_MODE] ?: AutoBackupRetentionMode.KEEP_LAST_N.name
             ),
-            retentionCount = (prefs[Keys.AUTO_BACKUP_RETENTION_COUNT] ?: 5).coerceIn(1, 100),
+            retentionCount = (prefs[Keys.AUTO_BACKUP_RETENTION_COUNT] ?: 7).coerceIn(1, 100),
             notifyOnCompletion = prefs[Keys.AUTO_BACKUP_NOTIFY] ?: false,
             lastRunAtMillis = prefs[Keys.AUTO_BACKUP_LAST_RUN_AT],
             lastRunSuccess = prefs[Keys.AUTO_BACKUP_LAST_RUN_SUCCESS],
@@ -269,7 +269,7 @@ class PreferencesRepository(private val context: Context) {
             folderUriString = prefs[Keys.autoExportFolderUri(type)].orEmpty(),
             folderDisplayName = prefs[Keys.autoExportFolderName(type)].orEmpty(),
             retentionMode = AutoBackupRetentionMode.fromName(
-                prefs[Keys.autoExportRetentionMode(type)] ?: AutoBackupRetentionMode.KEEP_LAST_N.name
+                prefs[Keys.autoExportRetentionMode(type)] ?: AutoBackupRetentionMode.KEEP_ALL.name
             ),
             retentionCount = (prefs[Keys.autoExportRetentionCount(type)] ?: 5).coerceIn(1, 100),
             notifyOnCompletion = prefs[Keys.autoExportNotify(type)] ?: false,

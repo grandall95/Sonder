@@ -13,8 +13,8 @@ android {
     applicationId = "com.aistudio.sonder.kvnqmr"
     minSdk = 26
     targetSdk = 37
-    versionCode = 12
-    versionName = "0.0.12"
+    versionCode = 13
+    versionName = "0.0.13"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -40,7 +40,7 @@ android {
   buildTypes {
     release {
       isCrunchPngs = false
-      isMinifyEnabled = false
+      isMinifyEnabled = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.

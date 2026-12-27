@@ -511,7 +511,11 @@ private fun EndOfDaySummaryCard(
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     entry.overallFeelings.take(8).forEach { feeling ->
-                        AssistChip(onClick = onOpenJournal, label = { Text(feeling) })
+                        AssistChip(
+                            onClick = onOpenJournal,
+                            shape = androidx.compose.foundation.shape.CircleShape,
+                            label = { Text(feeling, maxLines = 1) }
+                        )
                     }
                 }
             }

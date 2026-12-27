@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -39,8 +40,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.ai.WellnessAiEngine
+import com.example.data.model.AiModelLabelFormatter
 import com.example.data.model.AiThinkingLevel
 import com.example.data.model.CustomAiProvider
 import com.example.data.model.CustomProviderTuning
@@ -57,12 +60,20 @@ import kotlin.math.roundToInt
 internal fun CustomAiAdvancedTuningSection(
     provider: CustomAiProvider,
     tuning: CustomProviderTuning,
+    aiAssistantName: String = AiModelLabelFormatter.DEFAULT_AI_NAME,
+    allowEmojis: Boolean = true,
     onTuningChange: (CustomProviderTuning) -> Unit
 ) {
     val caps = provider.tuningCapabilities
     var expanded by remember(provider) { mutableStateOf(false) }
     var maxTokensDraft by remember(provider, tuning.maxOutputTokens) {
         mutableStateOf(tuning.maxOutputTokens?.toString().orEmpty())
+    }
+    val defaultPromptPreview = remember(aiAssistantName, allowEmojis) {
+        WellnessAiEngine.buildPreviewableDefaultJournalPrompt(
+            aiName = aiAssistantName,
+            allowEmojis = allowEmojis
+        )
     }
 
     val overrideCount = tuning.activeOverrideCount
@@ -134,7 +145,7 @@ internal fun CustomAiAdvancedTuningSection(
 
                     // 1. Conversational System Prompt Editing
                     if (caps.supportsCustomPrompt) {
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -142,19 +153,32 @@ internal fun CustomAiAdvancedTuningSection(
                             ) {
                                 Text(
                                     text = "Conversational System Prompt",
-                                    style = MaterialTheme.typography.labelLarge
+                                    style = MaterialTheme.typography.labelLarge,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(end = 8.dp)
                                 )
-                                Row {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
                                     TextButton(
                                         onClick = {
                                             onTuningChange(
                                                 tuning.copy(
-                                                    customSystemPrompt = WellnessAiEngine.DEFAULT_JOURNAL_SYSTEM_PROMPT_TEMPLATE
+                                                    customSystemPrompt = defaultPromptPreview
                                                 )
                                             )
-                                        }
+                                        },
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                        modifier = Modifier.testTag("tuning_load_default_prompt_button")
                                     ) {
-                                        Text("Load Default")
+                                        Text(
+                                            text = "Load Default",
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Clip
+                                        )
                                     }
                                     if (tuning.customSystemPrompt.isNotBlank()) {
                                         TextButton(
@@ -165,20 +189,55 @@ internal fun CustomAiAdvancedTuningSection(
                                                         overrideSafetyFooter = false
                                                     )
                                                 )
-                                            }
+                                            },
+                                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                                            modifier = Modifier.testTag("tuning_clear_prompt_button")
                                         ) {
-                                            Text("Clear")
+                                            Text(
+                                                text = "Clear",
+                                                maxLines = 1,
+                                                softWrap = false
+                                            )
                                         }
                                     }
                                 }
                             }
+
+                            if (tuning.customSystemPrompt.isBlank()) {
+                                Surface(
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("tuning_default_prompt_preview")
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(12.dp),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Text(
+                                            text = "Active Sonder Default Prompt (safety guidance protected & always appended)",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                        Text(
+                                            text = defaultPromptPreview,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            }
+
                             OutlinedTextField(
                                 value = tuning.customSystemPrompt,
                                 onValueChange = { onTuningChange(tuning.copy(customSystemPrompt = it)) },
                                 label = { Text("Custom Prompt (blank = Sonder default)") },
-                                placeholder = { Text("Use {ai_name} to insert your companion's name…") },
+                                placeholder = { Text("Tap Load Default to start editing Sonder's prompt…") },
                                 supportingText = {
-                                    Text("Applies to Conversational journaling only. Day Takeaway & Trend Analysis prompts stay structured.")
+                                    Text("Applies to Conversational journaling only. The non-diagnostic & 988 safety footer stays protected automatically unless overridden.")
                                 },
                                 minLines = 3,
                                 maxLines = 8,
@@ -233,20 +292,35 @@ internal fun CustomAiAdvancedTuningSection(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("Temperature", style = MaterialTheme.typography.labelLarge)
-                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = "Temperature",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    modifier = Modifier.weight(1f).padding(end = 8.dp)
+                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
                                     Text(
                                         text = tuning.temperature?.let {
                                             String.format(Locale.US, "%.2f", it)
                                         } ?: "Provider Default",
                                         style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.primary
+                                        color = MaterialTheme.colorScheme.primary,
+                                        maxLines = 1,
+                                        softWrap = false
                                     )
                                     if (tuning.temperature != null) {
-                                        Spacer(modifier = Modifier.width(6.dp))
                                         TextButton(
-                                            onClick = { onTuningChange(tuning.copy(temperature = null)) }
-                                        ) { Text("Default") }
+                                            onClick = { onTuningChange(tuning.copy(temperature = null)) },
+                                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                                        ) {
+                                            Text(
+                                                text = "Reset",
+                                                maxLines = 1,
+                                                softWrap = false
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -276,20 +350,35 @@ internal fun CustomAiAdvancedTuningSection(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("Top-P (Nucleus Sampling)", style = MaterialTheme.typography.labelLarge)
-                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = "Top-P (Nucleus Sampling)",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    modifier = Modifier.weight(1f).padding(end = 8.dp)
+                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
                                     Text(
                                         text = tuning.topP?.let {
                                             String.format(Locale.US, "%.2f", it)
                                         } ?: "Provider Default",
                                         style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.primary
+                                        color = MaterialTheme.colorScheme.primary,
+                                        maxLines = 1,
+                                        softWrap = false
                                     )
                                     if (tuning.topP != null) {
-                                        Spacer(modifier = Modifier.width(6.dp))
                                         TextButton(
-                                            onClick = { onTuningChange(tuning.copy(topP = null)) }
-                                        ) { Text("Default") }
+                                            onClick = { onTuningChange(tuning.copy(topP = null)) },
+                                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                                        ) {
+                                            Text(
+                                                text = "Reset",
+                                                maxLines = 1,
+                                                softWrap = false
+                                            )
+                                        }
                                     }
                                 }
                             }

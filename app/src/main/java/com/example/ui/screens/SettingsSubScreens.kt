@@ -184,6 +184,7 @@ internal fun SettingsDetailScaffold(
         Scaffold(
             contentWindowInsets = WindowInsets.systemBars,
             containerColor = if (uiStyle.isGlassStyle) Color.Transparent else MaterialTheme.colorScheme.background,
+            contentColor = MaterialTheme.colorScheme.onBackground,
             topBar = {
                 TopAppBar(
                     title = {
@@ -199,7 +200,8 @@ internal fun SettingsDetailScaffold(
                                     MaterialTheme.typography.headlineSmall
                                 } else {
                                     MaterialTheme.typography.titleLarge
-                                }
+                                },
+                                color = MaterialTheme.colorScheme.onBackground
                             )
                             if (!subtitle.isNullOrBlank()) {
                                 Text(
@@ -222,7 +224,10 @@ internal fun SettingsDetailScaffold(
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = if (uiStyle.isGlassStyle) Color.Transparent else MaterialTheme.colorScheme.background
+                        containerColor = if (uiStyle.isGlassStyle) Color.Transparent else MaterialTheme.colorScheme.background,
+                        titleContentColor = MaterialTheme.colorScheme.onBackground,
+                        navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
+                        actionIconContentColor = MaterialTheme.colorScheme.onBackground
                     )
                 )
             }

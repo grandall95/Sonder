@@ -194,6 +194,21 @@ class WellnessAiEngine {
         const val EMOJI_DISABLED_DIRECTIVE: String =
             "Emoji guidance: Understand any emojis the user sends, but do NOT include emojis in your own responses. Reply in calm, plain text only."
 
+        fun buildPreviewableDefaultJournalPrompt(
+            aiName: String,
+            allowEmojis: Boolean = true
+        ): String {
+            val cleanName = AiModelLabelFormatter.sanitizeAiName(aiName)
+            val baseTemplate = DEFAULT_JOURNAL_SYSTEM_PROMPT_TEMPLATE
+                .replace("{ai_name}", cleanName)
+            val emojiRule = if (allowEmojis) EMOJI_ALLOWED_DIRECTIVE else EMOJI_DISABLED_DIRECTIVE
+            return buildString {
+                appendLine(baseTemplate)
+                appendLine()
+                append(emojiRule)
+            }.trim()
+        }
+
         fun buildJournalSystemPrompt(
             aiName: String,
             allowEmojis: Boolean = true,
@@ -207,8 +222,10 @@ class WellnessAiEngine {
             val emojiRule = if (allowEmojis) EMOJI_ALLOWED_DIRECTIVE else EMOJI_DISABLED_DIRECTIVE
             return buildString {
                 appendLine(baseTemplate)
-                appendLine()
-                appendLine(emojiRule)
+                if (customSystemPrompt.isBlank() || !customSystemPrompt.contains("Emoji guidance:")) {
+                    appendLine()
+                    appendLine(emojiRule)
+                }
                 if (!overrideSafetyFooter || customSystemPrompt.isBlank()) {
                     appendLine()
                     append(SAFETY_FOOTER)

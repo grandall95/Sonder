@@ -15,9 +15,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -56,8 +59,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.model.FeelingItem
@@ -122,7 +128,8 @@ fun FeelingsPickerSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface
     ) {
         Column(
             modifier = Modifier
@@ -187,6 +194,7 @@ fun FeelingsPickerSheet(
                         InputChip(
                             selected = true,
                             onClick = { onToggleFeeling(feeling) },
+                            shape = CircleShape,
                             label = { Text(feeling, maxLines = 1) },
                             trailingIcon = {
                                 Icon(
@@ -205,14 +213,47 @@ fun FeelingsPickerSheet(
             // Mode switcher when not actively searching
             if (searchQuery.isBlank()) {
                 val tabs = listOf("Quick Picks", "All A–Z", "Custom (${customFeelings.size})")
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    tabs.forEachIndexed { idx, label ->
-                        SegmentedButton(
-                            selected = activeTab == idx,
-                            onClick = { activeTab = idx },
-                            shape = SegmentedButtonDefaults.itemShape(index = idx, count = tabs.size),
-                            label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                        )
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(3.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        tabs.forEachIndexed { idx, label ->
+                            val isSelected = activeTab == idx
+                            Surface(
+                                shape = CircleShape,
+                                color = if (isSelected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
+                                contentColor = if (isSelected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(CircleShape)
+                                    .heightIn(min = 42.dp)
+                                    .clickable { activeTab = idx }
+                            ) {
+                                Box(
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -225,6 +266,7 @@ fun FeelingsPickerSheet(
                         FilterChip(
                             selected = selectedLetter == null,
                             onClick = { selectedLetter = null },
+                            shape = CircleShape,
                             label = { Text("All") }
                         )
                     }
@@ -232,6 +274,7 @@ fun FeelingsPickerSheet(
                         FilterChip(
                             selected = selectedLetter == letter,
                             onClick = { selectedLetter = if (selectedLetter == letter) null else letter },
+                            shape = CircleShape,
                             label = { Text(letter.toString()) }
                         )
                     }
@@ -307,7 +350,8 @@ fun FeelingsPickerSheet(
                                 FilterChip(
                                     selected = isSelected,
                                     onClick = { onToggleFeeling(item.name) },
-                                    label = { Text(item.name) },
+                                    shape = CircleShape,
+                                    label = { Text(item.name, maxLines = 1) },
                                     leadingIcon = if (isSelected) {
                                         {
                                             Icon(
@@ -570,9 +614,7 @@ private fun FeelingRowCard(
             if (onEdit != null) {
                 IconButton(
                     onClick = onEdit,
-                    modifier = Modifier
-                        .size(36.dp)
-                        .testTag("edit_feeling_${item.name.lowercase().replace(" ", "_")}")
+                    modifier = Modifier.testTag("edit_feeling_${item.name.lowercase().replace(" ", "_")}")
                 ) {
                     Icon(
                         Icons.Outlined.Edit,
@@ -585,9 +627,7 @@ private fun FeelingRowCard(
             if (onDelete != null) {
                 IconButton(
                     onClick = onDelete,
-                    modifier = Modifier
-                        .size(36.dp)
-                        .testTag("delete_feeling_${item.name.lowercase().replace(" ", "_")}")
+                    modifier = Modifier.testTag("delete_feeling_${item.name.lowercase().replace(" ", "_")}")
                 ) {
                     Icon(
                         Icons.Outlined.DeleteOutline,
@@ -598,8 +638,7 @@ private fun FeelingRowCard(
                 }
             }
             IconButton(
-                onClick = onInspect,
-                modifier = Modifier.size(36.dp)
+                onClick = onInspect
             ) {
                 Icon(
                     Icons.Outlined.Info,

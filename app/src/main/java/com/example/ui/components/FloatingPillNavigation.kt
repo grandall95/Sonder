@@ -37,6 +37,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -101,9 +102,11 @@ fun SonderFloatingPillBar(
     val density = LocalDensity.current
     val pillShape = RoundedCornerShape(999.dp)
 
+    val latestSelectedIndex by rememberUpdatedState(selectedIndex)
+    val latestOnSelectIndex by rememberUpdatedState(onSelectIndex)
     var isDragging by remember { mutableStateOf(false) }
-    var previewIndex by remember(selectedIndex) { mutableIntStateOf(selectedIndex) }
-    val activeIndex = if (isDragging) previewIndex else selectedIndex
+    var dragHoverIndex by remember { mutableIntStateOf(selectedIndex) }
+    val activeIndex = if (isDragging) dragHoverIndex else selectedIndex
 
     val (containerBrush, borderBrush, elevation) = rememberFloatingNavSurfaceStyle()
 
@@ -123,34 +126,36 @@ fun SonderFloatingPillBar(
                 .clip(pillShape)
                 .border(width = 1.dp, brush = borderBrush, shape = pillShape)
                 .pointerInput(destinations.size) {
-                    val itemWidthPx = size.width.toFloat() / destinations.size.coerceAtLeast(1)
-                    var currentHovered = selectedIndex
+                    var currentHovered = latestSelectedIndex
                     detectHorizontalDragGestures(
                         onDragStart = { offset ->
-                            isDragging = true
+                            val itemWidthPx = (size.width.toFloat() / destinations.size.coerceAtLeast(1)).coerceAtLeast(1f)
                             val idx = (offset.x / itemWidthPx).toInt().coerceIn(0, destinations.lastIndex)
                             currentHovered = idx
-                            previewIndex = idx
+                            dragHoverIndex = idx
+                            isDragging = true
                         },
                         onHorizontalDrag = { change, _ ->
                             change.consume()
+                            val itemWidthPx = (size.width.toFloat() / destinations.size.coerceAtLeast(1)).coerceAtLeast(1f)
                             val idx = (change.position.x / itemWidthPx).toInt().coerceIn(0, destinations.lastIndex)
                             if (idx != currentHovered) {
                                 currentHovered = idx
-                                previewIndex = idx
+                                dragHoverIndex = idx
                                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             }
                         },
                         onDragEnd = {
-                            val committed = previewIndex.coerceIn(0, destinations.lastIndex)
+                            val committed = currentHovered.coerceIn(0, destinations.lastIndex)
                             isDragging = false
-                            if (committed != selectedIndex) {
-                                onSelectIndex(committed)
+                            if (committed != latestSelectedIndex) {
+                                latestOnSelectIndex(committed)
                             }
                         },
                         onDragCancel = {
                             isDragging = false
-                            previewIndex = selectedIndex
+                            currentHovered = latestSelectedIndex
+                            dragHoverIndex = latestSelectedIndex
                         }
                     )
                 }
@@ -302,9 +307,11 @@ fun SonderFloatingPillRail(
     val density = LocalDensity.current
     val pillShape = RoundedCornerShape(36.dp)
 
+    val latestSelectedIndex by rememberUpdatedState(selectedIndex)
+    val latestOnSelectIndex by rememberUpdatedState(onSelectIndex)
     var isDragging by remember { mutableStateOf(false) }
-    var previewIndex by remember(selectedIndex) { mutableIntStateOf(selectedIndex) }
-    val activeIndex = if (isDragging) previewIndex else selectedIndex
+    var dragHoverIndex by remember { mutableIntStateOf(selectedIndex) }
+    val activeIndex = if (isDragging) dragHoverIndex else selectedIndex
 
     val (containerBrush, borderBrush, elevation) = rememberFloatingNavSurfaceStyle()
     val slotHeight = 68.dp
@@ -335,33 +342,34 @@ fun SonderFloatingPillRail(
                 .background(containerBrush)
                 .border(width = 1.dp, brush = borderBrush, shape = pillShape)
                 .pointerInput(destinations.size) {
-                    var currentHovered = selectedIndex
+                    var currentHovered = latestSelectedIndex
                     detectVerticalDragGestures(
                         onDragStart = { offset ->
-                            isDragging = true
-                            val idx = ((offset.y - padPx) / slotHeightPx).toInt().coerceIn(0, destinations.lastIndex)
+                            val idx = ((offset.y - padPx) / slotHeightPx.coerceAtLeast(1f)).toInt().coerceIn(0, destinations.lastIndex)
                             currentHovered = idx
-                            previewIndex = idx
+                            dragHoverIndex = idx
+                            isDragging = true
                         },
                         onVerticalDrag = { change, _ ->
                             change.consume()
-                            val idx = ((change.position.y - padPx) / slotHeightPx).toInt().coerceIn(0, destinations.lastIndex)
+                            val idx = ((change.position.y - padPx) / slotHeightPx.coerceAtLeast(1f)).toInt().coerceIn(0, destinations.lastIndex)
                             if (idx != currentHovered) {
                                 currentHovered = idx
-                                previewIndex = idx
+                                dragHoverIndex = idx
                                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             }
                         },
                         onDragEnd = {
-                            val committed = previewIndex.coerceIn(0, destinations.lastIndex)
+                            val committed = currentHovered.coerceIn(0, destinations.lastIndex)
                             isDragging = false
-                            if (committed != selectedIndex) {
-                                onSelectIndex(committed)
+                            if (committed != latestSelectedIndex) {
+                                latestOnSelectIndex(committed)
                             }
                         },
                         onDragCancel = {
                             isDragging = false
-                            previewIndex = selectedIndex
+                            currentHovered = latestSelectedIndex
+                            dragHoverIndex = latestSelectedIndex
                         }
                     )
                 }

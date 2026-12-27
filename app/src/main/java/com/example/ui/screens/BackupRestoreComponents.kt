@@ -443,7 +443,7 @@ fun AutomatedBackupCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                listOf(3, 5, 10).forEach { count ->
+                listOf(3, 7, 10).forEach { count ->
                     val selected = settings.retentionMode == AutoBackupRetentionMode.KEEP_LAST_N &&
                         settings.retentionCount == count
                     FilterChip(
@@ -461,11 +461,11 @@ fun AutomatedBackupCard(
                     )
                 }
                 val isCustomCount = settings.retentionMode == AutoBackupRetentionMode.KEEP_LAST_N &&
-                    settings.retentionCount !in setOf(3, 5, 10)
+                    settings.retentionCount !in setOf(3, 7, 10)
                 FilterChip(
                     selected = isCustomCount,
                     onClick = {
-                        val fallback = if (settings.retentionCount in setOf(3, 5, 10)) 7 else settings.retentionCount
+                        val fallback = if (settings.retentionCount in setOf(3, 7, 10)) 5 else settings.retentionCount
                         onUpdateSettings(
                             settings.copy(
                                 retentionMode = AutoBackupRetentionMode.KEEP_LAST_N,

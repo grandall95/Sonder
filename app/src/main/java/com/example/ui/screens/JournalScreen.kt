@@ -271,7 +271,7 @@ private fun JournalDaysArchiveView(
             modifier = Modifier
                 .fillMaxSize()
                 .widthIn(max = 680.dp),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp, bottom = SonderFloatingNavBottomClearance),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp, bottom = SonderFloatingNavBottomClearance + 72.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
@@ -462,7 +462,7 @@ private fun JournalDaysArchiveView(
             text = { Text("New Entry") },
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(20.dp)
+                .padding(end = 20.dp, bottom = SonderFloatingNavBottomClearance + 4.dp)
                 .testTag("journal_new_entry_fab")
         )
     }
@@ -501,7 +501,7 @@ private fun JournalDayDetailView(
             modifier = Modifier
                 .fillMaxSize()
                 .widthIn(max = 680.dp),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = SonderFloatingNavBottomClearance),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = SonderFloatingNavBottomClearance + 72.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             // Top Header
@@ -783,7 +783,7 @@ private fun JournalDayDetailView(
             text = { Text("Add Entry") },
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(20.dp)
+                .padding(end = 20.dp, bottom = SonderFloatingNavBottomClearance + 4.dp)
                 .testTag("journal_day_add_entry_fab")
         )
     }

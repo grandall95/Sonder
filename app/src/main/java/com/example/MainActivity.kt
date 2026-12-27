@@ -850,7 +850,8 @@ private fun SonderAppRoot(
 
                     Scaffold(
                         contentWindowInsets = WindowInsets.systemBars,
-                        containerColor = if (state.preferences.uiStyle.isGlassStyle) Color.Transparent else MaterialTheme.colorScheme.background
+                        containerColor = if (state.preferences.uiStyle.isGlassStyle) Color.Transparent else MaterialTheme.colorScheme.background,
+                        contentColor = MaterialTheme.colorScheme.onBackground
                     ) { innerPadding ->
                         Row(
                             modifier = Modifier

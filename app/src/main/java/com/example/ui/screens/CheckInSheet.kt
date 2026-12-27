@@ -30,8 +30,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -62,6 +64,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -242,7 +245,10 @@ fun CheckInScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
+                    containerColor = MaterialTheme.colorScheme.background,
+                    titleContentColor = MaterialTheme.colorScheme.onBackground,
+                    navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
+                    actionIconContentColor = MaterialTheme.colorScheme.onBackground
                 )
             )
         }
@@ -427,13 +433,15 @@ fun CheckInScreen(
                         if (selectedFeelings.isNotEmpty()) {
                             FlowRow(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                itemVerticalAlignment = Alignment.CenterVertically
                             ) {
                                 selectedFeelings.forEach { feeling ->
                                     InputChip(
                                         selected = true,
                                         onClick = { toggleFeeling(feeling) },
-                                        label = { Text(feeling) },
+                                        shape = CircleShape,
+                                        label = { Text(feeling, maxLines = 1) },
                                         trailingIcon = {
                                             Icon(
                                                 Icons.Default.Close,
@@ -474,13 +482,15 @@ fun CheckInScreen(
                                 }
                                 FlowRow(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                    itemVerticalAlignment = Alignment.CenterVertically
                                 ) {
                                     unselectedRecentFeelings.forEach { feeling ->
                                         FilterChip(
                                             selected = false,
                                             onClick = { toggleFeeling(feeling) },
-                                            label = { Text(feeling) },
+                                            shape = CircleShape,
+                                            label = { Text(feeling, maxLines = 1) },
                                             colors = FilterChipDefaults.filterChipColors(
                                                 containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.28f),
                                                 labelColor = MaterialTheme.colorScheme.onSurface
@@ -505,7 +515,8 @@ fun CheckInScreen(
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 FlowRow(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                    itemVerticalAlignment = Alignment.CenterVertically
                                 ) {
                                     suggestions.matchedFeelings.forEach { item ->
                                         val isSelected = selectedFeelings.any { it.equals(item.name, ignoreCase = true) }
@@ -513,7 +524,8 @@ fun CheckInScreen(
                                             FilterChip(
                                                 selected = false,
                                                 onClick = { toggleFeeling(item.name) },
-                                                label = { Text(item.name) }
+                                                shape = CircleShape,
+                                                label = { Text(item.name, maxLines = 1) }
                                             )
                                         }
                                     }
@@ -531,13 +543,15 @@ fun CheckInScreen(
                                         )
                                         FlowRow(
                                             horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                                            itemVerticalAlignment = Alignment.CenterVertically
                                         ) {
                                             unselectedMixed.forEach { item ->
                                                 FilterChip(
                                                     selected = false,
                                                     onClick = { toggleFeeling(item.name) },
-                                                    label = { Text(item.name) },
+                                                    shape = CircleShape,
+                                                    label = { Text(item.name, maxLines = 1) },
                                                     colors = FilterChipDefaults.filterChipColors(
                                                         containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.28f),
                                                         labelColor = MaterialTheme.colorScheme.onSurface
@@ -627,52 +641,64 @@ fun CheckInScreen(
                                 }
                                 FlowRow(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                    itemVerticalAlignment = Alignment.CenterVertically
                                 ) {
                                     state.recentFactors.forEach { factor ->
                                         val isSelected = selectedFactors.any { it.equals(factor, ignoreCase = true) }
                                         val customItem = customFactorsByLowerName[factor.lowercase()]
-                                        val chipShape = RoundedCornerShape(10.dp)
                                         if (customItem != null && (onUpdateCustomFactor != null || onDeleteCustomFactor != null)) {
-                                            Surface(
-                                                shape = chipShape,
-                                                color = if (isSelected) {
-                                                    MaterialTheme.colorScheme.secondaryContainer
-                                                } else {
-                                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.28f)
-                                                },
-                                                border = BorderStroke(
-                                                    1.dp,
-                                                    if (isSelected) MaterialTheme.colorScheme.primary
-                                                    else MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)
-                                                ),
-                                                modifier = Modifier
-                                                    .clip(chipShape)
-                                                    .combinedClickable(
-                                                        onClick = { toggleFactor(factor) },
-                                                        onLongClick = {
-                                                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                            editingCustomFactor = customItem
-                                                        }
-                                                    )
-                                                    .testTag("recent_factor_chip_${factor.lowercase().replace(" ", "_")}")
+                                            Box(
+                                                modifier = Modifier.minimumInteractiveComponentSize(),
+                                                contentAlignment = Alignment.Center
                                             ) {
-                                                Row(
-                                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                Surface(
+                                                    shape = CircleShape,
+                                                    color = if (isSelected) {
+                                                        MaterialTheme.colorScheme.secondaryContainer
+                                                    } else {
+                                                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.28f)
+                                                    },
+                                                    contentColor = if (isSelected) {
+                                                        MaterialTheme.colorScheme.onSecondaryContainer
+                                                    } else {
+                                                        MaterialTheme.colorScheme.onSurface
+                                                    },
+                                                    border = BorderStroke(
+                                                        1.dp,
+                                                        if (isSelected) MaterialTheme.colorScheme.primary
+                                                        else MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)
+                                                    ),
+                                                    modifier = Modifier
+                                                        .heightIn(min = 32.dp)
+                                                        .clip(CircleShape)
+                                                        .combinedClickable(
+                                                            onClick = { toggleFactor(factor) },
+                                                            onLongClick = {
+                                                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                                editingCustomFactor = customItem
+                                                            }
+                                                        )
+                                                        .testTag("recent_factor_chip_${factor.lowercase().replace(" ", "_")}")
                                                 ) {
-                                                    if (isSelected) {
-                                                        Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
+                                                    Row(
+                                                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                    ) {
+                                                        if (isSelected) {
+                                                            Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
+                                                        }
+                                                        Text(factor, style = MaterialTheme.typography.labelLarge, maxLines = 1)
                                                     }
-                                                    Text(factor, style = MaterialTheme.typography.labelLarge)
                                                 }
                                             }
                                         } else {
                                             FilterChip(
                                                 selected = isSelected,
                                                 onClick = { toggleFactor(factor) },
-                                                label = { Text(factor) },
+                                                shape = CircleShape,
+                                                label = { Text(factor, maxLines = 1) },
                                                 leadingIcon = if (isSelected) {
                                                     {
                                                         Icon(
@@ -717,52 +743,64 @@ fun CheckInScreen(
                         if (nonRecentFactors.isNotEmpty()) {
                             FlowRow(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                                itemVerticalAlignment = Alignment.CenterVertically
                             ) {
                                 nonRecentFactors.forEach { factor ->
                                     val isSelected = selectedFactors.any { it.equals(factor, ignoreCase = true) }
                                     val customItem = customFactorsByLowerName[factor.lowercase()]
                                     if (customItem != null && (onUpdateCustomFactor != null || onDeleteCustomFactor != null)) {
-                                        val chipShape = RoundedCornerShape(10.dp)
-                                        Surface(
-                                            shape = chipShape,
-                                            color = if (isSelected) {
-                                                MaterialTheme.colorScheme.secondaryContainer
-                                            } else {
-                                                MaterialTheme.colorScheme.surface
-                                            },
-                                            border = BorderStroke(
-                                                1.dp,
-                                                if (isSelected) MaterialTheme.colorScheme.primary
-                                                else MaterialTheme.colorScheme.outlineVariant
-                                            ),
-                                            modifier = Modifier
-                                                .clip(chipShape)
-                                                .combinedClickable(
-                                                    onClick = { toggleFactor(factor) },
-                                                    onLongClick = {
-                                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                        editingCustomFactor = customItem
-                                                    }
-                                                )
-                                                .testTag("custom_factor_chip_${factor.lowercase().replace(" ", "_")}")
+                                        Box(
+                                            modifier = Modifier.minimumInteractiveComponentSize(),
+                                            contentAlignment = Alignment.Center
                                         ) {
-                                            Row(
-                                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                            Surface(
+                                                shape = CircleShape,
+                                                color = if (isSelected) {
+                                                    MaterialTheme.colorScheme.secondaryContainer
+                                                } else {
+                                                    MaterialTheme.colorScheme.surface
+                                                },
+                                                contentColor = if (isSelected) {
+                                                    MaterialTheme.colorScheme.onSecondaryContainer
+                                                } else {
+                                                    MaterialTheme.colorScheme.onSurface
+                                                },
+                                                border = BorderStroke(
+                                                    1.dp,
+                                                    if (isSelected) MaterialTheme.colorScheme.primary
+                                                    else MaterialTheme.colorScheme.outlineVariant
+                                                ),
+                                                modifier = Modifier
+                                                    .heightIn(min = 32.dp)
+                                                    .clip(CircleShape)
+                                                    .combinedClickable(
+                                                        onClick = { toggleFactor(factor) },
+                                                        onLongClick = {
+                                                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                            editingCustomFactor = customItem
+                                                        }
+                                                    )
+                                                    .testTag("custom_factor_chip_${factor.lowercase().replace(" ", "_")}")
                                             ) {
-                                                if (isSelected) {
-                                                    Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
+                                                Row(
+                                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                ) {
+                                                    if (isSelected) {
+                                                        Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
+                                                    }
+                                                    Text(factor, style = MaterialTheme.typography.labelLarge, maxLines = 1)
                                                 }
-                                                Text(factor, style = MaterialTheme.typography.labelLarge)
                                             }
                                         }
                                     } else {
                                         FilterChip(
                                             selected = isSelected,
                                             onClick = { toggleFactor(factor) },
-                                            label = { Text(factor) },
+                                            shape = CircleShape,
+                                            label = { Text(factor, maxLines = 1) },
                                             leadingIcon = if (isSelected) {
                                                 {
                                                     Icon(

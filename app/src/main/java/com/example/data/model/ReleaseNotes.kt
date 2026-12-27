@@ -25,6 +25,14 @@ data class ReleaseNotesEntry(
  */
 object ReleaseNotesRegistry {
 
+    const val GOOGLE_PLAY_V013_NOTES: String =
+        "What's New in Sonder 0.0.13:\n" +
+            "• Dark Mode & Glass Fix: Fixed illegible/invisible text across dark & OLED themes and glass cards.\n" +
+            "• Floating Pill & Journal: Raised New Entry button above the pill bar & fixed slide-to-switch gestures.\n" +
+            "• UI Alignment: True pill chips for all feelings/factors & centered reminder/filter segments.\n" +
+            "• Retention & AI Tuning: Exports default to Keep All (backups last 7), prompt preview, no text wrap & safe BYOK fallback.\n" +
+            "• Play Compliance: Re-enabled R8 optimization for faster, smaller release builds."
+
     const val GOOGLE_PLAY_V012_NOTES: String =
         "What's New in Sonder 0.0.12:\n" +
             "• Custom Items: Edit/delete custom feelings, emotions & factors (past logs stay intact).\n" +
@@ -58,6 +66,83 @@ object ReleaseNotesRegistry {
             "• Release Notes: First-launch popup, About section row, and tappable Settings footer."
 
     val allVersions: List<ReleaseNotesEntry> = listOf(
+        ReleaseNotesEntry(
+            versionName = "0.0.13",
+            versionCode = 13,
+            summary = "Dark Mode and Glass text legibility fixes, floating pill bar gesture reliability, Journal New Entry FAB clearance, unified pill chips and centered segmented controls, Keep All export retention defaults (backups default to last 7), Advanced Tuning layout and prompt preview fixes, safe BYOK provider fallback, and R8 release optimization for Google Play compliance.",
+            sections = listOf(
+                ReleaseNoteSection(
+                    title = "Visual & Functional Fixes",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "Dark Mode & Glass Text Legibility",
+                            tag = "Fix",
+                            description = "Resolved invisible or illegible text in Dark Mode (with or without True Black OLED) across Glass style cards, overlays, Settings sub-screen headers, Journal, Check-In flows, dialogs, pickers, and chips by providing explicit theme content colors at the root and container layers."
+                        ),
+                        ReleaseNoteItem(
+                            title = "Journal New Entry Button Clearance",
+                            tag = "Fix",
+                            description = "Raised the New Entry and Add Entry floating action buttons above the floating pill navigation bar and expanded scroll bottom padding so both the buttons and bottom journal cards remain fully visible and tappable."
+                        ),
+                        ReleaseNoteItem(
+                            title = "Floating Pill Slide-to-Switch Reliability",
+                            tag = "Fix",
+                            description = "Fixed stale gesture state and Glass slider recomposition interference so horizontal and vertical sliding across the floating pill bar and rail reliably switches tabs every time, not just on the first gesture."
+                        ),
+                        ReleaseNoteItem(
+                            title = "Unified Pill Chips & Alignment",
+                            tag = "Fix",
+                            description = "All feelings, emotions, and contributing factors—including custom items—now consistently render as true pill shapes aligned along a shared vertical baseline across Material 3, OneUI, Frosted Glass, and Liquid Glass."
+                        ),
+                        ReleaseNoteItem(
+                            title = "Centered Reminder & Custom Item Controls",
+                            tag = "Fix",
+                            description = "Rebuilt the schedule selector (Daily, Custom Days, Every N Days) for Temperature Checks and End-of-Day Reflection, plus the Custom Feelings & Factors filter tabs and inline Feeling/Factor badges, so labels stay centered, inline, and untruncated with comfortable padding."
+                        )
+                    )
+                ),
+                ReleaseNoteSection(
+                    title = "Retention & AI Tuning",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "Updated Retention Defaults",
+                            tag = "Enhancement",
+                            description = "Automated Journal & Moods and PHQ-9 & GAD-7 exports now default to Keep All. Automated backups default to keeping the last 7 backups."
+                        ),
+                        ReleaseNoteItem(
+                            title = "Advanced Tuning Layout & Copy",
+                            tag = "Fix",
+                            description = "Eliminated text wrapping on Load Default and slider status labels. Temperature and Top-P sliders keep Provider Default consistent without morphing into \"Default\" when adjusted."
+                        ),
+                        ReleaseNoteItem(
+                            title = "Default AI Prompt Preview & Load Default",
+                            tag = "Fix",
+                            description = "Conversational System Prompt now previews Sonder's full active default prompt (companion name and emoji rule) right from the start, and Load Default copies that exact prompt while keeping the safety and crisis footer protected behind the scenes."
+                        ),
+                        ReleaseNoteItem(
+                            title = "Safe Unconfigured BYOK Provider Fallback",
+                            tag = "Fix",
+                            description = "Browsing a provider without an API key no longer overwrites your active working provider. Leaving without saving a valid key keeps your last working AI provider active."
+                        )
+                    )
+                ),
+                ReleaseNoteSection(
+                    title = "Play Store Compliance & Optimization",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "R8 Code Optimization Re-Enabled",
+                            tag = "Compliance",
+                            description = "Re-enabled R8 release minification with explicit keep rules for Room, WorkManager, PDFBox-Android, BouncyCastle, OkHttp, ML Kit GenAI Prompt, Biometric, and Google Play In-App Updates ahead of Google Play's February 15, 2027 enforcement."
+                        ),
+                        ReleaseNoteItem(
+                            title = "Performance & Security Hygiene",
+                            tag = "Optimization",
+                            description = "Maintained battery-conscious static backdrops and cached effects while auditing manifest permissions, HTTPS enforcement, and Keystore-backed handling. Dependency versions were intentionally left unchanged for 0.0.13 after being updated earlier in 0.0.12."
+                        )
+                    )
+                )
+            )
+        ),
         ReleaseNotesEntry(
             versionName = "0.0.12",
             versionCode = 12,

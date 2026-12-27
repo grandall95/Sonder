@@ -195,7 +195,10 @@ fun CustomAiModelScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
+                    containerColor = MaterialTheme.colorScheme.background,
+                    titleContentColor = MaterialTheme.colorScheme.onBackground,
+                    navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
+                    actionIconContentColor = MaterialTheme.colorScheme.onBackground
                 )
             )
         }
@@ -249,7 +252,9 @@ fun CustomAiModelScreen(
                                     modifier = Modifier
                                         .clickable {
                                             selectedProvider = provider
-                                            onSelectProvider(provider)
+                                            if (hasSavedCred) {
+                                                onSelectProvider(provider)
+                                            }
                                             onClearTestResult()
                                             onClearFetchError()
                                         }
@@ -281,6 +286,13 @@ fun CustomAiModelScreen(
                                     }
                                 }
                             }
+                        }
+                        if (!effectiveHasKey && !selectedProvider.requiresCustomBaseUrl && selectedProvider != prefs.activeCustomProvider) {
+                            Text(
+                                text = "${selectedProvider.shortName} has no API key yet. Your active provider stays on ${prefs.activeCustomProvider.shortName} if you go back without saving a key.",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
                         }
                         Text(
                             text = "Keys are encrypted on-device in Android Keystore per provider. Back them up anytime in Settings → Backup & Restore.",
@@ -751,6 +763,8 @@ fun CustomAiModelScreen(
                         CustomAiAdvancedTuningSection(
                             provider = selectedProvider,
                             tuning = tuningDraft,
+                            aiAssistantName = prefs.resolvedAiName,
+                            allowEmojis = prefs.aiEmojiRepliesEnabled,
                             onTuningChange = {
                                 tuningDraft = it
                                 onClearTestResult()

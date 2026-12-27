@@ -87,8 +87,12 @@ fun SonderTheme(
         MaterialTheme(
             colorScheme = finalScheme,
             typography = Typography,
-            shapes = shapes,
-            content = content
-        )
+            shapes = shapes
+        ) {
+            CompositionLocalProvider(
+                androidx.compose.material3.LocalContentColor provides finalScheme.onBackground,
+                content = content
+            )
+        }
     }
 }

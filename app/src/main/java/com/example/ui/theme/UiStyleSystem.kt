@@ -25,11 +25,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -282,6 +284,7 @@ fun SonderStyledCard(
             Surface(
                 shape = resolvedShape,
                 color = if (accented) scheme.primaryContainer.copy(alpha = 0.42f) else scheme.surfaceContainerLowest,
+                contentColor = if (accented) scheme.onPrimaryContainer else scheme.onSurface,
                 border = BorderStroke(
                     1.dp,
                     if (accented) scheme.primary.copy(alpha = 0.28f) else scheme.outlineVariant
@@ -302,6 +305,7 @@ fun SonderStyledCard(
             Surface(
                 shape = resolvedShape,
                 color = oneUiColor,
+                contentColor = if (accented) scheme.onPrimaryContainer else scheme.onSurface,
                 border = null,
                 tonalElevation = if (isDark) 0.dp else 1.dp,
                 shadowElevation = if (isDark) 0.dp else 1.dp,
@@ -401,7 +405,11 @@ fun SonderStyledCard(
                         )
                         .background(fillBrush)
                 )
-                Box(content = content)
+                CompositionLocalProvider(
+                    LocalContentColor provides if (accented) scheme.onPrimaryContainer else scheme.onSurface
+                ) {
+                    Box(content = content)
+                }
             }
         }
     }
