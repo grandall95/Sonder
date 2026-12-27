@@ -1,6 +1,5 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -8,15 +7,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -29,9 +28,9 @@ import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.Tag
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -42,29 +41,41 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.BuildConfig
+import com.example.data.model.AppUpdateUiState
 import com.example.data.model.SettingsSection
 import com.example.ui.SonderUiState
+import com.example.ui.components.SonderFloatingNavBottomClearance
+import com.example.ui.theme.LocalUiStyleMetrics
+import com.example.ui.theme.SonderStyledCard
 
 @Composable
 fun SettingsScreen(
     state: SonderUiState,
     onOpenSection: (SettingsSection) -> Unit,
+    listState: LazyListState = rememberLazyListState(),
     modifier: Modifier = Modifier
 ) {
     val prefs = state.preferences
     val enabledReminderCount = prefs.activeReminderCount
+    val metrics = LocalUiStyleMetrics.current
 
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
                 .widthIn(max = 680.dp),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp),
+            contentPadding = PaddingValues(
+                start = 20.dp,
+                end = 20.dp,
+                top = if (metrics.useGenerousHeader) 28.dp else 20.dp,
+                bottom = SonderFloatingNavBottomClearance
+            ),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            item {
+            item(key = "settings_header") {
                 Column(
-                    modifier = Modifier.padding(bottom = 4.dp),
+                    modifier = Modifier.padding(bottom = if (metrics.useGenerousHeader) 8.dp else 4.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
@@ -72,7 +83,7 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.headlineLarge
                     )
                     Text(
-                        text = "Manage your AI engine, reports, backups, themes, privacy, and support resources.",
+                        text = "Manage your AI engine, custom items, reports, backups, themes, privacy, and support resources.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -80,11 +91,10 @@ fun SettingsScreen(
             }
 
             // Local-only privacy summary banner
-            item {
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
+            item(key = "settings_privacy_banner") {
+                SonderStyledCard(
+                    accented = true,
+                    shape = RoundedCornerShape(metrics.cardCornerRadius),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -133,6 +143,10 @@ fun SettingsScreen(
                         icon = Icons.Outlined.AutoAwesome
                         subtitle = state.activeAiBadgeText
                     }
+                    SettingsSection.CUSTOM_ITEMS -> {
+                        icon = Icons.Outlined.Tag
+                        subtitle = "${state.customFeelings.size} custom feeling${if (state.customFeelings.size == 1) "" else "s"} · ${state.customFactors.size} custom factor${if (state.customFactors.size == 1) "" else "s"}"
+                    }
                     SettingsSection.EXPORT_REPORTS -> {
                         icon = Icons.Outlined.Description
                         val activeAutoExports = listOf(
@@ -156,7 +170,7 @@ fun SettingsScreen(
                     }
                     SettingsSection.APPEARANCE -> {
                         icon = Icons.Outlined.Palette
-                        subtitle = "${prefs.themeMode.label} · ${prefs.colorPalette.label}"
+                        subtitle = "${prefs.themeMode.label} · ${prefs.uiStyle.label} · ${prefs.colorPalette.label}"
                     }
                     SettingsSection.REMINDERS -> {
                         icon = Icons.Outlined.Notifications
@@ -180,7 +194,13 @@ fun SettingsScreen(
                     }
                     SettingsSection.ABOUT -> {
                         icon = Icons.Outlined.Info
-                        subtitle = "Developer, updates & open-source credits · v${BuildConfig.VERSION_NAME}"
+                        val updateHint = when (state.appUpdateState) {
+                            is AppUpdateUiState.UpdateAvailable -> " · Update available"
+                            is AppUpdateUiState.ReadyToInstall -> " · Ready to install"
+                            is AppUpdateUiState.UpToDate -> " · Up to date"
+                            else -> ""
+                        }
+                        subtitle = "Developer, updates & credits · v${BuildConfig.VERSION_NAME}$updateHint"
                     }
                 }
 
@@ -210,23 +230,14 @@ private fun SettingsHubRow(
     testTagName: String,
     onClick: () -> Unit
 ) {
-    Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = if (isAccent) {
-            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.4f)
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerLowest
-        },
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (isAccent) {
-                MaterialTheme.colorScheme.secondary.copy(alpha = 0.35f)
-            } else {
-                MaterialTheme.colorScheme.outlineVariant
-            }
-        ),
+    val metrics = LocalUiStyleMetrics.current
+    val shape = RoundedCornerShape(metrics.cardCornerRadius)
+    SonderStyledCard(
+        shape = shape,
+        accented = isAccent,
         modifier = Modifier
             .fillMaxWidth()
+            .clip(shape)
             .clickable(onClick = onClick)
             .testTag(testTagName)
     ) {

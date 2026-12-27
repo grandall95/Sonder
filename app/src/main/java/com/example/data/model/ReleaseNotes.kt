@@ -25,6 +25,14 @@ data class ReleaseNotesEntry(
  */
 object ReleaseNotesRegistry {
 
+    const val GOOGLE_PLAY_V012_NOTES: String =
+        "What's New in Sonder 0.0.12:\n" +
+            "• Custom Items: Edit/delete custom feelings, emotions & factors (past logs stay intact).\n" +
+            "• In-App Updates: Auto & manual via Google Play or GitHub Releases (SHA-256).\n" +
+            "• UI Styles: Material 3, OneUI, Frosted Glass & Liquid Glass with live sliders.\n" +
+            "• Navigation: Floating pill bar (slide-to-switch), Predictive Back & scroll retention.\n" +
+            "• Security: Patched 71 advisories (BouncyCastle, Guava, Netty, Lang3, JDOM2) & hardened backups."
+
     const val GOOGLE_PLAY_V011_NOTES: String =
         "What's New in Sonder 0.0.11:\n" +
             "• Dynamic Reminders: Custom days, per-day times & N-day intervals for Temperature Checks & End-of-Day.\n" +
@@ -50,6 +58,93 @@ object ReleaseNotesRegistry {
             "• Release Notes: First-launch popup, About section row, and tappable Settings footer."
 
     val allVersions: List<ReleaseNotesEntry> = listOf(
+        ReleaseNotesEntry(
+            versionName = "0.0.12",
+            versionCode = 12,
+            summary = "Editable & deletable custom feelings and factors, Google Play & native GitHub in-app updates, Material 3 / OneUI / Frosted Glass / Liquid Glass UI styles with live customization sliders, floating pill navigation with slide-to-switch, fluid spring animations, Predictive Back peek, scroll position retention, privacy/performance hardening, and 71 patched dependency security advisories.",
+            sections = listOf(
+                ReleaseNoteSection(
+                    title = "Custom Feelings, Emotions & Factors",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "Editable & Deletable Custom Items",
+                            tag = "Enhancement",
+                            description = "Edit or delete any custom feeling, emotion, or contributing factor directly inside Check-In flows (Feelings Picker rows, factor chip long-press, and quick manage sheet) or from the new Settings → Custom Feelings & Factors screen. Past check-ins and daily entries keep their original logged labels intact."
+                        )
+                    )
+                ),
+                ReleaseNoteSection(
+                    title = "About > Check for Updates",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "Google Play In-App Updates",
+                            tag = "Enhancement",
+                            description = "Play Store installs now use Google Play Core AppUpdateManager for manual and throttled background update checks—defaulting to Flexible background downloads (or Immediate when high-priority/stale)—with a direct Play Store listing link always available."
+                        ),
+                        ReleaseNoteItem(
+                            title = "GitHub Native In-App Updater",
+                            tag = "New Feature",
+                            description = "Adds a live tappable link to GitHub Releases and enables native in-app APK update checks, downloads with progress, optional pre-release opt-in, SHA-256 verification, and Android installer handoff on non-Play installs. Silent background checks display a subtle \"Up to date\" badge with manual recheck anytime."
+                        )
+                    )
+                ),
+                ReleaseNoteSection(
+                    title = "Display Mode & UI Styles",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "New UI Styles",
+                            tag = "New Feature",
+                            description = "Personalize Sonder's look under Display Mode with Material 3 (Default), OneUI (squircle cards, flat tonal layers, generous headers, pill controls), Frosted Glass, and Liquid Glass."
+                        ),
+                        ReleaseNoteItem(
+                            title = "Live Glass Customization",
+                            tag = "New Feature",
+                            description = "Preview and tune Transparency, Blur Intensity, Refraction (Liquid Glass), Specular Border Highlight, and Tint Strength with a Reset to Defaults button. Uses real RenderEffect blur (Android 12+) and AGSL refraction shaders (Android 13+) with graceful translucent fallbacks and Battery Saver / Reduce Motion respect."
+                        )
+                    )
+                ),
+                ReleaseNoteSection(
+                    title = "UI & Navigation Updates",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "Modern Floating Pill Navigation",
+                            tag = "Enhancement",
+                            description = "Introduces an adaptive floating pill bar (and matching floating pill rail on wide screens) that stays clear of scrolled content. Tap or slide across tabs with subtle haptic ticks—switching commits when you lift your finger."
+                        ),
+                        ReleaseNoteItem(
+                            title = "Fluid UI & Predictive Back Peek",
+                            tag = "Enhancement",
+                            description = "Snappy Android 17-inspired spring transitions across tabs and overlays, plus live Predictive Back peek gestures so you can preview the screen behind menus before releasing."
+                        ),
+                        ReleaseNoteItem(
+                            title = "Scroll Position Retention",
+                            tag = "Enhancement",
+                            description = "Retains your exact scrolled position on previous tabs and menus when backing out via gesture or button navigation."
+                        )
+                    )
+                ),
+                ReleaseNoteSection(
+                    title = "App Optimization & Security",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "Privacy Backup Hardening",
+                            tag = "Security",
+                            description = "Disabled Android OS cloud auto-backup and configured explicit exclusion rules for local databases, DataStore preferences, and Keystore-bound secrets so Sonder stays strictly 100% on-device."
+                        ),
+                        ReleaseNoteItem(
+                            title = "Transitive Dependency Security Fixes",
+                            tag = "Security",
+                            description = "Pinned minimum patched versions across app runtime, KSP, unit tests, and build tooling to resolve 71 dependency security advisories (6 critical, 27 high, 35 moderate, 3 low)—updating BouncyCastle to 1.87, Guava to 33.7.2-jre, Netty 4.1.x to 4.1.142.Final, Commons Lang 3 to 3.18.0, and JDOM2 to 2.0.6.1."
+                        ),
+                        ReleaseNoteItem(
+                            title = "Performance & Dependency Updates",
+                            tag = "Maintenance",
+                            description = "Added Google Play App Update KTX, memoized derived feelings/factors collections to reduce GC churn and scroll jank, cached glass shaders/effects with Power Saver respect, hardened HTTPS/SHA-256 update downloads, and added R8 keep rules."
+                        )
+                    )
+                )
+            )
+        ),
         ReleaseNotesEntry(
             versionName = "0.0.11",
             versionCode = 11,

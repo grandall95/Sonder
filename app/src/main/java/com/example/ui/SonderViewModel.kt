@@ -1,8 +1,11 @@
 package com.example.ui
 
+import android.app.Activity
 import android.app.Application
 import android.net.Uri
 import android.util.Log
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.IntentSenderRequest
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -33,6 +36,9 @@ import com.example.data.model.AiEngineSource
 import com.example.data.model.AiModelLabelFormatter
 import com.example.data.model.AppLockMethod
 import com.example.data.model.AppThemeMode
+import com.example.data.model.AppUiStyle
+import com.example.data.model.AppUpdateInfo
+import com.example.data.model.AppUpdateUiState
 import com.example.data.model.AssessmentType
 import com.example.data.model.AutoBackupSettings
 import com.example.data.model.AutoExportSettings
@@ -49,6 +55,7 @@ import com.example.data.model.ExportContentType
 import com.example.data.model.ExportDateFilter
 import com.example.data.model.ExportFormat
 import com.example.data.model.FeelingItem
+import com.example.data.model.GlassStyleConfig
 import com.example.data.model.HolidayThemeId
 import com.example.data.model.JournalChatMessage
 import com.example.data.model.JournalEntry
@@ -58,6 +65,13 @@ import com.example.data.model.NotificationScheduleConfig
 import com.example.data.model.NotificationSoundSelection
 import com.example.data.model.OfflineMemoryState
 import com.example.data.model.ReflectionFocus
+import com.example.data.model.UpdateChannel
+import com.example.data.update.GitHubDownloadResult
+import com.example.data.update.GitHubUpdateClient
+import com.example.data.update.InstallerDetector
+import com.example.data.update.PlayStoreUpdateClient
+import com.google.android.play.core.install.InstallStateUpdatedListener
+import com.google.android.play.core.install.model.InstallStatus
 import com.example.data.model.ReminderCategory
 import com.example.data.model.ResolvedCustomModelRequest
 import com.example.data.model.ScreeningReminderSchedule
@@ -70,8 +84,11 @@ import com.example.data.reminder.NotificationSoundManager
 import com.example.data.reminder.ReminderScheduler
 import com.example.data.security.DeviceAuthCapability
 import com.example.data.security.DeviceSecurityHelper
+import com.example.BuildConfig
+import android.content.Context
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -89,6 +106,7 @@ import java.util.Date
 import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 private const val TAG = "SonderViewModel"
 
@@ -153,6 +171,9 @@ data class SonderUiState(
     val isExporting: Boolean = false,
     val isJournalAutoExporting: Boolean = false,
     val isScreeningsAutoExporting: Boolean = false,
+    // In-App Updates (v0.0.12)
+    val updateChannel: UpdateChannel = UpdateChannel.GITHUB,
+    val appUpdateState: AppUpdateUiState = AppUpdateUiState.Idle,
     val snackbarMessage: String? = null
 ) {
     val todayCheckIns: List<TemperatureCheck>
@@ -183,11 +204,13 @@ data class SonderUiState(
             allChatMessages.filter { it.entryId == id }.sortedBy { it.createdAtMillis }
         }.orEmpty()
 
-    val journalEntryDates: List<String>
-        get() = allJournalEntries.map { it.dateKey }.distinct().sortedDescending()
+    val journalEntryDates: List<String> by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        allJournalEntries.map { it.dateKey }.distinct().sortedDescending()
+    }
 
-    val messagesByEntryId: Map<String, List<JournalChatMessage>>
-        get() = allChatMessages.groupBy { it.entryId }
+    val messagesByEntryId: Map<String, List<JournalChatMessage>> by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        allChatMessages.groupBy { it.entryId }
+    }
 
     fun promptGroupsForDate(dateKey: String): List<JournalPromptCategoryGroup> {
         val dayChecks = allCheckIns.filter { it.dateKey == dateKey }
@@ -207,47 +230,54 @@ data class SonderUiState(
             memory = offlineMemory
         )
 
-    val allFeelingsCatalog: List<FeelingItem>
-        get() {
-            val custom = customItems
-                .filter { it.itemType == CustomItemType.FEELING }
-                .map { FeelingItem(name = it.name, definition = it.definition, isCustom = true) }
-            return (custom + bundledFeelings).distinctBy { it.name.lowercase() }
-        }
+    val customFeelings: List<CustomItem> by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        customItems.filter { it.itemType == CustomItemType.FEELING }
+    }
 
-    val allContributingFactors: List<String>
-        get() {
-            val custom = customItems
-                .filter { it.itemType == CustomItemType.FACTOR }
-                .map { it.name }
-            return (DefaultContributingFactors.standard + custom).distinctBy { it.lowercase() }
-        }
+    val customFactors: List<CustomItem> by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        customItems.filter { it.itemType == CustomItemType.FACTOR }
+    }
 
-    val recentFeelings: List<String>
-        get() {
-            val events = buildList {
-                allCheckIns.forEach { add(it.loggedAtMillis to it.feelings) }
-                allDailyEntries.forEach { add(it.updatedAtMillis to it.overallFeelings) }
-            }.sortedByDescending { it.first }
-            return events.flatMap { it.second }
-                .map { it.trim() }
-                .filter { it.isNotEmpty() }
-                .distinctBy { it.lowercase(Locale.US) }
-                .take(8)
+    val allFeelingsCatalog: List<FeelingItem> by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        val custom = customFeelings.map {
+            FeelingItem(
+                name = it.name,
+                definition = it.definition,
+                isCustom = true,
+                customItemId = it.id
+            )
         }
+        (custom + bundledFeelings).distinctBy { it.name.lowercase(Locale.US) }
+    }
 
-    val recentFactors: List<String>
-        get() {
-            val events = buildList {
-                allCheckIns.forEach { add(it.loggedAtMillis to it.factors) }
-                allDailyEntries.forEach { add(it.updatedAtMillis to it.factors) }
-            }.sortedByDescending { it.first }
-            return events.flatMap { it.second }
-                .map { it.trim() }
-                .filter { it.isNotEmpty() }
-                .distinctBy { it.lowercase(Locale.US) }
-                .take(8)
-        }
+    val allContributingFactors: List<String> by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        val custom = customFactors.map { it.name }
+        (DefaultContributingFactors.standard + custom).distinctBy { it.lowercase(Locale.US) }
+    }
+
+    val recentFeelings: List<String> by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        val events = buildList {
+            allCheckIns.forEach { add(it.loggedAtMillis to it.feelings) }
+            allDailyEntries.forEach { add(it.updatedAtMillis to it.overallFeelings) }
+        }.sortedByDescending { it.first }
+        events.flatMap { it.second }
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinctBy { it.lowercase(Locale.US) }
+            .take(8)
+    }
+
+    val recentFactors: List<String> by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        val events = buildList {
+            allCheckIns.forEach { add(it.loggedAtMillis to it.factors) }
+            allDailyEntries.forEach { add(it.updatedAtMillis to it.factors) }
+        }.sortedByDescending { it.first }
+        events.flatMap { it.second }
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinctBy { it.lowercase(Locale.US) }
+            .take(8)
+    }
 
     val latestPhq9: WellnessAssessment?
         get() = allAssessments.firstOrNull { it.type == AssessmentType.PHQ9 }
@@ -357,13 +387,63 @@ class SonderViewModel(private val application: Application) : ViewModel() {
     private val repository = SonderRepository(application)
     private val prefsRepository = PreferencesRepository(application)
     private val aiEngine = WellnessAiEngine()
-
+    private val updateChannel: UpdateChannel = InstallerDetector.detectChannel(application)
+    private val playUpdateClient: PlayStoreUpdateClient? =
+        if (updateChannel == UpdateChannel.PLAY_STORE) runCatching { PlayStoreUpdateClient(application) }.getOrNull() else null
     private var hasSyncedInitialReminders = false
+    private var hasRunAutoUpdateCheckThisSession = false
+    private var githubDownloadJob: Job? = null
+    private val githubDownloadCancelled = AtomicBoolean(false)
+
+    private val playInstallStateListener = InstallStateUpdatedListener { state ->
+        if (state.installStatus() == InstallStatus.DOWNLOADED) {
+            val currentInfo = when (val cur = _uiState.value.appUpdateState) {
+                is AppUpdateUiState.UpdateAvailable -> cur.info
+                is AppUpdateUiState.Downloading -> cur.info
+                else -> AppUpdateInfo(
+                    versionName = "New version",
+                    channel = UpdateChannel.PLAY_STORE
+                )
+            }
+            _uiState.update {
+                it.copy(
+                    appUpdateState = AppUpdateUiState.ReadyToInstall(
+                        info = currentInfo,
+                        isPlayFlexibleDownloaded = true
+                    )
+                )
+            }
+            showMessage("Update downloaded. Tap Restart in About to finish installing.")
+        } else if (state.installStatus() == InstallStatus.DOWNLOADING) {
+            val total = state.totalBytesToDownload().coerceAtLeast(0L)
+            val downloaded = state.bytesDownloaded().coerceAtLeast(0L)
+            val pct = if (total > 0L) ((downloaded * 100L) / total).toInt().coerceIn(0, 99) else 0
+            val currentInfo = when (val cur = _uiState.value.appUpdateState) {
+                is AppUpdateUiState.UpdateAvailable -> cur.info
+                is AppUpdateUiState.Downloading -> cur.info
+                else -> AppUpdateInfo(
+                    versionName = "New version",
+                    channel = UpdateChannel.PLAY_STORE
+                )
+            }
+            _uiState.update {
+                it.copy(
+                    appUpdateState = AppUpdateUiState.Downloading(
+                        info = currentInfo,
+                        progressPercent = pct,
+                        downloadedBytes = downloaded,
+                        totalBytes = total
+                    )
+                )
+            }
+        }
+    }
 
     private val _uiState = MutableStateFlow(
         SonderUiState(
             todayKey = repository.todayKey(),
-            deviceAuthCapability = DeviceSecurityHelper.inspectCapability(application)
+            deviceAuthCapability = DeviceSecurityHelper.inspectCapability(application),
+            updateChannel = updateChannel
         )
     )
     val uiState: StateFlow<SonderUiState> = _uiState.asStateFlow()
@@ -377,6 +457,10 @@ class SonderViewModel(private val application: Application) : ViewModel() {
         observeOfflineMemory()
         loadBundledCatalog()
         refreshNanoStatus()
+        playUpdateClient?.registerListener(playInstallStateListener)
+        viewModelScope.launch(Dispatchers.IO) {
+            GitHubUpdateClient.cleanupStaleApks(application)
+        }
     }
 
     private fun observeLocalData() {
@@ -1450,24 +1534,84 @@ class SonderViewModel(private val application: Application) : ViewModel() {
     }
 
     fun addCustomFeeling(name: String, definition: String) {
+        val cleanName = name.trim()
+        if (cleanName.isEmpty()) return
+        val duplicate = _uiState.value.customFeelings.any { it.name.equals(cleanName, ignoreCase = true) }
+        if (duplicate) {
+            showMessage("A custom feeling named \"$cleanName\" already exists.")
+            return
+        }
         viewModelScope.launch {
             repository.addCustomItem(
                 itemType = CustomItemType.FEELING,
-                name = name,
+                name = cleanName,
                 definition = definition
             )
-            showMessage("Added custom feeling \"$name\".")
+            showMessage("Added custom feeling \"$cleanName\".")
+        }
+    }
+
+    fun updateCustomFeeling(id: String, name: String, definition: String) {
+        viewModelScope.launch {
+            repository.updateCustomItem(id = id, name = name, definition = definition)
+                .onSuccess { updated ->
+                    showMessage("Updated custom feeling \"${updated.name}\". Past logs stay unchanged.")
+                }
+                .onFailure { err ->
+                    showMessage(err.localizedMessage ?: "Couldn't update custom feeling.")
+                }
+        }
+    }
+
+    fun deleteCustomFeeling(id: String) {
+        viewModelScope.launch {
+            val label = _uiState.value.customFeelings.firstOrNull { it.id == id }?.name
+            repository.deleteCustomItem(id)
+            showMessage(
+                if (label != null) "Deleted \"$label\". Past logs stay unchanged."
+                else "Custom feeling deleted."
+            )
         }
     }
 
     fun addCustomFactor(name: String, definition: String) {
+        val cleanName = name.trim()
+        if (cleanName.isEmpty()) return
+        val duplicate = _uiState.value.customFactors.any { it.name.equals(cleanName, ignoreCase = true) }
+        if (duplicate) {
+            showMessage("A custom factor named \"$cleanName\" already exists.")
+            return
+        }
         viewModelScope.launch {
             repository.addCustomItem(
                 itemType = CustomItemType.FACTOR,
-                name = name,
+                name = cleanName,
                 definition = definition
             )
-            showMessage("Added custom factor \"$name\".")
+            showMessage("Added custom factor \"$cleanName\".")
+        }
+    }
+
+    fun updateCustomFactor(id: String, name: String, definition: String) {
+        viewModelScope.launch {
+            repository.updateCustomItem(id = id, name = name, definition = definition)
+                .onSuccess { updated ->
+                    showMessage("Updated custom factor \"${updated.name}\". Past logs stay unchanged.")
+                }
+                .onFailure { err ->
+                    showMessage(err.localizedMessage ?: "Couldn't update custom factor.")
+                }
+        }
+    }
+
+    fun deleteCustomFactor(id: String) {
+        viewModelScope.launch {
+            val label = _uiState.value.customFactors.firstOrNull { it.id == id }?.name
+            repository.deleteCustomItem(id)
+            showMessage(
+                if (label != null) "Deleted \"$label\". Past logs stay unchanged."
+                else "Custom factor deleted."
+            )
         }
     }
 
@@ -1570,6 +1714,252 @@ class SonderViewModel(private val application: Application) : ViewModel() {
 
     fun setColorPalette(palette: ColorPaletteTheme) {
         viewModelScope.launch { prefsRepository.setColorPalette(palette) }
+    }
+
+    fun setUiStyle(style: AppUiStyle) {
+        viewModelScope.launch {
+            prefsRepository.setUiStyle(style)
+        }
+    }
+
+    fun setGlassStyleConfig(config: GlassStyleConfig) {
+        val clamped = config.clamped()
+        _uiState.update { it.copy(preferences = it.preferences.copy(glassStyleConfig = clamped)) }
+        viewModelScope.launch { prefsRepository.setGlassStyleConfig(clamped) }
+    }
+
+    fun resetGlassStyleConfig() {
+        val style = _uiState.value.preferences.uiStyle
+        val defaults = GlassStyleConfig.defaultFor(style)
+        _uiState.update { it.copy(preferences = it.preferences.copy(glassStyleConfig = defaults)) }
+        viewModelScope.launch { prefsRepository.resetGlassStyleConfig(style) }
+    }
+
+    fun setIncludePreReleaseUpdates(enabled: Boolean) {
+        viewModelScope.launch { prefsRepository.setIncludePreReleaseUpdates(enabled) }
+    }
+
+    /**
+     * Silently checks for updates once per 24h after app unlock.
+     * When up-to-date, displays no popup—only updates the About status badge.
+     */
+    fun maybeAutoCheckForUpdates() {
+        if (hasRunAutoUpdateCheckThisSession) return
+        val lastCheck = _uiState.value.preferences.lastUpdateCheckAtMillis
+        val now = System.currentTimeMillis()
+        val intervalMs = 24L * 60L * 60L * 1000L
+        hasRunAutoUpdateCheckThisSession = true
+        if (lastCheck > 0L && (now - lastCheck) < intervalMs) {
+            _uiState.update {
+                if (it.appUpdateState is AppUpdateUiState.Idle) {
+                    it.copy(appUpdateState = AppUpdateUiState.UpToDate(lastCheck, updateChannel))
+                } else it
+            }
+            return
+        }
+        checkForUpdatesInternal(manual = false)
+    }
+
+    fun checkForUpdatesManually() {
+        checkForUpdatesInternal(manual = true)
+    }
+
+    private fun checkForUpdatesInternal(manual: Boolean) {
+        if (_uiState.value.appUpdateState is AppUpdateUiState.Checking ||
+            _uiState.value.appUpdateState is AppUpdateUiState.Downloading
+        ) return
+
+        _uiState.update { it.copy(appUpdateState = AppUpdateUiState.Checking) }
+        viewModelScope.launch {
+            val now = System.currentTimeMillis()
+            if (updateChannel == UpdateChannel.PLAY_STORE && playUpdateClient != null) {
+                playUpdateClient.checkForUpdate()
+                    .onSuccess { playInfo ->
+                        prefsRepository.setLastUpdateCheckAtMillis(now)
+                        when {
+                            playUpdateClient.isFlexibleDownloaded(playInfo) -> {
+                                _uiState.update {
+                                    it.copy(
+                                        appUpdateState = AppUpdateUiState.ReadyToInstall(
+                                            info = playUpdateClient.toDomainInfo(playInfo),
+                                            isPlayFlexibleDownloaded = true
+                                        )
+                                    )
+                                }
+                            }
+                            playUpdateClient.isUpdateAvailable(playInfo) -> {
+                                val domainInfo = playUpdateClient.toDomainInfo(playInfo)
+                                _uiState.update { it.copy(appUpdateState = AppUpdateUiState.UpdateAvailable(domainInfo)) }
+                                showMessage("A newer version of Sonder is available on Google Play.")
+                            }
+                            else -> {
+                                _uiState.update {
+                                    it.copy(appUpdateState = AppUpdateUiState.UpToDate(now, UpdateChannel.PLAY_STORE))
+                                }
+                                if (manual) showMessage("You're on the newest version of Sonder.")
+                            }
+                        }
+                    }
+                    .onFailure { err ->
+                        _uiState.update {
+                            it.copy(
+                                appUpdateState = AppUpdateUiState.Error(
+                                    message = if (manual) {
+                                        err.localizedMessage ?: "Couldn't check Google Play for updates right now."
+                                    } else {
+                                        "Background update check unavailable."
+                                    },
+                                    channel = UpdateChannel.PLAY_STORE
+                                )
+                            )
+                        }
+                    }
+            } else {
+                val includePre = _uiState.value.preferences.includePreReleaseUpdates
+                GitHubUpdateClient.checkForUpdate(
+                    currentVersionName = BuildConfig.VERSION_NAME,
+                    includePreReleases = includePre
+                ).onSuccess { updateInfo ->
+                    prefsRepository.setLastUpdateCheckAtMillis(now)
+                    if (updateInfo != null) {
+                        _uiState.update { it.copy(appUpdateState = AppUpdateUiState.UpdateAvailable(updateInfo)) }
+                        showMessage("Sonder v${updateInfo.versionName} is available on GitHub.")
+                    } else {
+                        _uiState.update {
+                            it.copy(appUpdateState = AppUpdateUiState.UpToDate(now, UpdateChannel.GITHUB))
+                        }
+                        if (manual) showMessage("You're on the newest version (v${BuildConfig.VERSION_NAME}).")
+                    }
+                }.onFailure { err ->
+                    _uiState.update {
+                        it.copy(
+                            appUpdateState = AppUpdateUiState.Error(
+                                message = err.localizedMessage ?: "Couldn't reach GitHub Releases right now.",
+                                channel = UpdateChannel.GITHUB
+                            )
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun startPlayUpdateFlow(
+        activity: Activity,
+        launcher: ActivityResultLauncher<IntentSenderRequest>
+    ) {
+        val started = playUpdateClient?.startUpdateFlow(activity, launcher) == true
+        if (!started) {
+            showMessage("Unable to launch Google Play update flow. Open the Play Store listing instead.")
+        }
+    }
+
+    fun completePlayFlexibleUpdate() {
+        playUpdateClient?.completeFlexibleUpdate()
+    }
+
+    fun onAppResumedForUpdates() {
+        if (updateChannel != UpdateChannel.PLAY_STORE || playUpdateClient == null) return
+        viewModelScope.launch {
+            playUpdateClient.checkForUpdate().onSuccess { playInfo ->
+                if (playUpdateClient.isFlexibleDownloaded(playInfo)) {
+                    _uiState.update {
+                        it.copy(
+                            appUpdateState = AppUpdateUiState.ReadyToInstall(
+                                info = playUpdateClient.toDomainInfo(playInfo),
+                                isPlayFlexibleDownloaded = true
+                            )
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun downloadGitHubUpdate(info: AppUpdateInfo) {
+        if (githubDownloadJob?.isActive == true) return
+        githubDownloadCancelled.set(false)
+        _uiState.update {
+            it.copy(
+                appUpdateState = AppUpdateUiState.Downloading(
+                    info = info,
+                    progressPercent = 0,
+                    downloadedBytes = 0L,
+                    totalBytes = info.assetSizeBytes
+                )
+            )
+        }
+        githubDownloadJob = viewModelScope.launch {
+            when (
+                val result = GitHubUpdateClient.downloadAndVerifyApk(
+                    context = application,
+                    updateInfo = info,
+                    onProgress = { pct, downloaded, total ->
+                        _uiState.update {
+                            it.copy(
+                                appUpdateState = AppUpdateUiState.Downloading(
+                                    info = info,
+                                    progressPercent = pct,
+                                    downloadedBytes = downloaded,
+                                    totalBytes = total
+                                )
+                            )
+                        }
+                    },
+                    isCancelled = { githubDownloadCancelled.get() }
+                )
+            ) {
+                is GitHubDownloadResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            appUpdateState = AppUpdateUiState.ReadyToInstall(
+                                info = info,
+                                localApkPath = result.apkFile.absolutePath,
+                                sha256Verified = result.sha256Verified
+                            )
+                        )
+                    }
+                    showMessage(
+                        if (result.sha256Verified) "Update verified (SHA-256) and ready to install."
+                        else "Update downloaded and ready to install."
+                    )
+                }
+                is GitHubDownloadResult.Failure -> {
+                    _uiState.update {
+                        if (githubDownloadCancelled.get()) {
+                            it.copy(appUpdateState = AppUpdateUiState.UpdateAvailable(info))
+                        } else {
+                            it.copy(
+                                appUpdateState = AppUpdateUiState.Error(
+                                    message = result.message,
+                                    channel = UpdateChannel.GITHUB
+                                )
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    fun cancelGitHubDownload() {
+        githubDownloadCancelled.set(true)
+        githubDownloadJob?.cancel()
+    }
+
+    fun installDownloadedApk(context: Context, localApkPath: String) {
+        if (!GitHubUpdateClient.canRequestPackageInstalls(context)) {
+            val opened = GitHubUpdateClient.openUnknownAppSourcesSettings(context)
+            showMessage(
+                if (opened) "Allow Sonder to install updates, then return and tap Install."
+                else "Enable \"Install unknown apps\" for Sonder in Android settings to install this update."
+            )
+            return
+        }
+        GitHubUpdateClient.launchApkInstaller(context, File(localApkPath))
+            .onFailure { err ->
+                showMessage(err.localizedMessage ?: "Couldn't open Android installer.")
+            }
     }
 
     fun setHolidayThemesAutoEnabled(enabled: Boolean) {
@@ -1939,6 +2329,9 @@ class SonderViewModel(private val application: Application) : ViewModel() {
     }
 
     override fun onCleared() {
+        githubDownloadCancelled.set(true)
+        githubDownloadJob?.cancel()
+        playUpdateClient?.unregisterListener(playInstallStateListener)
         aiEngine.close()
         super.onCleared()
     }

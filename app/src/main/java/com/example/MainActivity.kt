@@ -10,6 +10,13 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -18,6 +25,7 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.Insights
@@ -27,15 +35,10 @@ import androidx.compose.material.icons.outlined.AutoStories
 import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.WbSunny
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -43,11 +46,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -63,7 +68,6 @@ import com.example.data.model.AssessmentType
 import com.example.data.model.BackupEnvelopeHeader
 import com.example.data.model.ExportContentType
 import com.example.data.model.ExportDateFilter
-import com.example.ui.components.ReleaseNotesDialog
 import com.example.data.model.ExportFormat
 import com.example.data.model.ReminderCategory
 import com.example.data.model.SettingsSection
@@ -72,8 +76,17 @@ import com.example.data.security.DeviceSecurityHelper
 import com.example.data.security.findActivity
 import com.example.data.security.findFragmentActivity
 import com.example.ui.PreparedExportFile
+import com.example.ui.SonderUiState
 import com.example.ui.SonderViewModel
 import com.example.ui.components.PasscodeLockOverlay
+import com.example.ui.components.PredictiveBackOverlayContainer
+import com.example.ui.components.ReleaseNotesDialog
+import com.example.ui.components.SonderFloatingNavBottomClearance
+import com.example.ui.components.SonderFloatingPillBar
+import com.example.ui.components.SonderFloatingPillRail
+import com.example.ui.components.SonderMotion
+import com.example.ui.components.SonderNavDestination
+import com.example.ui.components.rememberReducedMotionEnabled
 import com.example.ui.screens.AboutScreen
 import com.example.ui.screens.AiEngineSettingsScreen
 import com.example.ui.screens.AppearanceSettingsScreen
@@ -83,6 +96,7 @@ import com.example.ui.screens.BackupRestoreScreen
 import com.example.ui.screens.CheckInMode
 import com.example.ui.screens.CheckInScreen
 import com.example.ui.screens.CustomAiModelScreen
+import com.example.ui.screens.CustomItemsSettingsScreen
 import com.example.ui.screens.ExportReportsSettingsScreen
 import com.example.ui.screens.InsightsScreen
 import com.example.ui.screens.JournalScreen
@@ -92,6 +106,7 @@ import com.example.ui.screens.ResourcesScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.TodayScreen
 import com.example.ui.screens.VaultPassphraseDialog
+import com.example.ui.theme.SonderAmbientBackdrop
 import com.example.ui.theme.SonderTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -121,6 +136,13 @@ private sealed interface ActiveOverlay {
         val returnOverlay: ActiveOverlay = None
     ) : ActiveOverlay
     data class CustomAiConfig(val returnOverlay: ActiveOverlay = None) : ActiveOverlay
+
+    val parentOverlay: ActiveOverlay
+        get() = when (this) {
+            is SettingsDetail -> returnOverlay
+            is CustomAiConfig -> returnOverlay
+            else -> None
+        }
 }
 
 private data class PendingBackupRestore(
@@ -171,6 +193,7 @@ private fun SonderAppRoot(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+    val saveableStateHolder = rememberSaveableStateHolder()
 
     var currentTab by remember { mutableStateOf(SonderTab.TODAY) }
     var activeOverlay by remember { mutableStateOf<ActiveOverlay>(ActiveOverlay.None) }
@@ -181,6 +204,22 @@ private fun SonderAppRoot(
     var pendingSoundImportCategory by remember { mutableStateOf<ReminderCategory?>(null) }
     var lockScreenAuthError by remember { mutableStateOf<String?>(null) }
 
+    // Persistent scroll states across tab switches and overlay push/pop (retains exact scroll offset)
+    val todayListState = remember { LazyListState() }
+    val journalArchiveListState = remember { LazyListState() }
+    val insightsListState = remember { LazyListState() }
+    val settingsListState = remember { LazyListState() }
+    val settingsDetailListStates = remember { mutableMapOf<SettingsSection, LazyListState>() }
+
+    // Google Play In-App Update launcher
+    val playUpdateLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartIntentSenderForResult()
+    ) { result ->
+        if (result.resultCode != android.app.Activity.RESULT_OK) {
+            viewModel.showMessage("Update paused. You can resume anytime from Settings → About.")
+        }
+    }
+
     // Apply FLAG_SECURE whenever App Lock is active and Recents screen privacy is enabled
     LaunchedEffect(state.preferences.isAppLockEnabled, state.preferences.hideContentInRecents) {
         val activity = context.findActivity()
@@ -188,6 +227,13 @@ private fun SonderAppRoot(
             activity?.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         } else {
             activity?.window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
+    }
+
+    // Silent throttled (24h) background update check once app is unlocked
+    LaunchedEffect(state.hasEvaluatedInitialLock, state.isLocked) {
+        if (state.hasEvaluatedInitialLock && !state.isLocked) {
+            viewModel.maybeAutoCheckForUpdates()
         }
     }
 
@@ -207,7 +253,7 @@ private fun SonderAppRoot(
         onConsumeReminderAction()
     }
 
-    // Lock app on background & refresh hardware biometric capabilities on resume
+    // Lock app on background & refresh hardware biometric capabilities / Play update status on resume
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -218,6 +264,7 @@ private fun SonderAppRoot(
                 }
                 Lifecycle.Event.ON_RESUME -> {
                     viewModel.refreshDeviceAuthCapability()
+                    viewModel.onAppResumedForUpdates()
                 }
                 else -> Unit
             }
@@ -376,7 +423,6 @@ private fun SonderAppRoot(
         }
     }
 
-    // Runtime notification permission for reminders on Android 13+
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
@@ -519,357 +565,465 @@ private fun SonderAppRoot(
         }
     }
 
+    @Composable
+    fun renderOverlayContent(overlay: ActiveOverlay) {
+        when (overlay) {
+            ActiveOverlay.None -> Unit
+            is ActiveOverlay.CheckIn -> {
+                CheckInScreen(
+                    mode = overlay.mode,
+                    state = state,
+                    quickPickFeelings = viewModel.quickPickFeelings,
+                    onAddCustomFeeling = viewModel::addCustomFeeling,
+                    onUpdateCustomFeeling = viewModel::updateCustomFeeling,
+                    onDeleteCustomFeeling = viewModel::deleteCustomFeeling,
+                    onAddCustomFactor = viewModel::addCustomFactor,
+                    onUpdateCustomFactor = viewModel::updateCustomFactor,
+                    onDeleteCustomFactor = viewModel::deleteCustomFactor,
+                    onSaveTemperatureCheck = { mood, temp, feelings, factors, note ->
+                        viewModel.saveTemperatureCheck(mood, temp, feelings, factors, note) {
+                            activeOverlay = ActiveOverlay.None
+                        }
+                    },
+                    onSaveEndOfDay = { mood, feelings, factors, note, segueToJournal ->
+                        viewModel.saveEndOfDayCheckIn(
+                            overallMoodLevel = mood,
+                            overallFeelings = feelings,
+                            factors = factors,
+                            reflectionNote = note,
+                            segueToAiJournal = segueToJournal
+                        ) { openedJournal ->
+                            activeOverlay = ActiveOverlay.None
+                            if (openedJournal) {
+                                currentTab = SonderTab.JOURNAL
+                            }
+                        }
+                    },
+                    onBack = { activeOverlay = ActiveOverlay.None }
+                )
+            }
+
+            is ActiveOverlay.Assessment -> {
+                val previous = if (overlay.type == AssessmentType.PHQ9) {
+                    state.latestPhq9
+                } else {
+                    state.latestGad7
+                }
+                AssessmentScreen(
+                    type = overlay.type,
+                    previousAssessment = previous,
+                    onSubmit = { answers, diff, onSaved ->
+                        viewModel.saveAssessment(overlay.type, answers, diff, onSaved)
+                    },
+                    onOpenResources = {
+                        activeOverlay = ActiveOverlay.SettingsDetail(
+                            section = SettingsSection.RESOURCES,
+                            returnOverlay = overlay
+                        )
+                    },
+                    onDone = {
+                        activeOverlay = ActiveOverlay.None
+                        currentTab = SonderTab.INSIGHTS
+                    }
+                )
+            }
+
+            is ActiveOverlay.CustomAiConfig -> {
+                CustomAiModelScreen(
+                    state = state,
+                    onSelectProvider = viewModel::selectActiveCustomProvider,
+                    onSaveProviderConfig = viewModel::saveCustomProviderConfig,
+                    onClearProviderKey = viewModel::clearCustomProviderApiKey,
+                    onFetchModels = viewModel::fetchProviderModels,
+                    onTestConnection = viewModel::testCustomProviderConnection,
+                    onClearTestResult = viewModel::clearCustomTestResult,
+                    onClearFetchError = viewModel::clearFetchModelsError,
+                    onShowMessage = viewModel::showMessage,
+                    onBack = { activeOverlay = overlay.returnOverlay }
+                )
+            }
+
+            is ActiveOverlay.SettingsDetail -> {
+                val goBack = { activeOverlay = overlay.returnOverlay }
+                when (overlay.section) {
+                    SettingsSection.AI_ENGINE -> AiEngineSettingsScreen(
+                        state = state,
+                        onToggleAiEnabled = viewModel::setAiEnabled,
+                        onToggleAiEmojis = viewModel::setAiEmojiRepliesEnabled,
+                        onSaveAiAssistantName = viewModel::setAiAssistantName,
+                        onSelectAiMode = viewModel::setAiEngineMode,
+                        onOpenCustomAiSubmenu = {
+                            activeOverlay = ActiveOverlay.CustomAiConfig(returnOverlay = overlay)
+                        },
+                        onDownloadNano = viewModel::downloadNanoModel,
+                        onRefreshNano = viewModel::refreshNanoStatus,
+                        onBack = goBack
+                    )
+
+                    SettingsSection.CUSTOM_ITEMS -> {
+                        val customListState = settingsDetailListStates.getOrPut(SettingsSection.CUSTOM_ITEMS) { LazyListState() }
+                        CustomItemsSettingsScreen(
+                            state = state,
+                            onAddCustomFeeling = viewModel::addCustomFeeling,
+                            onUpdateCustomFeeling = viewModel::updateCustomFeeling,
+                            onDeleteCustomFeeling = viewModel::deleteCustomFeeling,
+                            onAddCustomFactor = viewModel::addCustomFactor,
+                            onUpdateCustomFactor = viewModel::updateCustomFactor,
+                            onDeleteCustomFactor = viewModel::deleteCustomFactor,
+                            listState = customListState,
+                            onBack = goBack
+                        )
+                    }
+
+                    SettingsSection.EXPORT_REPORTS -> ExportReportsSettingsScreen(
+                        state = state,
+                        onExportToDevice = ::handleDeviceExport,
+                        onShareExport = ::handleShareExport,
+                        onGetSavedPdfPassphrase = viewModel::getSavedPdfPassphrase,
+                        onVerifySavedPdfPassphrase = viewModel::verifySavedPdfPassphrase,
+                        onSaveDefaultPdfPassphrase = viewModel::saveDefaultPdfPassphrase,
+                        onCopyBackupPassphraseToPdf = viewModel::copyBackupPassphraseToPdf,
+                        onClearDefaultPdfPassphrase = viewModel::clearDefaultPdfPassphrase,
+                        onUpdateAutoExportSettings = viewModel::updateAutoExportSettings,
+                        onPickAutoExportFolder = { contentType ->
+                            pendingAutoExportFolderType = contentType
+                            pickAutoExportFolderLauncher.launch(null)
+                        },
+                        onUseSameAutoExportFolder = viewModel::setAutoExportFolder,
+                        onRunAutoExportNow = viewModel::runAutoExportNow,
+                        onVerifyPin = viewModel::verifyPin,
+                        onRequestDeviceSecurityAuth = { title, subtitle, onSuccess ->
+                            triggerDeviceSecurityAuth(title, subtitle, onSuccess)
+                        },
+                        onRequestNotificationPermission = ::requestNotificationPermissionIfNeeded,
+                        onShowMessage = viewModel::showMessage,
+                        onBack = goBack
+                    )
+
+                    SettingsSection.BACKUP_RESTORE -> BackupRestoreScreen(
+                        state = state,
+                        onCreateBackup = ::handleCreateBackup,
+                        onPickBackupToRestore = {
+                            openBackupLauncher.launch(arrayOf("application/json", "application/octet-stream", "*/*"))
+                        },
+                        onGetSavedPassphrase = viewModel::getSavedBackupPassphrase,
+                        onVerifySavedPassphrase = viewModel::verifySavedBackupPassphrase,
+                        onSaveDefaultPassphrase = viewModel::saveDefaultBackupPassphrase,
+                        onClearDefaultPassphrase = viewModel::clearDefaultBackupPassphrase,
+                        onUpdateAutoBackupSettings = viewModel::updateAutoBackupSettings,
+                        onPickAutoBackupFolder = {
+                            pickAutoBackupFolderLauncher.launch(null)
+                        },
+                        onRunAutoBackupNow = viewModel::runAutoBackupNow,
+                        onVerifyPin = viewModel::verifyPin,
+                        onRequestDeviceSecurityAuth = { title, subtitle, onSuccess ->
+                            triggerDeviceSecurityAuth(title, subtitle, onSuccess)
+                        },
+                        onRequestNotificationPermission = ::requestNotificationPermissionIfNeeded,
+                        onShowMessage = viewModel::showMessage,
+                        onBack = goBack
+                    )
+
+                    SettingsSection.APPEARANCE -> AppearanceSettingsScreen(
+                        state = state,
+                        onSelectThemeMode = viewModel::setThemeMode,
+                        onSelectUiStyle = viewModel::setUiStyle,
+                        onUpdateGlassStyleConfig = viewModel::setGlassStyleConfig,
+                        onResetGlassStyleConfig = viewModel::resetGlassStyleConfig,
+                        onSelectColorPalette = viewModel::setColorPalette,
+                        onToggleHolidayThemesAuto = viewModel::setHolidayThemesAutoEnabled,
+                        onSelectHolidayThemeOverride = viewModel::setHolidayThemeOverride,
+                        onToggleAmoledTrueBlack = viewModel::setAmoledTrueBlackEnabled,
+                        onToggleAmoledOverride = viewModel::setAmoledOverrideEnabled,
+                        onBack = goBack
+                    )
+
+                    SettingsSection.REMINDERS -> RemindersSettingsScreen(
+                        state = state,
+                        onAddTempReminder = { hour, minute, label, sched ->
+                            requestNotificationPermissionIfNeeded()
+                            viewModel.addTempReminder(hour, minute, label, sched)
+                        },
+                        onUpdateTempReminder = { item ->
+                            if (item.enabled) requestNotificationPermissionIfNeeded()
+                            viewModel.updateTempReminder(item)
+                        },
+                        onToggleTempReminder = { id, enabled ->
+                            if (enabled) requestNotificationPermissionIfNeeded()
+                            viewModel.toggleTempReminder(id, enabled)
+                        },
+                        onDeleteTempReminder = viewModel::deleteTempReminder,
+                        onUpdateEveningReminder = { enabled, hour, minute, sched ->
+                            if (enabled) requestNotificationPermissionIfNeeded()
+                            viewModel.updateEveningReminder(enabled, hour, minute, sched)
+                        },
+                        onUpdateScreeningReminder = { schedule ->
+                            if (schedule.enabled) requestNotificationPermissionIfNeeded()
+                            viewModel.updateScreeningReminder(schedule)
+                        },
+                        onSelectDefaultSound = viewModel::setDefaultNotificationSound,
+                        onSelectCategorySoundOverride = viewModel::setCategoryNotificationSoundOverride,
+                        onPickCustomAudio = { categoryOrNull ->
+                            pendingSoundImportCategory = categoryOrNull
+                            pickCustomSoundLauncher.launch(arrayOf("audio/*"))
+                        },
+                        onBack = goBack
+                    )
+
+                    SettingsSection.PRIVACY_SECURITY -> PrivacySecuritySettingsScreen(
+                        state = state,
+                        onSelectAppLockMethod = viewModel::setAppLockMethod,
+                        onSetPin = viewModel::setPin,
+                        onDisableAppLock = viewModel::disableAppLock,
+                        onToggleHideContentInRecents = viewModel::setHideContentInRecents,
+                        onVerifyPin = viewModel::verifyPin,
+                        onRequestDeviceSecurityAuth = { title, subtitle, onSuccess ->
+                            triggerDeviceSecurityAuth(title, subtitle, onSuccess)
+                        },
+                        onBack = goBack
+                    )
+
+                    SettingsSection.RESOURCES -> ResourcesScreen(
+                        onShowMessage = viewModel::showMessage,
+                        onBack = goBack
+                    )
+
+                    SettingsSection.ABOUT -> {
+                        val aboutListState = settingsDetailListStates.getOrPut(SettingsSection.ABOUT) { LazyListState() }
+                        AboutScreen(
+                            updateChannel = state.updateChannel,
+                            updateState = state.appUpdateState,
+                            includePreReleases = state.preferences.includePreReleaseUpdates,
+                            onToggleIncludePreReleases = viewModel::setIncludePreReleaseUpdates,
+                            onCheckForUpdates = viewModel::checkForUpdatesManually,
+                            onStartPlayUpdate = {
+                                val activity = context.findActivity()
+                                if (activity != null) {
+                                    viewModel.startPlayUpdateFlow(activity, playUpdateLauncher)
+                                } else {
+                                    viewModel.showMessage("Could not launch Play update dialog right now.")
+                                }
+                            },
+                            onCompletePlayFlexibleUpdate = viewModel::completePlayFlexibleUpdate,
+                            onDownloadGitHubUpdate = viewModel::downloadGitHubUpdate,
+                            onCancelGitHubDownload = viewModel::cancelGitHubDownload,
+                            onInstallDownloadedApk = { path -> viewModel.installDownloadedApk(context, path) },
+                            onShowMessage = viewModel::showMessage,
+                            listState = aboutListState,
+                            onBack = goBack
+                        )
+                    }
+                }
+            }
+        }
+    }
+
     SonderTheme(
         themeMode = state.preferences.themeMode,
         palette = state.preferences.colorPalette,
+        uiStyle = state.preferences.uiStyle,
+        glassStyleConfig = state.preferences.glassStyleConfig,
         holidayThemesAutoEnabled = state.preferences.holidayThemesAutoEnabled,
         holidayThemeOverride = state.preferences.holidayThemeOverride,
         amoledTrueBlackEnabled = state.preferences.amoledTrueBlackEnabled
     ) {
+        val reducedMotion = rememberReducedMotionEnabled()
+        val navDestinations = SonderTab.entries.map { tab ->
+            SonderNavDestination(
+                id = tab.name,
+                label = stringResource(tab.titleRes),
+                selectedIcon = tab.selectedIcon,
+                unselectedIcon = tab.unselectedIcon,
+                testTag = tab.testTagName
+            )
+        }
+
         Box(modifier = Modifier.fillMaxSize()) {
-            when (val overlay = activeOverlay) {
-                is ActiveOverlay.CheckIn -> {
-                    CheckInScreen(
-                        mode = overlay.mode,
-                        state = state,
-                        quickPickFeelings = viewModel.quickPickFeelings,
-                        onAddCustomFeeling = viewModel::addCustomFeeling,
-                        onAddCustomFactor = viewModel::addCustomFactor,
-                        onSaveTemperatureCheck = { mood, temp, feelings, factors, note ->
-                            viewModel.saveTemperatureCheck(mood, temp, feelings, factors, note) {
-                                activeOverlay = ActiveOverlay.None
+            // 1. Base Tab Layer (kept permanently composed underneath overlays so exact scroll offsets persist & peek works)
+            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                val useRail = maxWidth >= 600.dp
+
+                Box(modifier = Modifier.fillMaxSize()) {
+                    if (state.preferences.uiStyle.isGlassStyle) {
+                        SonderAmbientBackdrop()
+                    }
+
+                    Scaffold(
+                        contentWindowInsets = WindowInsets.systemBars,
+                        containerColor = if (state.preferences.uiStyle.isGlassStyle) Color.Transparent else MaterialTheme.colorScheme.background
+                    ) { innerPadding ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(innerPadding)
+                                .consumeWindowInsets(innerPadding)
+                        ) {
+                            if (useRail) {
+                                SonderFloatingPillRail(
+                                    destinations = navDestinations,
+                                    selectedIndex = currentTab.ordinal,
+                                    onSelectIndex = { idx -> currentTab = SonderTab.entries[idx] }
+                                )
                             }
-                        },
-                        onSaveEndOfDay = { mood, feelings, factors, note, segueToJournal ->
-                            viewModel.saveEndOfDayCheckIn(
-                                overallMoodLevel = mood,
-                                overallFeelings = feelings,
-                                factors = factors,
-                                reflectionNote = note,
-                                segueToAiJournal = segueToJournal
-                            ) { openedJournal ->
-                                activeOverlay = ActiveOverlay.None
-                                if (openedJournal) {
-                                    currentTab = SonderTab.JOURNAL
+
+                            Box(modifier = Modifier.weight(1f)) {
+                                AnimatedContent(
+                                    targetState = currentTab,
+                                    transitionSpec = {
+                                        if (reducedMotion) {
+                                            fadeIn() togetherWith fadeOut()
+                                        } else {
+                                            val forward = targetState.ordinal >= initialState.ordinal
+                                            (fadeIn(animationSpec = SonderMotion.FastSpringFloat) +
+                                                slideInHorizontally(animationSpec = SonderMotion.SpatialSpringIntOffset) { w ->
+                                                    if (forward) w / 10 else -w / 10
+                                                }) togetherWith
+                                                (fadeOut(animationSpec = SonderMotion.FastSpringFloat) +
+                                                    slideOutHorizontally(animationSpec = SonderMotion.SpatialSpringIntOffset) { w ->
+                                                        if (forward) -w / 10 else w / 10
+                                                    })
+                                        }
+                                    },
+                                    label = "tab_fluid_transition"
+                                ) { tab ->
+                                    saveableStateHolder.SaveableStateProvider(key = tab.name) {
+                                        when (tab) {
+                                            SonderTab.TODAY -> TodayScreen(
+                                                state = state,
+                                                listState = todayListState,
+                                                onStartTemperatureCheck = {
+                                                    activeOverlay = ActiveOverlay.CheckIn(CheckInMode.TEMPERATURE_CHECK)
+                                                },
+                                                onStartEndOfDayCheckIn = {
+                                                    activeOverlay = ActiveOverlay.CheckIn(CheckInMode.END_OF_DAY)
+                                                },
+                                                onOpenJournalToday = {
+                                                    viewModel.openJournalDate(state.todayKey)
+                                                    currentTab = SonderTab.JOURNAL
+                                                },
+                                                onStartAssessment = { type ->
+                                                    activeOverlay = ActiveOverlay.Assessment(type)
+                                                },
+                                                onDeleteCheckIn = viewModel::deleteTemperatureCheck,
+                                                onOpenAiSettings = {
+                                                    activeOverlay = ActiveOverlay.SettingsDetail(SettingsSection.AI_ENGINE)
+                                                }
+                                            )
+
+                                            SonderTab.JOURNAL -> JournalScreen(
+                                                state = state,
+                                                archiveListState = journalArchiveListState,
+                                                onOpenArchive = viewModel::openJournalArchive,
+                                                onOpenDate = viewModel::openJournalDate,
+                                                onOpenEntry = viewModel::openJournalEntry,
+                                                onCloseEntry = viewModel::closeJournalEntry,
+                                                onCreateEntry = { dateKey, style ->
+                                                    viewModel.createJournalEntry(dateKey = dateKey, style = style)
+                                                },
+                                                onUpdateEntry = viewModel::updateJournalEntry,
+                                                onDeleteEntry = viewModel::deleteJournalEntry,
+                                                onSelectReflectionFocus = viewModel::setReflectionFocus,
+                                                onSendMessage = viewModel::sendJournalMessage,
+                                                onSaveManualNote = viewModel::saveManualJournalNote,
+                                                onGenerateDayTakeaway = viewModel::generateDayTakeaway,
+                                                onDownloadNano = viewModel::downloadNanoModel,
+                                                onOpenCustomAiSetup = {
+                                                    activeOverlay = ActiveOverlay.CustomAiConfig()
+                                                },
+                                                onOpenAiSettings = {
+                                                    activeOverlay = ActiveOverlay.SettingsDetail(SettingsSection.AI_ENGINE)
+                                                }
+                                            )
+
+                                            SonderTab.INSIGHTS -> InsightsScreen(
+                                                state = state,
+                                                listState = insightsListState,
+                                                onSelectWindowDays = viewModel::setTrendWindowDays,
+                                                onAnalyzeTrends = viewModel::analyzeTrendsAndSelfCare,
+                                                onStartAssessment = { type ->
+                                                    activeOverlay = ActiveOverlay.Assessment(type)
+                                                },
+                                                onOpenCustomAiSetup = {
+                                                    activeOverlay = ActiveOverlay.CustomAiConfig()
+                                                },
+                                                onOpenAiSettings = {
+                                                    activeOverlay = ActiveOverlay.SettingsDetail(SettingsSection.AI_ENGINE)
+                                                }
+                                            )
+
+                                            SonderTab.SETTINGS -> SettingsScreen(
+                                                state = state,
+                                                listState = settingsListState,
+                                                onOpenSection = { section ->
+                                                    activeOverlay = ActiveOverlay.SettingsDetail(section)
+                                                }
+                                            )
+                                        }
+                                    }
                                 }
                             }
-                        },
-                        onBack = { activeOverlay = ActiveOverlay.None }
-                    )
-                }
-
-                is ActiveOverlay.Assessment -> {
-                    val previous = if (overlay.type == AssessmentType.PHQ9) {
-                        state.latestPhq9
-                    } else {
-                        state.latestGad7
-                    }
-                    AssessmentScreen(
-                        type = overlay.type,
-                        previousAssessment = previous,
-                        onSubmit = { answers, diff, onSaved ->
-                            viewModel.saveAssessment(overlay.type, answers, diff, onSaved)
-                        },
-                        onOpenResources = {
-                            activeOverlay = ActiveOverlay.SettingsDetail(
-                                section = SettingsSection.RESOURCES,
-                                returnOverlay = overlay
-                            )
-                        },
-                        onDone = {
-                            activeOverlay = ActiveOverlay.None
-                            currentTab = SonderTab.INSIGHTS
                         }
-                    )
-                }
+                    }
 
-                is ActiveOverlay.CustomAiConfig -> {
-                    CustomAiModelScreen(
-                        state = state,
-                        onSelectProvider = viewModel::selectActiveCustomProvider,
-                        onSaveProviderConfig = viewModel::saveCustomProviderConfig,
-                        onClearProviderKey = viewModel::clearCustomProviderApiKey,
-                        onFetchModels = viewModel::fetchProviderModels,
-                        onTestConnection = viewModel::testCustomProviderConnection,
-                        onClearTestResult = viewModel::clearCustomTestResult,
-                        onClearFetchError = viewModel::clearFetchModelsError,
-                        onShowMessage = viewModel::showMessage,
-                        onBack = { activeOverlay = overlay.returnOverlay }
-                    )
-                }
-
-                is ActiveOverlay.SettingsDetail -> {
-                    val goBack = { activeOverlay = overlay.returnOverlay }
-                    when (overlay.section) {
-                        SettingsSection.AI_ENGINE -> AiEngineSettingsScreen(
-                            state = state,
-                            onToggleAiEnabled = viewModel::setAiEnabled,
-                            onToggleAiEmojis = viewModel::setAiEmojiRepliesEnabled,
-                            onSaveAiAssistantName = viewModel::setAiAssistantName,
-                            onSelectAiMode = viewModel::setAiEngineMode,
-                            onOpenCustomAiSubmenu = {
-                                activeOverlay = ActiveOverlay.CustomAiConfig(returnOverlay = overlay)
-                            },
-                            onDownloadNano = viewModel::downloadNanoModel,
-                            onRefreshNano = viewModel::refreshNanoStatus,
-                            onBack = goBack
-                        )
-
-                        SettingsSection.EXPORT_REPORTS -> ExportReportsSettingsScreen(
-                            state = state,
-                            onExportToDevice = ::handleDeviceExport,
-                            onShareExport = ::handleShareExport,
-                            onGetSavedPdfPassphrase = viewModel::getSavedPdfPassphrase,
-                            onVerifySavedPdfPassphrase = viewModel::verifySavedPdfPassphrase,
-                            onSaveDefaultPdfPassphrase = viewModel::saveDefaultPdfPassphrase,
-                            onCopyBackupPassphraseToPdf = viewModel::copyBackupPassphraseToPdf,
-                            onClearDefaultPdfPassphrase = viewModel::clearDefaultPdfPassphrase,
-                            onUpdateAutoExportSettings = viewModel::updateAutoExportSettings,
-                            onPickAutoExportFolder = { contentType ->
-                                pendingAutoExportFolderType = contentType
-                                pickAutoExportFolderLauncher.launch(null)
-                            },
-                            onUseSameAutoExportFolder = viewModel::setAutoExportFolder,
-                            onRunAutoExportNow = viewModel::runAutoExportNow,
-                            onVerifyPin = viewModel::verifyPin,
-                            onRequestDeviceSecurityAuth = { title, subtitle, onSuccess ->
-                                triggerDeviceSecurityAuth(title, subtitle, onSuccess)
-                            },
-                            onRequestNotificationPermission = ::requestNotificationPermissionIfNeeded,
-                            onShowMessage = viewModel::showMessage,
-                            onBack = goBack
-                        )
-
-                        SettingsSection.BACKUP_RESTORE -> BackupRestoreScreen(
-                            state = state,
-                            onCreateBackup = ::handleCreateBackup,
-                            onPickBackupToRestore = {
-                                openBackupLauncher.launch(arrayOf("application/json", "application/octet-stream", "*/*"))
-                            },
-                            onGetSavedPassphrase = viewModel::getSavedBackupPassphrase,
-                            onVerifySavedPassphrase = viewModel::verifySavedBackupPassphrase,
-                            onSaveDefaultPassphrase = viewModel::saveDefaultBackupPassphrase,
-                            onClearDefaultPassphrase = viewModel::clearDefaultBackupPassphrase,
-                            onUpdateAutoBackupSettings = viewModel::updateAutoBackupSettings,
-                            onPickAutoBackupFolder = {
-                                pickAutoBackupFolderLauncher.launch(null)
-                            },
-                            onRunAutoBackupNow = viewModel::runAutoBackupNow,
-                            onVerifyPin = viewModel::verifyPin,
-                            onRequestDeviceSecurityAuth = { title, subtitle, onSuccess ->
-                                triggerDeviceSecurityAuth(title, subtitle, onSuccess)
-                            },
-                            onRequestNotificationPermission = ::requestNotificationPermissionIfNeeded,
-                            onShowMessage = viewModel::showMessage,
-                            onBack = goBack
-                        )
-
-                        SettingsSection.APPEARANCE -> AppearanceSettingsScreen(
-                            state = state,
-                            onSelectThemeMode = viewModel::setThemeMode,
-                            onSelectColorPalette = viewModel::setColorPalette,
-                            onToggleHolidayThemesAuto = viewModel::setHolidayThemesAutoEnabled,
-                            onSelectHolidayThemeOverride = viewModel::setHolidayThemeOverride,
-                            onToggleAmoledTrueBlack = viewModel::setAmoledTrueBlackEnabled,
-                            onToggleAmoledOverride = viewModel::setAmoledOverrideEnabled,
-                            onBack = goBack
-                        )
-
-                        SettingsSection.REMINDERS -> RemindersSettingsScreen(
-                            state = state,
-                            onAddTempReminder = { hour, minute, label, sched ->
-                                requestNotificationPermissionIfNeeded()
-                                viewModel.addTempReminder(hour, minute, label, sched)
-                            },
-                            onUpdateTempReminder = { item ->
-                                if (item.enabled) requestNotificationPermissionIfNeeded()
-                                viewModel.updateTempReminder(item)
-                            },
-                            onToggleTempReminder = { id, enabled ->
-                                if (enabled) requestNotificationPermissionIfNeeded()
-                                viewModel.toggleTempReminder(id, enabled)
-                            },
-                            onDeleteTempReminder = viewModel::deleteTempReminder,
-                            onUpdateEveningReminder = { enabled, hour, minute, sched ->
-                                if (enabled) requestNotificationPermissionIfNeeded()
-                                viewModel.updateEveningReminder(enabled, hour, minute, sched)
-                            },
-                            onUpdateScreeningReminder = { schedule ->
-                                if (schedule.enabled) requestNotificationPermissionIfNeeded()
-                                viewModel.updateScreeningReminder(schedule)
-                            },
-                            onSelectDefaultSound = viewModel::setDefaultNotificationSound,
-                            onSelectCategorySoundOverride = viewModel::setCategoryNotificationSoundOverride,
-                            onPickCustomAudio = { categoryOrNull ->
-                                pendingSoundImportCategory = categoryOrNull
-                                pickCustomSoundLauncher.launch(arrayOf("audio/*"))
-                            },
-                            onBack = goBack
-                        )
-
-                        SettingsSection.PRIVACY_SECURITY -> PrivacySecuritySettingsScreen(
-                            state = state,
-                            onSelectAppLockMethod = viewModel::setAppLockMethod,
-                            onSetPin = viewModel::setPin,
-                            onDisableAppLock = viewModel::disableAppLock,
-                            onToggleHideContentInRecents = viewModel::setHideContentInRecents,
-                            onVerifyPin = viewModel::verifyPin,
-                            onRequestDeviceSecurityAuth = { title, subtitle, onSuccess ->
-                                triggerDeviceSecurityAuth(title, subtitle, onSuccess)
-                            },
-                            onBack = goBack
-                        )
-
-                        SettingsSection.RESOURCES -> ResourcesScreen(
-                            onShowMessage = viewModel::showMessage,
-                            onBack = goBack
-                        )
-
-                        SettingsSection.ABOUT -> AboutScreen(
-                            onShowMessage = viewModel::showMessage,
-                            onBack = goBack
+                    // Floating pill bottom navigation bar (phones < 600dp)
+                    if (!useRail && activeOverlay == ActiveOverlay.None) {
+                        SonderFloatingPillBar(
+                            destinations = navDestinations,
+                            selectedIndex = currentTab.ordinal,
+                            onSelectIndex = { idx -> currentTab = SonderTab.entries[idx] },
+                            modifier = Modifier.align(Alignment.BottomCenter)
                         )
                     }
-                }
 
-                ActiveOverlay.None -> {
-                    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                        val useRail = maxWidth >= 600.dp
-
-                        Scaffold(
-                            contentWindowInsets = WindowInsets.systemBars,
-                            snackbarHost = { SnackbarHost(snackbarHostState) },
-                            bottomBar = {
-                                if (!useRail) {
-                                    NavigationBar {
-                                        SonderTab.entries.forEach { tab ->
-                                            val selected = currentTab == tab
-                                            NavigationBarItem(
-                                                selected = selected,
-                                                onClick = { currentTab = tab },
-                                                icon = {
-                                                    Icon(
-                                                        imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                                        contentDescription = stringResource(tab.titleRes)
-                                                    )
-                                                },
-                                                label = { Text(stringResource(tab.titleRes)) },
-                                                modifier = Modifier.testTag(tab.testTagName)
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        ) { innerPadding ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(innerPadding)
-                                    .consumeWindowInsets(innerPadding)
-                            ) {
-                                if (useRail) {
-                                    NavigationRail {
-                                        SonderTab.entries.forEach { tab ->
-                                            val selected = currentTab == tab
-                                            NavigationRailItem(
-                                                selected = selected,
-                                                onClick = { currentTab = tab },
-                                                icon = {
-                                                    Icon(
-                                                        imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                                        contentDescription = stringResource(tab.titleRes)
-                                                    )
-                                                },
-                                                label = { Text(stringResource(tab.titleRes)) },
-                                                modifier = Modifier.testTag(tab.testTagName)
-                                            )
-                                        }
-                                    }
-                                }
-
-                                Box(modifier = Modifier.weight(1f)) {
-                                    when (currentTab) {
-                                        SonderTab.TODAY -> TodayScreen(
-                                            state = state,
-                                            onStartTemperatureCheck = {
-                                                activeOverlay = ActiveOverlay.CheckIn(CheckInMode.TEMPERATURE_CHECK)
-                                            },
-                                            onStartEndOfDayCheckIn = {
-                                                activeOverlay = ActiveOverlay.CheckIn(CheckInMode.END_OF_DAY)
-                                            },
-                                            onOpenJournalToday = {
-                                                viewModel.openJournalDate(state.todayKey)
-                                                currentTab = SonderTab.JOURNAL
-                                            },
-                                            onStartAssessment = { type ->
-                                                activeOverlay = ActiveOverlay.Assessment(type)
-                                            },
-                                            onDeleteCheckIn = viewModel::deleteTemperatureCheck,
-                                            onOpenAiSettings = {
-                                                activeOverlay = ActiveOverlay.SettingsDetail(SettingsSection.AI_ENGINE)
-                                            }
-                                        )
-
-                                        SonderTab.JOURNAL -> JournalScreen(
-                                            state = state,
-                                            onOpenArchive = viewModel::openJournalArchive,
-                                            onOpenDate = viewModel::openJournalDate,
-                                            onOpenEntry = viewModel::openJournalEntry,
-                                            onCloseEntry = viewModel::closeJournalEntry,
-                                            onCreateEntry = { dateKey, style ->
-                                                viewModel.createJournalEntry(dateKey = dateKey, style = style)
-                                            },
-                                            onUpdateEntry = viewModel::updateJournalEntry,
-                                            onDeleteEntry = viewModel::deleteJournalEntry,
-                                            onSelectReflectionFocus = viewModel::setReflectionFocus,
-                                            onSendMessage = viewModel::sendJournalMessage,
-                                            onSaveManualNote = viewModel::saveManualJournalNote,
-                                            onGenerateDayTakeaway = viewModel::generateDayTakeaway,
-                                            onDownloadNano = viewModel::downloadNanoModel,
-                                            onOpenCustomAiSetup = {
-                                                activeOverlay = ActiveOverlay.CustomAiConfig()
-                                            },
-                                            onOpenAiSettings = {
-                                                activeOverlay = ActiveOverlay.SettingsDetail(SettingsSection.AI_ENGINE)
-                                            }
-                                        )
-
-                                        SonderTab.INSIGHTS -> InsightsScreen(
-                                            state = state,
-                                            onSelectWindowDays = viewModel::setTrendWindowDays,
-                                            onAnalyzeTrends = viewModel::analyzeTrendsAndSelfCare,
-                                            onStartAssessment = { type ->
-                                                activeOverlay = ActiveOverlay.Assessment(type)
-                                            },
-                                            onOpenCustomAiSetup = {
-                                                activeOverlay = ActiveOverlay.CustomAiConfig()
-                                            },
-                                            onOpenAiSettings = {
-                                                activeOverlay = ActiveOverlay.SettingsDetail(SettingsSection.AI_ENGINE)
-                                            }
-                                        )
-
-                                        SonderTab.SETTINGS -> SettingsScreen(
-                                            state = state,
-                                            onOpenSection = { section ->
-                                                activeOverlay = ActiveOverlay.SettingsDetail(section)
-                                            }
-                                        )
-                                    }
-                                }
-                            }
+                    // Snackbar positioned cleanly above floating pill navigation when on tabs
+                    if (activeOverlay == ActiveOverlay.None) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(bottom = if (!useRail) SonderFloatingNavBottomClearance - 12.dp else 20.dp),
+                            contentAlignment = Alignment.BottomCenter
+                        ) {
+                            SnackbarHost(hostState = snackbarHostState)
                         }
                     }
                 }
             }
 
-            // Global snackbar overlay when viewing full-screen detail overlays (e.g., Backup, Custom AI, Resources)
+            // 2. Layered Overlay Stack with real Predictive Back peek (shows parent overlay or base tab underneath!)
             if (activeOverlay != ActiveOverlay.None) {
+                val parent = activeOverlay.parentOverlay
+                if (parent != ActiveOverlay.None) {
+                    androidx.compose.runtime.CompositionLocalProvider(
+                        com.example.ui.components.LocalOverlayHandlesBack provides true
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(MaterialTheme.colorScheme.background)
+                        ) {
+                            renderOverlayContent(parent)
+                        }
+                    }
+                }
+
+                PredictiveBackOverlayContainer(
+                    enabled = true,
+                    onBack = { activeOverlay = activeOverlay.parentOverlay }
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(MaterialTheme.colorScheme.background)
+                    ) {
+                        renderOverlayContent(activeOverlay)
+                    }
+                }
+
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(bottom = 16.dp),
-                    contentAlignment = androidx.compose.ui.Alignment.BottomCenter
+                    contentAlignment = Alignment.BottomCenter
                 ) {
                     SnackbarHost(hostState = snackbarHostState)
                 }

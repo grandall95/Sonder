@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,8 +40,11 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.Block
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Shuffle
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -55,6 +59,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -69,16 +74,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusEvent
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.example.data.local.AffectSuggestionMapper
+import com.example.data.model.CustomItem
 import com.example.data.model.FeelingItem
 import com.example.data.model.MoodSmiley
 import com.example.ui.SonderUiState
 import com.example.ui.components.AddCustomItemDialog
+import com.example.ui.components.DeleteCustomItemConfirmDialog
 import com.example.ui.components.FeelingsPickerSheet
 import com.example.ui.components.FiveSmileySelector
 import kotlin.math.roundToInt
@@ -99,13 +110,22 @@ fun CheckInScreen(
     state: SonderUiState,
     quickPickFeelings: List<FeelingItem>,
     onAddCustomFeeling: (name: String, definition: String) -> Unit,
+    onUpdateCustomFeeling: ((id: String, name: String, definition: String) -> Unit)? = null,
+    onDeleteCustomFeeling: ((id: String) -> Unit)? = null,
     onAddCustomFactor: (name: String, definition: String) -> Unit,
+    onUpdateCustomFactor: ((id: String, name: String, definition: String) -> Unit)? = null,
+    onDeleteCustomFactor: ((id: String) -> Unit)? = null,
     onSaveTemperatureCheck: (moodLevel: Int, temp: Int, feelings: List<String>, factors: List<String>, note: String) -> Unit,
     onSaveEndOfDay: (moodLevel: Int, feelings: List<String>, factors: List<String>, note: String, segueToJournal: Boolean) -> Unit,
+    enableBackHandler: Boolean = true,
     onBack: () -> Unit
 ) {
-    BackHandler(onBack = onBack)
+    val overlayHandlesBack = com.example.ui.components.LocalOverlayHandlesBack.current
+    if (enableBackHandler && !overlayHandlesBack) {
+        BackHandler(onBack = onBack)
+    }
 
+    val haptics = LocalHapticFeedback.current
     val existingEod = if (mode == CheckInMode.END_OF_DAY) state.todayDailyEntry else null
     val todayAggregatedFeelings = remember(state.todayCheckIns) {
         state.todayCheckIns.flatMap { it.feelings }.distinct()
@@ -151,6 +171,12 @@ fun CheckInScreen(
     var note by remember { mutableStateOf(existingEod?.reflectionNote.orEmpty()) }
     var showFeelingsPicker by remember { mutableStateOf(false) }
     var showCustomFactorDialog by remember { mutableStateOf(false) }
+    var showManageCustomFactorsDialog by remember { mutableStateOf(false) }
+    var editingCustomFactor by remember { mutableStateOf<CustomItem?>(null) }
+    var deletingCustomFactor by remember { mutableStateOf<CustomItem?>(null) }
+    val customFactorsByLowerName = remember(state.customFactors) {
+        state.customFactors.associateBy { it.name.lowercase() }
+    }
 
     val effectiveTemperature = if (mode == CheckInMode.TEMPERATURE_CHECK) {
         temperature.roundToInt()
@@ -550,13 +576,31 @@ fun CheckInScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            OutlinedButton(
-                                onClick = { showCustomFactorDialog = true },
-                                modifier = Modifier.testTag("add_custom_factor_button")
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
-                                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text("Custom")
+                                if (state.customFactors.isNotEmpty() && (onUpdateCustomFactor != null || onDeleteCustomFactor != null)) {
+                                    IconButton(
+                                        onClick = { showManageCustomFactorsDialog = true },
+                                        modifier = Modifier.testTag("manage_custom_factors_button")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.Edit,
+                                            contentDescription = "Edit or delete custom factors",
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                }
+                                OutlinedButton(
+                                    onClick = { showCustomFactorDialog = true },
+                                    modifier = Modifier.testTag("add_custom_factor_button")
+                                ) {
+                                    Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text("Custom")
+                                }
                             }
                         }
 
@@ -587,30 +631,69 @@ fun CheckInScreen(
                                 ) {
                                     state.recentFactors.forEach { factor ->
                                         val isSelected = selectedFactors.any { it.equals(factor, ignoreCase = true) }
-                                        FilterChip(
-                                            selected = isSelected,
-                                            onClick = { toggleFactor(factor) },
-                                            label = { Text(factor) },
-                                            leadingIcon = if (isSelected) {
-                                                {
-                                                    Icon(
-                                                        Icons.Default.Check,
-                                                        contentDescription = null,
-                                                        modifier = Modifier.size(16.dp)
+                                        val customItem = customFactorsByLowerName[factor.lowercase()]
+                                        val chipShape = RoundedCornerShape(10.dp)
+                                        if (customItem != null && (onUpdateCustomFactor != null || onDeleteCustomFactor != null)) {
+                                            Surface(
+                                                shape = chipShape,
+                                                color = if (isSelected) {
+                                                    MaterialTheme.colorScheme.secondaryContainer
+                                                } else {
+                                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.28f)
+                                                },
+                                                border = BorderStroke(
+                                                    1.dp,
+                                                    if (isSelected) MaterialTheme.colorScheme.primary
+                                                    else MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)
+                                                ),
+                                                modifier = Modifier
+                                                    .clip(chipShape)
+                                                    .combinedClickable(
+                                                        onClick = { toggleFactor(factor) },
+                                                        onLongClick = {
+                                                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                            editingCustomFactor = customItem
+                                                        }
                                                     )
+                                                    .testTag("recent_factor_chip_${factor.lowercase().replace(" ", "_")}")
+                                            ) {
+                                                Row(
+                                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                ) {
+                                                    if (isSelected) {
+                                                        Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
+                                                    }
+                                                    Text(factor, style = MaterialTheme.typography.labelLarge)
                                                 }
-                                            } else null,
-                                            colors = FilterChipDefaults.filterChipColors(
-                                                containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.28f),
-                                                labelColor = MaterialTheme.colorScheme.onSurface
-                                            ),
-                                            border = FilterChipDefaults.filterChipBorder(
-                                                enabled = true,
+                                            }
+                                        } else {
+                                            FilterChip(
                                                 selected = isSelected,
-                                                borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)
-                                            ),
-                                            modifier = Modifier.testTag("recent_factor_chip_${factor.lowercase().replace(" ", "_")}")
-                                        )
+                                                onClick = { toggleFactor(factor) },
+                                                label = { Text(factor) },
+                                                leadingIcon = if (isSelected) {
+                                                    {
+                                                        Icon(
+                                                            Icons.Default.Check,
+                                                            contentDescription = null,
+                                                            modifier = Modifier.size(16.dp)
+                                                        )
+                                                    }
+                                                } else null,
+                                                colors = FilterChipDefaults.filterChipColors(
+                                                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.28f),
+                                                    labelColor = MaterialTheme.colorScheme.onSurface
+                                                ),
+                                                border = FilterChipDefaults.filterChipBorder(
+                                                    enabled = true,
+                                                    selected = isSelected,
+                                                    borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)
+                                                ),
+                                                modifier = Modifier.testTag("recent_factor_chip_${factor.lowercase().replace(" ", "_")}")
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -638,21 +721,67 @@ fun CheckInScreen(
                             ) {
                                 nonRecentFactors.forEach { factor ->
                                     val isSelected = selectedFactors.any { it.equals(factor, ignoreCase = true) }
-                                    FilterChip(
-                                        selected = isSelected,
-                                        onClick = { toggleFactor(factor) },
-                                        label = { Text(factor) },
-                                        leadingIcon = if (isSelected) {
-                                            {
-                                                Icon(
-                                                    Icons.Default.Check,
-                                                    contentDescription = null,
-                                                    modifier = Modifier.size(16.dp)
+                                    val customItem = customFactorsByLowerName[factor.lowercase()]
+                                    if (customItem != null && (onUpdateCustomFactor != null || onDeleteCustomFactor != null)) {
+                                        val chipShape = RoundedCornerShape(10.dp)
+                                        Surface(
+                                            shape = chipShape,
+                                            color = if (isSelected) {
+                                                MaterialTheme.colorScheme.secondaryContainer
+                                            } else {
+                                                MaterialTheme.colorScheme.surface
+                                            },
+                                            border = BorderStroke(
+                                                1.dp,
+                                                if (isSelected) MaterialTheme.colorScheme.primary
+                                                else MaterialTheme.colorScheme.outlineVariant
+                                            ),
+                                            modifier = Modifier
+                                                .clip(chipShape)
+                                                .combinedClickable(
+                                                    onClick = { toggleFactor(factor) },
+                                                    onLongClick = {
+                                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                        editingCustomFactor = customItem
+                                                    }
                                                 )
+                                                .testTag("custom_factor_chip_${factor.lowercase().replace(" ", "_")}")
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                            ) {
+                                                if (isSelected) {
+                                                    Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
+                                                }
+                                                Text(factor, style = MaterialTheme.typography.labelLarge)
                                             }
-                                        } else null
-                                    )
+                                        }
+                                    } else {
+                                        FilterChip(
+                                            selected = isSelected,
+                                            onClick = { toggleFactor(factor) },
+                                            label = { Text(factor) },
+                                            leadingIcon = if (isSelected) {
+                                                {
+                                                    Icon(
+                                                        Icons.Default.Check,
+                                                        contentDescription = null,
+                                                        modifier = Modifier.size(16.dp)
+                                                    )
+                                                }
+                                            } else null
+                                        )
+                                    }
                                 }
+                            }
+                            if (state.customFactors.isNotEmpty() && (onUpdateCustomFactor != null || onDeleteCustomFactor != null)) {
+                                Text(
+                                    text = "Tip: Long-press any custom factor chip (or tap the edit icon) to edit or delete it.",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
                         }
                     }
@@ -809,6 +938,8 @@ fun CheckInScreen(
                     selectedFeelings = selectedFeelings + name
                 }
             },
+            onUpdateCustomFeeling = onUpdateCustomFeeling,
+            onDeleteCustomFeeling = onDeleteCustomFeeling,
             onDismiss = { showFeelingsPicker = false }
         )
     }
@@ -826,6 +957,116 @@ fun CheckInScreen(
                 showCustomFactorDialog = false
             },
             onDismiss = { showCustomFactorDialog = false }
+        )
+    }
+
+    if (showManageCustomFactorsDialog) {
+        AlertDialog(
+            onDismissRequest = { showManageCustomFactorsDialog = false },
+            title = { Text("Custom Factors", style = MaterialTheme.typography.headlineSmall) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (state.customFactors.isEmpty()) {
+                        Text(
+                            text = "No custom factors added yet.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    } else {
+                        state.customFactors.forEach { item ->
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(start = 12.dp, end = 2.dp, top = 6.dp, bottom = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = item.name,
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.Medium
+                                        )
+                                        if (item.definition.isNotBlank()) {
+                                            Text(
+                                                text = item.definition,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    }
+                                    if (onUpdateCustomFactor != null) {
+                                        IconButton(onClick = {
+                                            showManageCustomFactorsDialog = false
+                                            editingCustomFactor = item
+                                        }) {
+                                            Icon(
+                                                Icons.Outlined.Edit,
+                                                contentDescription = "Edit ${item.name}",
+                                                tint = MaterialTheme.colorScheme.primary
+                                            )
+                                        }
+                                    }
+                                    if (onDeleteCustomFactor != null) {
+                                        IconButton(onClick = {
+                                            showManageCustomFactorsDialog = false
+                                            deletingCustomFactor = item
+                                        }) {
+                                            Icon(
+                                                Icons.Outlined.DeleteOutline,
+                                                contentDescription = "Delete ${item.name}",
+                                                tint = MaterialTheme.colorScheme.error
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Text(
+                        text = "Past check-ins and daily entries keep their original logged labels.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showManageCustomFactorsDialog = false }) {
+                    Text("Done")
+                }
+            }
+        )
+    }
+
+    editingCustomFactor?.let { factorItem ->
+        AddCustomItemDialog(
+            title = "Edit Custom Factor",
+            nameLabel = "Factor name",
+            definitionLabel = "Short note (optional)",
+            initialName = factorItem.name,
+            initialDefinition = factorItem.definition,
+            confirmLabel = "Save",
+            noteText = "Past check-ins and daily entries keep their original logged labels.",
+            onConfirm = { name, def ->
+                onUpdateCustomFactor?.invoke(factorItem.id, name, def)
+                editingCustomFactor = null
+            },
+            onDismiss = { editingCustomFactor = null }
+        )
+    }
+
+    deletingCustomFactor?.let { factorItem ->
+        DeleteCustomItemConfirmDialog(
+            itemName = factorItem.name,
+            itemLabel = "factor",
+            onConfirm = {
+                onDeleteCustomFactor?.invoke(factorItem.id)
+                deletingCustomFactor = null
+            },
+            onDismiss = { deletingCustomFactor = null }
         )
     }
 }

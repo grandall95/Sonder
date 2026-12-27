@@ -130,12 +130,12 @@ class SonderV007UnitTest {
     fun releaseNotesRegistry_containsAllVersionsOrderedNewestFirstAndPlayNotesUnder500Chars() {
         val versions = ReleaseNotesRegistry.allVersions.map { it.versionName }
         assertEquals(
-            listOf("0.0.11", "0.0.10", "0.0.7", "0.0.6", "0.0.5", "0.0.4", "0.0.3", "0.0.2", "0.0.1"),
+            listOf("0.0.12", "0.0.11", "0.0.10", "0.0.7", "0.0.6", "0.0.5", "0.0.4", "0.0.3", "0.0.2", "0.0.1"),
             versions
         )
         assertEquals("0.0.7", ReleaseNotesRegistry.currentVersion("0.0.7").versionName)
         assertEquals(
-            listOf("0.0.11", "0.0.10", "0.0.6", "0.0.5", "0.0.4", "0.0.3", "0.0.2", "0.0.1"),
+            listOf("0.0.12", "0.0.11", "0.0.10", "0.0.6", "0.0.5", "0.0.4", "0.0.3", "0.0.2", "0.0.1"),
             ReleaseNotesRegistry.previousVersions("0.0.7").map { it.versionName }
         )
         ReleaseNotesRegistry.allVersions.forEach { entry ->

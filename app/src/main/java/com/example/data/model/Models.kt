@@ -448,6 +448,7 @@ data class ResolvedCustomModelRequest(
 
 enum class SettingsSection(val title: String) {
     AI_ENGINE("AI Reflection Engine"),
+    CUSTOM_ITEMS("Custom Feelings & Factors"),
     EXPORT_REPORTS("Export Reports"),
     BACKUP_RESTORE("Backup & Restore"),
     APPEARANCE("Appearance & Color Themes"),
@@ -711,6 +712,104 @@ enum class HolidayThemeId(
     }
 }
 
+enum class AppUiStyle(val label: String, val subtitle: String) {
+    MATERIAL_3("Material 3", "Calm default Material You surfaces & motion"),
+    ONE_UI("OneUI", "Squircle cards, flat tonal layers & thumb-friendly headers"),
+    FROSTED_GLASS("Frosted Glass", "Translucent tinted surfaces with soft blur"),
+    LIQUID_GLASS("Liquid Glass", "Fluid glass with specular rim & edge refraction");
+
+    val isGlassStyle: Boolean
+        get() = this == FROSTED_GLASS || this == LIQUID_GLASS
+
+    companion object {
+        fun fromName(raw: String?): AppUiStyle =
+            entries.firstOrNull { it.name == raw } ?: MATERIAL_3
+    }
+}
+
+data class GlassStyleConfig(
+    val transparency: Float = 0.72f,
+    val blurIntensity: Float = 0.65f,
+    val refractionStrength: Float = 0.50f,
+    val specularHighlight: Float = 0.60f,
+    val tintStrength: Float = 0.45f
+) {
+    fun clamped(): GlassStyleConfig = copy(
+        transparency = transparency.coerceIn(MIN_TRANSPARENCY, MAX_TRANSPARENCY),
+        blurIntensity = blurIntensity.coerceIn(MIN_BLUR, MAX_BLUR),
+        refractionStrength = refractionStrength.coerceIn(0f, 1f),
+        specularHighlight = specularHighlight.coerceIn(0f, 1f),
+        tintStrength = tintStrength.coerceIn(0f, 1f)
+    )
+
+    companion object {
+        const val MIN_TRANSPARENCY = 0.35f
+        const val MAX_TRANSPARENCY = 0.95f
+        const val MIN_BLUR = 0.10f
+        const val MAX_BLUR = 1.00f
+
+        fun defaultFor(style: AppUiStyle): GlassStyleConfig = when (style) {
+            AppUiStyle.LIQUID_GLASS -> GlassStyleConfig(
+                transparency = 0.62f,
+                blurIntensity = 0.75f,
+                refractionStrength = 0.58f,
+                specularHighlight = 0.80f,
+                tintStrength = 0.40f
+            )
+            AppUiStyle.FROSTED_GLASS -> GlassStyleConfig(
+                transparency = 0.74f,
+                blurIntensity = 0.68f,
+                refractionStrength = 0.0f,
+                specularHighlight = 0.50f,
+                tintStrength = 0.48f
+            )
+            else -> GlassStyleConfig()
+        }
+    }
+}
+
+enum class UpdateChannel(val label: String) {
+    PLAY_STORE("Google Play"),
+    GITHUB("GitHub Releases")
+}
+
+data class AppUpdateInfo(
+    val versionName: String,
+    val versionCode: Int? = null,
+    val tagName: String = "",
+    val releaseTitle: String = "",
+    val releaseNotes: String = "",
+    val downloadUrl: String = "",
+    val assetFileName: String = "",
+    val assetSizeBytes: Long = 0L,
+    val sha256Hex: String? = null,
+    val isPreRelease: Boolean = false,
+    val htmlUrl: String = "https://github.com/grandall95/Sonder/releases",
+    val playPriority: Int = 0,
+    val playStalenessDays: Int = 0,
+    val channel: UpdateChannel = UpdateChannel.GITHUB
+)
+
+sealed interface AppUpdateUiState {
+    data object Idle : AppUpdateUiState
+    data object Checking : AppUpdateUiState
+    data class UpToDate(val checkedAtMillis: Long, val channel: UpdateChannel) : AppUpdateUiState
+    data class UpdateAvailable(val info: AppUpdateInfo) : AppUpdateUiState
+    data class Downloading(
+        val info: AppUpdateInfo,
+        val progressPercent: Int,
+        val downloadedBytes: Long,
+        val totalBytes: Long
+    ) : AppUpdateUiState
+    data class ReadyToInstall(
+        val info: AppUpdateInfo,
+        val localApkPath: String? = null,
+        val sha256Verified: Boolean = false,
+        val isPlayFlexibleDownloaded: Boolean = false
+    ) : AppUpdateUiState
+    data class Error(val message: String, val channel: UpdateChannel) : AppUpdateUiState
+}
+
 enum class CustomItemType {
     FEELING,
     FACTOR;
@@ -938,7 +1037,8 @@ data class FeelingItem(
     val name: String,
     val origin: String = "",
     val definition: String = "",
-    val isCustom: Boolean = false
+    val isCustom: Boolean = false,
+    val customItemId: String? = null
 )
 
 data class TemperatureCheck(
@@ -1425,10 +1525,14 @@ data class ScreeningReminderSchedule(
 data class UserPreferences(
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
     val colorPalette: ColorPaletteTheme = ColorPaletteTheme.SAGE_CALM,
+    val uiStyle: AppUiStyle = AppUiStyle.MATERIAL_3,
+    val glassStyleConfig: GlassStyleConfig = GlassStyleConfig(),
     val holidayThemesAutoEnabled: Boolean = true,
     val holidayThemeOverride: HolidayThemeId? = null,
     val amoledTrueBlackEnabled: Boolean = false,
     val amoledOverrideEnabled: Boolean = false,
+    val includePreReleaseUpdates: Boolean = false,
+    val lastUpdateCheckAtMillis: Long = 0L,
     val aiEngineMode: AiEngineMode = AiEngineMode.OFF,
     val lastActiveAiEngineMode: AiEngineMode = AiEngineMode.AUTO_ON_DEVICE_FIRST,
     val aiAssistantName: String = AiModelLabelFormatter.DEFAULT_AI_NAME,

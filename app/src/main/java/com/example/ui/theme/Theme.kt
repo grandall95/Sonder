@@ -14,7 +14,9 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.example.data.model.AppThemeMode
+import com.example.data.model.AppUiStyle
 import com.example.data.model.ColorPaletteTheme
+import com.example.data.model.GlassStyleConfig
 import com.example.data.model.HolidayThemeId
 import java.time.LocalDate
 
@@ -34,6 +36,8 @@ val SonderShapes = Shapes(
 fun SonderTheme(
     themeMode: AppThemeMode = AppThemeMode.SYSTEM,
     palette: ColorPaletteTheme = ColorPaletteTheme.SAGE_CALM,
+    uiStyle: AppUiStyle = AppUiStyle.MATERIAL_3,
+    glassStyleConfig: GlassStyleConfig = GlassStyleConfig(),
     holidayThemesAutoEnabled: Boolean = true,
     holidayThemeOverride: HolidayThemeId? = null,
     amoledTrueBlackEnabled: Boolean = false,
@@ -41,6 +45,7 @@ fun SonderTheme(
 ) {
     val context = LocalContext.current
     val systemDark = isSystemInDarkTheme()
+    val powerSave = rememberIsPowerSaveMode()
     val useDark = when (themeMode) {
         AppThemeMode.SYSTEM -> systemDark
         AppThemeMode.LIGHT -> false
@@ -66,16 +71,23 @@ fun SonderTheme(
 
     val useTrueBlack = useDark && amoledTrueBlackEnabled
     val finalScheme = if (useTrueBlack) baseScheme.toTrueBlackAmoled() else baseScheme
+    val metrics = remember(uiStyle) { metricsForUiStyle(uiStyle) }
+    val shapes = remember(uiStyle) { shapesForUiStyle(uiStyle) }
+    val safeGlassConfig = remember(glassStyleConfig) { glassStyleConfig.clamped() }
 
     CompositionLocalProvider(
         LocalIsDarkTheme provides useDark,
         LocalIsTrueBlackAmoled provides useTrueBlack,
-        LocalActiveHolidayTheme provides effectiveHoliday
+        LocalActiveHolidayTheme provides effectiveHoliday,
+        LocalAppUiStyle provides uiStyle,
+        LocalGlassStyleConfig provides safeGlassConfig,
+        LocalUiStyleMetrics provides metrics,
+        LocalIsPowerSaveMode provides powerSave
     ) {
         MaterialTheme(
             colorScheme = finalScheme,
             typography = Typography,
-            shapes = SonderShapes,
+            shapes = shapes,
             content = content
         )
     }
