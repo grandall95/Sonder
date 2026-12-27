@@ -265,6 +265,41 @@ class SonderRepository(context: Context) {
         return item
     }
 
+    /**
+     * Updates a custom feeling or factor in the picker catalog only.
+     * Existing check-ins and daily entries intentionally retain their original logged labels.
+     */
+    suspend fun updateCustomItem(
+        id: String,
+        name: String,
+        definition: String
+    ): Result<CustomItem> = runCatching {
+        val cleanName = name.trim().take(80)
+        require(cleanName.isNotEmpty()) { "Name cannot be empty." }
+        val existing = dao.getAllCustomItems().firstOrNull { it.id == id }
+            ?: error("Custom item not found.")
+        val duplicate = dao.getAllCustomItems().any {
+            it.id != id &&
+                it.itemType == existing.itemType &&
+                it.name.equals(cleanName, ignoreCase = true)
+        }
+        require(!duplicate) { "A custom item named \"$cleanName\" already exists." }
+        val updated = existing.copy(
+            name = cleanName,
+            definition = definition.trim().take(400)
+        )
+        dao.upsertCustomItem(updated)
+        updated.toDomain()
+    }
+
+    /**
+     * Deletes a custom feeling or factor from the picker catalog only.
+     * Historical check-ins and daily entries remain untouched.
+     */
+    suspend fun deleteCustomItem(id: String) {
+        dao.deleteCustomItem(id)
+    }
+
     suspend fun createFullBackupJson(
         prefsRepository: PreferencesRepository,
         encrypted: Boolean,

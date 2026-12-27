@@ -57,6 +57,10 @@ import com.example.ui.components.MarkdownText
 import com.example.ui.components.SmileyFaceBadge
 import com.example.ui.theme.LocalActiveHolidayTheme
 import androidx.compose.material.icons.outlined.Celebration
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import com.example.ui.components.SonderFloatingNavBottomClearance
+import com.example.ui.theme.LocalUiStyleMetrics
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -72,8 +76,10 @@ fun TodayScreen(
     onStartAssessment: (AssessmentType) -> Unit,
     onDeleteCheckIn: (String) -> Unit,
     onOpenAiSettings: () -> Unit,
+    listState: LazyListState = rememberLazyListState(),
     modifier: Modifier = Modifier
 ) {
+    val metrics = LocalUiStyleMetrics.current
     val greeting = remember {
         when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
             in 5..11 -> "Good morning"
@@ -88,11 +94,17 @@ fun TodayScreen(
 
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
                 .widthIn(max = 680.dp),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            contentPadding = PaddingValues(
+                start = 20.dp,
+                end = 20.dp,
+                top = if (metrics.useGenerousHeader) 28.dp else 20.dp,
+                bottom = SonderFloatingNavBottomClearance
+            ),
+            verticalArrangement = Arrangement.spacedBy(metrics.sectionSpacing)
         ) {
             // Minimalist Editorial Header + AI Engine Status Pill
             item {

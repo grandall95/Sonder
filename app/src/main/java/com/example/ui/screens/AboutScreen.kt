@@ -9,23 +9,39 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Code
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.NewReleases
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Shop
 import androidx.compose.material.icons.outlined.SystemUpdate
+import androidx.compose.material.icons.outlined.VerifiedUser
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,14 +49,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.BuildConfig
+import com.example.data.model.AppUpdateInfo
+import com.example.data.model.AppUpdateUiState
+import com.example.data.model.UpdateChannel
+import com.example.data.update.GITHUB_RELEASES_URL
+import com.example.data.update.GitHubUpdateClient
 import com.example.ui.components.ReleaseNotesDialog
+import java.text.DateFormat
+import java.util.Date
 
 private const val DEVELOPER_WEBSITE_URL = "https://www.gagerandall.page/"
 
@@ -57,6 +79,11 @@ private val openSourceCredits = listOf(
         description = "Declarative Android UI toolkit and Material Design 3 components by Google / AndroidX."
     ),
     OpenSourceCredit(
+        name = "Google Play In-App Updates",
+        license = "Google Play Terms",
+        description = "Native Play Store update checks and Flexible/Immediate update flows via AppUpdateManager."
+    ),
+    OpenSourceCredit(
         name = "AndroidX Room, DataStore, Biometric & Lifecycle",
         license = "Apache License 2.0",
         description = "On-device SQLite persistence, preferences storage, biometric authentication, and lifecycle APIs."
@@ -69,7 +96,7 @@ private val openSourceCredits = listOf(
     OpenSourceCredit(
         name = "Square OkHttp",
         license = "Apache License 2.0",
-        description = "Modern HTTP client used exclusively for optional Bring-Your-Own-Key (BYOK) AI providers."
+        description = "Modern HTTPS client used for optional BYOK AI providers and native GitHub release checks."
     ),
     OpenSourceCredit(
         name = "Google ML Kit GenAI Prompt API",
@@ -90,7 +117,19 @@ private val openSourceCredits = listOf(
 
 @Composable
 fun AboutScreen(
+    updateChannel: UpdateChannel = UpdateChannel.GITHUB,
+    updateState: AppUpdateUiState = AppUpdateUiState.Idle,
+    includePreReleases: Boolean = false,
+    onToggleIncludePreReleases: (Boolean) -> Unit = {},
+    onCheckForUpdates: () -> Unit = {},
+    onStartPlayUpdate: () -> Unit = {},
+    onCompletePlayFlexibleUpdate: () -> Unit = {},
+    onDownloadGitHubUpdate: (AppUpdateInfo) -> Unit = {},
+    onCancelGitHubDownload: () -> Unit = {},
+    onInstallDownloadedApk: (String) -> Unit = {},
     onShowMessage: (String) -> Unit,
+    listState: LazyListState = rememberLazyListState(),
+    enableBackHandler: Boolean = true,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -126,11 +165,13 @@ fun AboutScreen(
 
     SettingsDetailScaffold(
         title = "About",
-        subtitle = "Sonder · Private Emotional Wellness",
+        subtitle = "Sonder · v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+        listState = listState,
+        enableBackHandler = enableBackHandler,
         onBack = onBack
     ) {
         // Developer Card
-        item {
+        item(key = "about_developer") {
             SettingsSectionCard(title = "Developer") {
                 Text(
                     text = "Sonder is crafted as a calm, private, local-first companion for emotional check-ins, journaling, and personal reflection.",
@@ -195,9 +236,267 @@ fun AboutScreen(
         }
 
         // Check for Updates Card
-        item {
+        item(key = "about_updates") {
             SettingsSectionCard(title = "Check for Updates") {
-                // Google Play Store
+                // Active installer update status & actions
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = when (updateState) {
+                        is AppUpdateUiState.UpdateAvailable,
+                        is AppUpdateUiState.ReadyToInstall ->
+                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                        is AppUpdateUiState.Error ->
+                            MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f)
+                        else -> MaterialTheme.colorScheme.surfaceContainerLow
+                    },
+                    border = BorderStroke(
+                        1.dp,
+                        when (updateState) {
+                            is AppUpdateUiState.UpdateAvailable,
+                            is AppUpdateUiState.ReadyToInstall ->
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+                            is AppUpdateUiState.Error ->
+                                MaterialTheme.colorScheme.error.copy(alpha = 0.35f)
+                            else -> MaterialTheme.colorScheme.outlineVariant
+                        }
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("about_update_status_card")
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Update Channel: ${updateChannel.label}",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Text(
+                                    text = "Installed: v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            UpdateStatusBadge(updateState = updateState)
+                        }
+
+                        when (updateState) {
+                            is AppUpdateUiState.Idle -> Unit
+                            is AppUpdateUiState.Checking -> {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(16.dp),
+                                        strokeWidth = 2.dp
+                                    )
+                                    Text(
+                                        text = "Checking ${updateChannel.label} for a newer version…",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                            is AppUpdateUiState.UpToDate -> {
+                                val checkedText = remember(updateState.checkedAtMillis) {
+                                    DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
+                                        .format(Date(updateState.checkedAtMillis))
+                                }
+                                Text(
+                                    text = "You're on the newest version · Last checked $checkedText",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            is AppUpdateUiState.UpdateAvailable -> {
+                                val info = updateState.info
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text(
+                                        text = "${info.releaseTitle.ifBlank { "Sonder v${info.versionName}" }}" +
+                                            if (info.isPreRelease) " (Pre-release)" else "",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                    if (info.releaseNotes.isNotBlank()) {
+                                        Text(
+                                            text = info.releaseNotes.take(400),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    if (updateChannel == UpdateChannel.PLAY_STORE) {
+                                        Button(
+                                            onClick = onStartPlayUpdate,
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .testTag("about_start_play_update_button")
+                                        ) {
+                                            Icon(Icons.Outlined.SystemUpdate, contentDescription = null, modifier = Modifier.size(18.dp))
+                                            Spacer(modifier = Modifier.width(8.dp))
+                                            Text("Update via Google Play")
+                                        }
+                                    } else {
+                                        val sizeLabel = if (info.assetSizeBytes > 0L) {
+                                            " (%.1f MB)".format(info.assetSizeBytes / (1024f * 1024f))
+                                        } else ""
+                                        Button(
+                                            onClick = { onDownloadGitHubUpdate(info) },
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .testTag("about_download_github_update_button")
+                                        ) {
+                                            Icon(Icons.Outlined.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                                            Spacer(modifier = Modifier.width(8.dp))
+                                            Text("Download & Update v${info.versionName}$sizeLabel")
+                                        }
+                                    }
+                                }
+                            }
+                            is AppUpdateUiState.Downloading -> {
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text(
+                                        text = "Downloading v${updateState.info.versionName}… ${updateState.progressPercent}%",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                    LinearProgressIndicator(
+                                        progress = { updateState.progressPercent / 100f },
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                    if (updateChannel == UpdateChannel.GITHUB) {
+                                        TextButton(onClick = onCancelGitHubDownload) {
+                                            Text("Cancel download")
+                                        }
+                                    }
+                                }
+                            }
+                            is AppUpdateUiState.ReadyToInstall -> {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    if (updateState.isPlayFlexibleDownloaded) {
+                                        Text(
+                                            text = "Google Play finished downloading the update. Restart Sonder to complete installation.",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        Button(
+                                            onClick = onCompletePlayFlexibleUpdate,
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .testTag("about_complete_play_update_button")
+                                        ) {
+                                            Text("Restart & Install Update")
+                                        }
+                                    } else if (updateState.localApkPath != null) {
+                                        val canInstall = GitHubUpdateClient.canRequestPackageInstalls(context)
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Outlined.VerifiedUser,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                            Text(
+                                                text = if (updateState.sha256Verified) {
+                                                    "SHA-256 verified · Ready to install v${updateState.info.versionName}"
+                                                } else {
+                                                    "Ready to install v${updateState.info.versionName}"
+                                                },
+                                                style = MaterialTheme.typography.bodySmall,
+                                                fontWeight = FontWeight.Medium
+                                            )
+                                        }
+                                        if (!canInstall) {
+                                            Text(
+                                                text = "Permission required: allow Sonder to install updates from Android Settings.",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                        Button(
+                                            onClick = { onInstallDownloadedApk(updateState.localApkPath) },
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .testTag("about_install_github_apk_button")
+                                        ) {
+                                            Text(if (canInstall) "Install Update" else "Allow & Install Update")
+                                        }
+                                    }
+                                }
+                            }
+                            is AppUpdateUiState.Error -> {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.ErrorOutline,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.error,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Text(
+                                        text = updateState.message,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.error
+                                    )
+                                }
+                            }
+                        }
+
+                        if (updateChannel == UpdateChannel.GITHUB) {
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                                    Text(
+                                        text = "Include pre-releases",
+                                        style = MaterialTheme.typography.labelLarge
+                                    )
+                                    Text(
+                                        text = "Receive beta/RC builds published on GitHub Releases.",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Switch(
+                                    checked = includePreReleases,
+                                    onCheckedChange = onToggleIncludePreReleases,
+                                    modifier = Modifier.testTag("about_include_prereleases_switch")
+                                )
+                            }
+                        }
+
+                        OutlinedButton(
+                            onClick = onCheckForUpdates,
+                            enabled = updateState !is AppUpdateUiState.Checking &&
+                                updateState !is AppUpdateUiState.Downloading,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("about_check_for_updates_button")
+                        ) {
+                            Icon(Icons.Outlined.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Check for Updates")
+                        }
+                    }
+                }
+
+                // Google Play Store Listing (always tappable)
                 Surface(
                     shape = RoundedCornerShape(16.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -225,7 +524,7 @@ fun AboutScreen(
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                text = "Open Sonder's store listing to check for updates.",
+                                text = "Open Sonder's store listing to view or update.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -239,14 +538,19 @@ fun AboutScreen(
                     }
                 }
 
-                // GitHub (Coming Soon)
+                // GitHub Releases (now live & always tappable)
                 Surface(
                     shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.65f),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .alpha(0.72f)
+                        .clickable {
+                            openExternalUrl(
+                                url = GITHUB_RELEASES_URL,
+                                fallbackMessage = "Could not open browser for GitHub Releases."
+                            )
+                        }
                         .testTag("about_updates_github")
                 ) {
                     Row(
@@ -257,36 +561,30 @@ fun AboutScreen(
                         Icon(
                             imageVector = Icons.Outlined.SystemUpdate,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(22.dp)
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "GitHub Releases",
                                 style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                text = "Direct release downloads and changelog feed.",
+                                text = "github.com/grandall95/Sonder/releases",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.primary
                             )
                         }
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = MaterialTheme.colorScheme.secondaryContainer
-                        ) {
-                            Text(
-                                text = "Coming Soon",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
-                            )
-                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
+                            contentDescription = "Open GitHub Releases",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp)
+                        )
                     }
                 }
+
                 // Release Notes (Current + Previous Versions)
                 Surface(
                     shape = RoundedCornerShape(16.dp),
@@ -332,7 +630,7 @@ fun AboutScreen(
         }
 
         // Open-Source Credits Card
-        item {
+        item(key = "about_credits") {
             SettingsSectionCard(title = "Open-Source Credits") {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -396,3 +694,75 @@ fun AboutScreen(
         ReleaseNotesDialog(onDismiss = { showReleaseNotes = false })
     }
 }
+
+@Composable
+private fun UpdateStatusBadge(updateState: AppUpdateUiState) {
+    val (label, containerColor, contentColor, icon) = when (updateState) {
+        is AppUpdateUiState.UpToDate -> Quad(
+            "Newest version",
+            MaterialTheme.colorScheme.primaryContainer,
+            MaterialTheme.colorScheme.onPrimaryContainer,
+            Icons.Outlined.CheckCircle
+        )
+        is AppUpdateUiState.UpdateAvailable -> Quad(
+            "Update available",
+            MaterialTheme.colorScheme.primary,
+            MaterialTheme.colorScheme.onPrimary,
+            Icons.Outlined.SystemUpdate
+        )
+        is AppUpdateUiState.ReadyToInstall -> Quad(
+            "Ready to install",
+            MaterialTheme.colorScheme.primary,
+            MaterialTheme.colorScheme.onPrimary,
+            Icons.Outlined.VerifiedUser
+        )
+        is AppUpdateUiState.Downloading -> Quad(
+            "${updateState.progressPercent}%",
+            MaterialTheme.colorScheme.secondaryContainer,
+            MaterialTheme.colorScheme.onSecondaryContainer,
+            Icons.Outlined.Download
+        )
+        is AppUpdateUiState.Checking -> Quad(
+            "Checking",
+            MaterialTheme.colorScheme.surfaceContainerHigh,
+            MaterialTheme.colorScheme.onSurfaceVariant,
+            null
+        )
+        is AppUpdateUiState.Error -> Quad(
+            "Unavailable",
+            MaterialTheme.colorScheme.errorContainer,
+            MaterialTheme.colorScheme.onErrorContainer,
+            Icons.Outlined.ErrorOutline
+        )
+        AppUpdateUiState.Idle -> return
+    }
+
+    Surface(
+        shape = RoundedCornerShape(999.dp),
+        color = containerColor,
+        modifier = Modifier.testTag("about_update_status_badge")
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            if (icon != null) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = contentColor,
+                    modifier = Modifier.size(13.dp)
+                )
+            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = contentColor
+            )
+        }
+    }
+}
+
+private data class Quad<A, B, C, D>(val a: A, val b: B, val c: C, val d: D)

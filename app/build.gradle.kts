@@ -13,8 +13,8 @@ android {
     applicationId = "com.aistudio.sonder.kvnqmr"
     minSdk = 26
     targetSdk = 37
-    versionCode = 11
-    versionName = "0.0.11"
+    versionCode = 12
+    versionName = "0.0.12"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -89,6 +89,8 @@ dependencies {
   implementation(libs.androidx.documentfile)
   implementation(libs.androidx.work.runtime.ktx)
   implementation(libs.pdfbox.android)
+  implementation(libs.play.app.update)
+  implementation(libs.play.app.update.ktx)
   implementation(libs.androidx.lifecycle.runtime.compose)
   implementation(libs.androidx.lifecycle.runtime.ktx)
   implementation(libs.androidx.lifecycle.viewmodel.compose)

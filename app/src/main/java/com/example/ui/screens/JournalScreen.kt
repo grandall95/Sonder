@@ -72,6 +72,11 @@ import com.example.ui.SonderUiState
 import com.example.ui.components.MarkdownText
 import com.example.ui.components.SmileyFaceBadge
 import java.text.SimpleDateFormat
+import androidx.compose.foundation.background
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import com.example.ui.components.PredictiveBackOverlayContainer
+import com.example.ui.components.SonderFloatingNavBottomClearance
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -96,67 +101,91 @@ fun JournalScreen(
     onDownloadNano: () -> Unit,
     onOpenCustomAiSetup: () -> Unit,
     onOpenAiSettings: () -> Unit,
+    archiveListState: LazyListState = rememberLazyListState(),
     modifier: Modifier = Modifier
 ) {
     var pendingDeleteEntry by remember { mutableStateOf<JournalEntry?>(null) }
     var newEntryModalDateKey by remember { mutableStateOf<String?>(null) }
+    val dayListStates = remember { mutableMapOf<String, LazyListState>() }
 
     val activeEntry = state.activeJournalEntry
     val selectedDateKey = state.selectedJournalDateKey
 
     Box(modifier = modifier.fillMaxSize()) {
-        when {
-            activeEntry != null -> {
-                when (activeEntry.style) {
-                    JournalStyle.CONVERSATIONAL -> ConversationalEntryEditor(
-                        entry = activeEntry,
+        // Always keep Archive mounted beneath Day Detail / Entry Editors so scroll offset is retained and visible on Predictive Back peek
+        JournalDaysArchiveView(
+            state = state,
+            listState = archiveListState,
+            onOpenDate = onOpenDate,
+            onCreateNewEntry = { newEntryModalDateKey = state.todayKey },
+            onOpenAiSettings = onOpenAiSettings
+        )
+
+        if (selectedDateKey != null) {
+            val dayState = dayListStates.getOrPut(selectedDateKey) { LazyListState() }
+            PredictiveBackOverlayContainer(
+                enabled = activeEntry == null,
+                onBack = onOpenArchive
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.background)
+                ) {
+                    JournalDayDetailView(
+                        dateKey = selectedDateKey,
                         state = state,
-                        onBack = onCloseEntry,
-                        onRequestDelete = { pendingDeleteEntry = activeEntry },
-                        onSelectReflectionFocus = onSelectReflectionFocus,
-                        onSendMessage = { text -> onSendMessage(activeEntry.id, activeEntry.dateKey, text) },
-                        onSaveManualNote = { text -> onSaveManualNote(activeEntry.id, activeEntry.dateKey, text) },
-                        onDownloadNano = onDownloadNano,
-                        onOpenCustomAiSetup = onOpenCustomAiSetup,
+                        listState = dayState,
+                        onBack = onOpenArchive,
+                        onOpenEntry = { entry -> onOpenEntry(entry.id, entry.dateKey) },
+                        onAddEntryForDate = { newEntryModalDateKey = selectedDateKey },
+                        onRequestDeleteEntry = { entry -> pendingDeleteEntry = entry },
+                        onGenerateDayTakeaway = { onGenerateDayTakeaway(selectedDateKey) },
                         onOpenAiSettings = onOpenAiSettings
-                    )
-                    JournalStyle.OPEN_ENDED -> OpenEndedEntryEditor(
-                        entry = activeEntry,
-                        todayKey = state.todayKey,
-                        onSave = onUpdateEntry,
-                        onBack = onCloseEntry,
-                        onRequestDelete = { pendingDeleteEntry = activeEntry }
-                    )
-                    JournalStyle.PROMPT_BASED -> PromptBasedEntryEditor(
-                        entry = activeEntry,
-                        state = state,
-                        onSave = onUpdateEntry,
-                        onBack = onCloseEntry,
-                        onRequestDelete = { pendingDeleteEntry = activeEntry }
                     )
                 }
             }
+        }
 
-            selectedDateKey != null -> {
-                JournalDayDetailView(
-                    dateKey = selectedDateKey,
-                    state = state,
-                    onBack = onOpenArchive,
-                    onOpenEntry = { entry -> onOpenEntry(entry.id, entry.dateKey) },
-                    onAddEntryForDate = { newEntryModalDateKey = selectedDateKey },
-                    onRequestDeleteEntry = { entry -> pendingDeleteEntry = entry },
-                    onGenerateDayTakeaway = { onGenerateDayTakeaway(selectedDateKey) },
-                    onOpenAiSettings = onOpenAiSettings
-                )
-            }
-
-            else -> {
-                JournalDaysArchiveView(
-                    state = state,
-                    onOpenDate = onOpenDate,
-                    onCreateNewEntry = { newEntryModalDateKey = state.todayKey },
-                    onOpenAiSettings = onOpenAiSettings
-                )
+        if (activeEntry != null) {
+            PredictiveBackOverlayContainer(
+                enabled = false, // Editors manage draft-saving BackHandler directly
+                onBack = onCloseEntry
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.background)
+                ) {
+                    when (activeEntry.style) {
+                        JournalStyle.CONVERSATIONAL -> ConversationalEntryEditor(
+                            entry = activeEntry,
+                            state = state,
+                            onBack = onCloseEntry,
+                            onRequestDelete = { pendingDeleteEntry = activeEntry },
+                            onSelectReflectionFocus = onSelectReflectionFocus,
+                            onSendMessage = { text -> onSendMessage(activeEntry.id, activeEntry.dateKey, text) },
+                            onSaveManualNote = { text -> onSaveManualNote(activeEntry.id, activeEntry.dateKey, text) },
+                            onDownloadNano = onDownloadNano,
+                            onOpenCustomAiSetup = onOpenCustomAiSetup,
+                            onOpenAiSettings = onOpenAiSettings
+                        )
+                        JournalStyle.OPEN_ENDED -> OpenEndedEntryEditor(
+                            entry = activeEntry,
+                            todayKey = state.todayKey,
+                            onSave = onUpdateEntry,
+                            onBack = onCloseEntry,
+                            onRequestDelete = { pendingDeleteEntry = activeEntry }
+                        )
+                        JournalStyle.PROMPT_BASED -> PromptBasedEntryEditor(
+                            entry = activeEntry,
+                            state = state,
+                            onSave = onUpdateEntry,
+                            onBack = onCloseEntry,
+                            onRequestDelete = { pendingDeleteEntry = activeEntry }
+                        )
+                    }
+                }
             }
         }
     }
@@ -220,6 +249,7 @@ fun JournalScreen(
 @Composable
 private fun JournalDaysArchiveView(
     state: SonderUiState,
+    listState: LazyListState = rememberLazyListState(),
     onOpenDate: (String) -> Unit,
     onCreateNewEntry: () -> Unit,
     onOpenAiSettings: () -> Unit
@@ -237,10 +267,11 @@ private fun JournalDaysArchiveView(
 
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
                 .widthIn(max = 680.dp),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 96.dp),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp, bottom = SonderFloatingNavBottomClearance),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
@@ -441,6 +472,7 @@ private fun JournalDaysArchiveView(
 private fun JournalDayDetailView(
     dateKey: String,
     state: SonderUiState,
+    listState: LazyListState = rememberLazyListState(),
     onBack: () -> Unit,
     onOpenEntry: (JournalEntry) -> Unit,
     onAddEntryForDate: () -> Unit,
@@ -448,7 +480,10 @@ private fun JournalDayDetailView(
     onGenerateDayTakeaway: () -> Unit,
     onOpenAiSettings: () -> Unit
 ) {
-    BackHandler(onBack = onBack)
+    val overlayHandlesBack = com.example.ui.components.LocalOverlayHandlesBack.current
+    if (!overlayHandlesBack) {
+        BackHandler(onBack = onBack)
+    }
 
     val dayDaily = state.allDailyEntries.firstOrNull { it.dateKey == dateKey }
     val dayChecks = state.allCheckIns.filter { it.dateKey == dateKey }
@@ -462,10 +497,11 @@ private fun JournalDayDetailView(
 
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
                 .widthIn(max = 680.dp),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 96.dp),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = SonderFloatingNavBottomClearance),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             // Top Header

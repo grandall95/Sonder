@@ -68,7 +68,10 @@ fun AssessmentScreen(
     onOpenResources: () -> Unit,
     onDone: () -> Unit
 ) {
-    BackHandler(onBack = onDone)
+    val overlayHandlesBack = com.example.ui.components.LocalOverlayHandlesBack.current
+    if (!overlayHandlesBack) {
+        BackHandler(onBack = onDone)
+    }
 
     val questions = remember(type) { AssessmentQuestions.itemsFor(type) }
     val answers = remember(type) {

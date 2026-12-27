@@ -24,9 +24,12 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -67,6 +70,8 @@ fun FeelingsPickerSheet(
     selectedFeelings: List<String>,
     onToggleFeeling: (String) -> Unit,
     onAddCustomFeeling: (name: String, definition: String) -> Unit,
+    onUpdateCustomFeeling: ((id: String, name: String, definition: String) -> Unit)? = null,
+    onDeleteCustomFeeling: ((id: String) -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -75,6 +80,8 @@ fun FeelingsPickerSheet(
     var selectedLetter by remember { mutableStateOf<Char?>(null) }
     var inspectedFeeling by remember { mutableStateOf<FeelingItem?>(null) }
     var showAddCustomDialog by remember { mutableStateOf(false) }
+    var editingFeeling by remember { mutableStateOf<FeelingItem?>(null) }
+    var deletingFeeling by remember { mutableStateOf<FeelingItem?>(null) }
 
     val customFeelings = remember(allFeelings) {
         allFeelings.filter { it.isCustom }
@@ -327,7 +334,13 @@ fun FeelingsPickerSheet(
                             item = item,
                             isSelected = isSelected,
                             onToggle = { onToggleFeeling(item.name) },
-                            onInspect = { inspectedFeeling = item }
+                            onInspect = { inspectedFeeling = item },
+                            onEdit = if (item.isCustom && item.customItemId != null && onUpdateCustomFeeling != null) {
+                                { editingFeeling = item }
+                            } else null,
+                            onDelete = if (item.isCustom && item.customItemId != null && onDeleteCustomFeeling != null) {
+                                { deletingFeeling = item }
+                            } else null
                         )
                     }
                 }
@@ -336,6 +349,7 @@ fun FeelingsPickerSheet(
     }
 
     inspectedFeeling?.let { feeling ->
+        val canManage = feeling.isCustom && feeling.customItemId != null
         AlertDialog(
             onDismissRequest = { inspectedFeeling = null },
             title = {
@@ -347,14 +361,52 @@ fun FeelingsPickerSheet(
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary
                         )
+                    } else if (feeling.isCustom) {
+                        Text(
+                            text = "Custom feeling",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.secondary
+                        )
                     }
                 }
             },
             text = {
-                Text(
-                    text = feeling.definition.ifBlank { "Custom personal feeling added by you." },
-                    style = MaterialTheme.typography.bodyMedium
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = feeling.definition.ifBlank { "Custom personal feeling added by you." },
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    if (canManage && (onUpdateCustomFeeling != null || onDeleteCustomFeeling != null)) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (onUpdateCustomFeeling != null) {
+                                OutlinedButton(onClick = {
+                                    inspectedFeeling = null
+                                    editingFeeling = feeling
+                                }) {
+                                    Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text("Edit")
+                                }
+                            }
+                            if (onDeleteCustomFeeling != null) {
+                                TextButton(onClick = {
+                                    inspectedFeeling = null
+                                    deletingFeeling = feeling
+                                }) {
+                                    Icon(
+                                        Icons.Outlined.DeleteOutline,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.error,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                                }
+                            }
+                        }
+                    }
+                }
             },
             confirmButton = {
                 val isSelected = selectedFeelings.any { it.equals(feeling.name, ignoreCase = true) }
@@ -387,6 +439,45 @@ fun FeelingsPickerSheet(
             onDismiss = { showAddCustomDialog = false }
         )
     }
+
+    editingFeeling?.let { feeling ->
+        val id = feeling.customItemId
+        if (id != null && onUpdateCustomFeeling != null) {
+            AddCustomItemDialog(
+                title = "Edit Custom Feeling",
+                nameLabel = "Feeling or mood name",
+                definitionLabel = "What does it feel like to you? (optional)",
+                initialName = feeling.name,
+                initialDefinition = feeling.definition,
+                confirmLabel = "Save",
+                noteText = "Past check-ins and daily entries keep their original logged labels.",
+                onConfirm = { name, def ->
+                    onUpdateCustomFeeling(id, name, def)
+                    editingFeeling = null
+                },
+                onDismiss = { editingFeeling = null }
+            )
+        } else {
+            editingFeeling = null
+        }
+    }
+
+    deletingFeeling?.let { feeling ->
+        val id = feeling.customItemId
+        if (id != null && onDeleteCustomFeeling != null) {
+            DeleteCustomItemConfirmDialog(
+                itemName = feeling.name,
+                itemLabel = "feeling",
+                onConfirm = {
+                    onDeleteCustomFeeling(id)
+                    deletingFeeling = null
+                },
+                onDismiss = { deletingFeeling = null }
+            )
+        } else {
+            deletingFeeling = null
+        }
+    }
 }
 
 @Composable
@@ -394,7 +485,9 @@ private fun FeelingRowCard(
     item: FeelingItem,
     isSelected: Boolean,
     onToggle: () -> Unit,
-    onInspect: () -> Unit
+    onInspect: () -> Unit,
+    onEdit: (() -> Unit)? = null,
+    onDelete: (() -> Unit)? = null
 ) {
     Surface(
         shape = RoundedCornerShape(16.dp),
@@ -418,7 +511,7 @@ private fun FeelingRowCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 14.dp, top = 10.dp, bottom = 10.dp, end = 6.dp),
+                .padding(start = 14.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
@@ -431,7 +524,10 @@ private fun FeelingRowCard(
                             MaterialTheme.colorScheme.onPrimaryContainer
                         } else {
                             MaterialTheme.colorScheme.onSurface
-                        }
+                        },
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
                     if (item.origin.isNotBlank()) {
                         Spacer(modifier = Modifier.width(6.dp))
@@ -468,14 +564,48 @@ private fun FeelingRowCard(
                     Icons.Default.Check,
                     contentDescription = "Selected",
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(horizontal = 4.dp)
+                    modifier = Modifier.padding(horizontal = 2.dp)
                 )
             }
-            IconButton(onClick = onInspect) {
+            if (onEdit != null) {
+                IconButton(
+                    onClick = onEdit,
+                    modifier = Modifier
+                        .size(36.dp)
+                        .testTag("edit_feeling_${item.name.lowercase().replace(" ", "_")}")
+                ) {
+                    Icon(
+                        Icons.Outlined.Edit,
+                        contentDescription = "Edit ${item.name}",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+            if (onDelete != null) {
+                IconButton(
+                    onClick = onDelete,
+                    modifier = Modifier
+                        .size(36.dp)
+                        .testTag("delete_feeling_${item.name.lowercase().replace(" ", "_")}")
+                ) {
+                    Icon(
+                        Icons.Outlined.DeleteOutline,
+                        contentDescription = "Delete ${item.name}",
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+            IconButton(
+                onClick = onInspect,
+                modifier = Modifier.size(36.dp)
+            ) {
                 Icon(
                     Icons.Outlined.Info,
                     contentDescription = "Read definition of ${item.name}",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(19.dp)
                 )
             }
         }
@@ -488,11 +618,14 @@ fun AddCustomItemDialog(
     nameLabel: String,
     definitionLabel: String,
     initialName: String = "",
+    initialDefinition: String = "",
+    confirmLabel: String = "Add",
+    noteText: String? = null,
     onConfirm: (name: String, definition: String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var name by remember { mutableStateOf(initialName) }
-    var definition by remember { mutableStateOf("") }
+    var name by remember(initialName) { mutableStateOf(initialName) }
+    var definition by remember(initialDefinition) { mutableStateOf(initialDefinition) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -516,6 +649,13 @@ fun AddCustomItemDialog(
                     maxLines = 4,
                     modifier = Modifier.fillMaxWidth()
                 )
+                if (!noteText.isNullOrBlank()) {
+                    Text(
+                        text = noteText,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         },
         confirmButton = {
@@ -524,7 +664,49 @@ fun AddCustomItemDialog(
                 enabled = name.isNotBlank(),
                 modifier = Modifier.testTag("custom_item_save_button")
             ) {
-                Text("Add")
+                Text(confirmLabel)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        }
+    )
+}
+
+@Composable
+fun DeleteCustomItemConfirmDialog(
+    itemName: String,
+    itemLabel: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = "Delete \"$itemName\"?",
+                style = MaterialTheme.typography.headlineSmall
+            )
+        },
+        text = {
+            Text(
+                text = "This removes the custom $itemLabel from your picker catalog. Past check-ins and daily entries will keep their original labels.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        },
+        confirmButton = {
+            Button(
+                onClick = onConfirm,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError
+                ),
+                modifier = Modifier.testTag("confirm_delete_custom_item_button")
+            ) {
+                Text("Delete")
             }
         },
         dismissButton = {

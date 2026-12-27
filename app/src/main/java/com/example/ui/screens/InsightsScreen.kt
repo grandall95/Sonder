@@ -52,6 +52,10 @@ import com.example.ui.components.FrequencyBarList
 import com.example.ui.components.MarkdownText
 import com.example.ui.components.MoodAndTemperatureChart
 import java.time.LocalDate
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import com.example.ui.components.SonderFloatingNavBottomClearance
+import com.example.ui.theme.LocalUiStyleMetrics
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -63,8 +67,10 @@ fun InsightsScreen(
     onStartAssessment: (AssessmentType) -> Unit,
     onOpenCustomAiSetup: () -> Unit,
     onOpenAiSettings: () -> Unit,
+    listState: LazyListState = rememberLazyListState(),
     modifier: Modifier = Modifier
 ) {
+    val metrics = LocalUiStyleMetrics.current
     val cutoffKey = remember(state.trendWindowDays) {
         LocalDate.now().minusDays((state.trendWindowDays - 1).toLong())
             .format(DateTimeFormatter.ISO_LOCAL_DATE)
@@ -119,11 +125,17 @@ fun InsightsScreen(
 
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
                 .widthIn(max = 680.dp),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp)
+            contentPadding = PaddingValues(
+                start = 20.dp,
+                end = 20.dp,
+                top = if (metrics.useGenerousHeader) 28.dp else 20.dp,
+                bottom = SonderFloatingNavBottomClearance
+            ),
+            verticalArrangement = Arrangement.spacedBy(metrics.sectionSpacing)
         ) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

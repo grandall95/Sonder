@@ -29,6 +29,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -38,6 +40,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.BlurOn
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.DateRange
@@ -46,13 +49,17 @@ import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.EventRepeat
 import androidx.compose.material.icons.outlined.Fingerprint
+import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.Style
 import androidx.compose.material.icons.outlined.Thermostat
 import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -74,6 +81,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -110,6 +118,7 @@ import com.example.data.model.AiEngineMode
 import com.example.data.model.AiModelLabelFormatter
 import com.example.data.model.AppLockMethod
 import com.example.data.model.AppThemeMode
+import com.example.data.model.AppUiStyle
 import com.example.data.model.AssessmentType
 import com.example.data.model.AutoExportSettings
 import com.example.data.model.ColorPaletteTheme
@@ -121,6 +130,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.outlined.Celebration
 import androidx.compose.material.icons.outlined.Mood
 import com.example.data.model.ExportPresetRange
+import com.example.data.model.GlassStyleConfig
 import com.example.data.model.HolidayThemeId
 import com.example.data.model.NotificationScheduleConfig
 import com.example.data.model.NotificationSoundSelection
@@ -135,7 +145,12 @@ import kotlinx.coroutines.launch
 import com.example.ui.components.ReleaseNotesDialog
 import com.example.ui.theme.AmoledDisplayHelper
 import com.example.ui.theme.HolidayThemeResolver
+import com.example.ui.theme.LocalAppUiStyle
 import com.example.ui.theme.LocalIsDarkTheme
+import com.example.ui.theme.LocalUiStyleMetrics
+import com.example.ui.theme.SonderAmbientBackdrop
+import com.example.ui.theme.SonderGlassPreviewCard
+import com.example.ui.theme.SonderStyledCard
 import java.time.Instant
 import java.time.LocalDate
 import java.time.Year
@@ -143,68 +158,98 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SettingsDetailScaffold(
     title: String,
     subtitle: String? = null,
+    listState: LazyListState = rememberLazyListState(),
+    enableBackHandler: Boolean = true,
     onBack: () -> Unit,
     content: LazyListScope.() -> Unit
 ) {
-    BackHandler(onBack = onBack)
+    val overlayHandlesBack = com.example.ui.components.LocalOverlayHandlesBack.current
+    if (enableBackHandler && !overlayHandlesBack) {
+        BackHandler(onBack = onBack)
+    }
+    val uiStyle = LocalAppUiStyle.current
+    val metrics = LocalUiStyleMetrics.current
 
-    Scaffold(
-        contentWindowInsets = WindowInsets.systemBars,
-        topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(text = title, style = MaterialTheme.typography.titleLarge)
-                        if (!subtitle.isNullOrBlank()) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        if (uiStyle.isGlassStyle) {
+            SonderAmbientBackdrop()
+        }
+        Scaffold(
+            contentWindowInsets = WindowInsets.systemBars,
+            containerColor = if (uiStyle.isGlassStyle) Color.Transparent else MaterialTheme.colorScheme.background,
+            topBar = {
+                TopAppBar(
+                    title = {
+                        Column(
+                            modifier = Modifier.padding(
+                                top = if (metrics.useGenerousHeader) 6.dp else 0.dp,
+                                bottom = if (metrics.useGenerousHeader) 4.dp else 0.dp
+                            )
+                        ) {
                             Text(
-                                text = subtitle,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary
+                                text = title,
+                                style = if (metrics.useGenerousHeader) {
+                                    MaterialTheme.typography.headlineSmall
+                                } else {
+                                    MaterialTheme.typography.titleLarge
+                                }
+                            )
+                            if (!subtitle.isNullOrBlank()) {
+                                Text(
+                                    text = subtitle,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+                    },
+                    navigationIcon = {
+                        IconButton(
+                            onClick = onBack,
+                            modifier = Modifier.testTag("settings_detail_back_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Back to Settings"
                             )
                         }
-                    }
-                },
-                navigationIcon = {
-                    IconButton(
-                        onClick = onBack,
-                        modifier = Modifier.testTag("settings_detail_back_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back to Settings"
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = if (uiStyle.isGlassStyle) Color.Transparent else MaterialTheme.colorScheme.background
+                    )
                 )
-            )
-        }
-    ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .consumeWindowInsets(innerPadding)
-                .imePadding(),
-            contentAlignment = Alignment.TopCenter
-        ) {
-            LazyColumn(
+            }
+        ) { innerPadding ->
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .widthIn(max = 680.dp),
-                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                    .padding(innerPadding)
+                    .consumeWindowInsets(innerPadding)
+                    .imePadding(),
+                contentAlignment = Alignment.TopCenter
             ) {
-                content()
-                item(key = "settings_version_footer") {
-                    SettingsVersionFooter()
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .widthIn(max = 680.dp),
+                    contentPadding = PaddingValues(
+                        horizontal = 20.dp,
+                        vertical = if (metrics.useGenerousHeader) 18.dp else 14.dp
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(metrics.sectionSpacing)
+                ) {
+                    content()
+                    item(key = "settings_version_footer") {
+                        SettingsVersionFooter()
+                    }
                 }
             }
         }
@@ -271,14 +316,10 @@ internal fun SettingsSectionCard(
     title: String,
     content: @Composable () -> Unit
 ) {
-    Surface(
-        shape = RoundedCornerShape(22.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = Modifier.fillMaxWidth()
-    ) {
+    val metrics = LocalUiStyleMetrics.current
+    SonderStyledCard(modifier = Modifier.fillMaxWidth()) {
         Column(
-            modifier = Modifier.padding(18.dp),
+            modifier = Modifier.padding(metrics.cardPadding),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(text = title, style = MaterialTheme.typography.titleLarge)
@@ -1383,6 +1424,9 @@ fun ExportReportsSettingsScreen(
 fun AppearanceSettingsScreen(
     state: SonderUiState,
     onSelectThemeMode: (AppThemeMode) -> Unit,
+    onSelectUiStyle: (AppUiStyle) -> Unit = {},
+    onUpdateGlassStyleConfig: (GlassStyleConfig) -> Unit = {},
+    onResetGlassStyleConfig: () -> Unit = {},
     onSelectColorPalette: (ColorPaletteTheme) -> Unit,
     onToggleHolidayThemesAuto: (Boolean) -> Unit,
     onSelectHolidayThemeOverride: (HolidayThemeId?) -> Unit,
@@ -1418,11 +1462,13 @@ fun AppearanceSettingsScreen(
             append(prefs.themeMode.label)
             if (isDark && prefs.amoledTrueBlackEnabled) append(" (True Black)")
             append(" · ")
+            append(prefs.uiStyle.label)
+            append(" · ")
             append(effectiveHoliday?.displayName ?: prefs.colorPalette.label)
         },
         onBack = onBack
     ) {
-        item {
+        item(key = "appearance_display_mode") {
             SettingsSectionCard(title = "Display Mode") {
                 SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                     AppThemeMode.entries.forEachIndexed { idx, mode ->
@@ -1433,6 +1479,179 @@ fun AppearanceSettingsScreen(
                             label = { Text(mode.label) },
                             modifier = Modifier.testTag("theme_mode_${mode.name.lowercase()}")
                         )
+                    }
+                }
+
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                // UI Style Picker (Material 3, OneUI, Frosted Glass, Liquid Glass)
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = "UI Style",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = "Customize card geometry, depth, and surface translucency across Sonder.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
+                    val styleRows = AppUiStyle.entries.chunked(2)
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        styleRows.forEach { rowItems ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                rowItems.forEach { style ->
+                                    val isSelected = prefs.uiStyle == style
+                                    val icon = when (style) {
+                                        AppUiStyle.MATERIAL_3 -> Icons.Outlined.Style
+                                        AppUiStyle.ONE_UI -> Icons.Outlined.Layers
+                                        AppUiStyle.FROSTED_GLASS -> Icons.Outlined.BlurOn
+                                        AppUiStyle.LIQUID_GLASS -> Icons.Outlined.WaterDrop
+                                    }
+                                    Surface(
+                                        shape = RoundedCornerShape(18.dp),
+                                        color = if (isSelected) {
+                                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
+                                        } else {
+                                            MaterialTheme.colorScheme.surfaceContainerLow
+                                        },
+                                        border = BorderStroke(
+                                            width = if (isSelected) 1.5.dp else 1.dp,
+                                            color = if (isSelected) {
+                                                MaterialTheme.colorScheme.primary
+                                            } else {
+                                                MaterialTheme.colorScheme.outlineVariant
+                                            }
+                                        ),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clip(RoundedCornerShape(18.dp))
+                                            .clickable { onSelectUiStyle(style) }
+                                            .testTag("ui_style_${style.name.lowercase()}")
+                                    ) {
+                                        Column(
+                                            modifier = Modifier.padding(12.dp),
+                                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Icon(
+                                                    imageVector = icon,
+                                                    contentDescription = null,
+                                                    tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    modifier = Modifier.size(20.dp)
+                                                )
+                                                if (isSelected) {
+                                                    Icon(
+                                                        imageVector = Icons.Default.Check,
+                                                        contentDescription = "Selected",
+                                                        tint = MaterialTheme.colorScheme.primary,
+                                                        modifier = Modifier.size(16.dp)
+                                                    )
+                                                }
+                                            }
+                                            Text(
+                                                text = style.label,
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                            Text(
+                                                text = style.subtitle,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 2
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Live Preview & Customization Sliders for Frosted Glass / Liquid Glass
+                    AnimatedVisibility(visible = prefs.uiStyle.isGlassStyle) {
+                        val cfg = prefs.glassStyleConfig
+                        val isLiquid = prefs.uiStyle == AppUiStyle.LIQUID_GLASS
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 6.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            SonderGlassPreviewCard(
+                                style = prefs.uiStyle,
+                                config = cfg,
+                                modifier = Modifier.testTag("glass_live_preview_card")
+                            )
+
+                            GlassSliderRow(
+                                label = "Transparency",
+                                valueLabel = "${((1f - cfg.transparency) * 100).roundToInt()}% clear",
+                                value = cfg.transparency,
+                                valueRange = GlassStyleConfig.MIN_TRANSPARENCY..GlassStyleConfig.MAX_TRANSPARENCY,
+                                onValueChange = { onUpdateGlassStyleConfig(cfg.copy(transparency = it)) },
+                                testTagName = "glass_slider_transparency"
+                            )
+
+                            GlassSliderRow(
+                                label = "Blur Intensity",
+                                valueLabel = "${(cfg.blurIntensity * 100).roundToInt()}%",
+                                value = cfg.blurIntensity,
+                                valueRange = GlassStyleConfig.MIN_BLUR..GlassStyleConfig.MAX_BLUR,
+                                onValueChange = { onUpdateGlassStyleConfig(cfg.copy(blurIntensity = it)) },
+                                testTagName = "glass_slider_blur"
+                            )
+
+                            if (isLiquid) {
+                                GlassSliderRow(
+                                    label = "Refraction",
+                                    valueLabel = "${(cfg.refractionStrength * 100).roundToInt()}%",
+                                    value = cfg.refractionStrength,
+                                    valueRange = 0f..1f,
+                                    onValueChange = { onUpdateGlassStyleConfig(cfg.copy(refractionStrength = it)) },
+                                    testTagName = "glass_slider_refraction"
+                                )
+                            }
+
+                            GlassSliderRow(
+                                label = "Specular Border Highlight",
+                                valueLabel = "${(cfg.specularHighlight * 100).roundToInt()}%",
+                                value = cfg.specularHighlight,
+                                valueRange = 0f..1f,
+                                onValueChange = { onUpdateGlassStyleConfig(cfg.copy(specularHighlight = it)) },
+                                testTagName = "glass_slider_specular"
+                            )
+
+                            GlassSliderRow(
+                                label = "Tint Strength",
+                                valueLabel = "${(cfg.tintStrength * 100).roundToInt()}%",
+                                value = cfg.tintStrength,
+                                valueRange = 0f..1f,
+                                onValueChange = { onUpdateGlassStyleConfig(cfg.copy(tintStrength = it)) },
+                                testTagName = "glass_slider_tint"
+                            )
+
+                            OutlinedButton(
+                                onClick = onResetGlassStyleConfig,
+                                modifier = Modifier
+                                    .align(Alignment.End)
+                                    .testTag("glass_reset_defaults_button")
+                            ) {
+                                Icon(Icons.Outlined.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Reset to Defaults")
+                            }
+                        }
                     }
                 }
 
@@ -1669,6 +1888,41 @@ fun AppearanceSettingsScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun GlassSliderRow(
+    label: String,
+    valueLabel: String,
+    value: Float,
+    valueRange: ClosedFloatingPointRange<Float>,
+    onValueChange: (Float) -> Unit,
+    testTagName: String
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = valueLabel,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+        Slider(
+            value = value.coerceIn(valueRange.start, valueRange.endInclusive),
+            onValueChange = onValueChange,
+            valueRange = valueRange,
+            modifier = Modifier.testTag(testTagName)
+        )
     }
 }
 

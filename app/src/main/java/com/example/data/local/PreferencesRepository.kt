@@ -12,6 +12,7 @@ import com.example.data.model.AiModelLabelFormatter
 import com.example.data.model.AiThinkingLevel
 import com.example.data.model.AppLockMethod
 import com.example.data.model.AppThemeMode
+import com.example.data.model.AppUiStyle
 import com.example.data.model.AutoBackupFrequency
 import com.example.data.model.AutoBackupRetentionMode
 import com.example.data.model.AutoBackupSettings
@@ -26,6 +27,7 @@ import com.example.data.model.DayTimeSlot
 import com.example.data.model.ExportContentType
 import com.example.data.model.ExportFormat
 import com.example.data.model.ExportPresetRange
+import com.example.data.model.GlassStyleConfig
 import com.example.data.model.HolidayThemeId
 import com.example.data.model.NotificationScheduleConfig
 import com.example.data.model.NotificationScheduleMode
@@ -148,6 +150,12 @@ class PreferencesRepository(private val context: Context) {
         val AI_EMOJI_REPLIES_ENABLED = booleanPreferencesKey("ai_emoji_replies_enabled")
         val EVENING_REMINDER_SCHEDULE_JSON = stringPreferencesKey("evening_reminder_schedule_json")
         val NOTIFICATION_SOUNDS_JSON = stringPreferencesKey("notification_sounds_json")
+
+        // v0.0.12 UI Style, Glass Customization, and Updater Preferences
+        val UI_STYLE = stringPreferencesKey("ui_style")
+        val GLASS_STYLE_CONFIG_JSON = stringPreferencesKey("glass_style_config_json")
+        val INCLUDE_PRE_RELEASE_UPDATES = booleanPreferencesKey("include_pre_release_updates")
+        val LAST_UPDATE_CHECK_AT_MILLIS = longPreferencesKey("last_update_check_at_millis")
 
         fun providerTuningJson(provider: CustomAiProvider) =
             stringPreferencesKey("byok_tuning_json_${provider.name.lowercase()}")
@@ -274,13 +282,20 @@ class PreferencesRepository(private val context: Context) {
         val eveningSchedule = decodeScheduleConfig(prefs[Keys.EVENING_REMINDER_SCHEDULE_JSON])
         val soundSettings = decodeNotificationSoundSettings(prefs[Keys.NOTIFICATION_SOUNDS_JSON])
 
+        val uiStyle = AppUiStyle.fromName(prefs[Keys.UI_STYLE])
+        val glassStyleConfig = decodeGlassStyleConfig(prefs[Keys.GLASS_STYLE_CONFIG_JSON], uiStyle)
+
         UserPreferences(
             themeMode = AppThemeMode.fromName(prefs[Keys.THEME_MODE] ?: AppThemeMode.SYSTEM.name),
             colorPalette = ColorPaletteTheme.fromName(prefs[Keys.COLOR_PALETTE] ?: ColorPaletteTheme.SAGE_CALM.name),
+            uiStyle = uiStyle,
+            glassStyleConfig = glassStyleConfig,
             holidayThemesAutoEnabled = prefs[Keys.HOLIDAY_THEMES_AUTO_ENABLED] ?: true,
             holidayThemeOverride = holidayOverride,
             amoledTrueBlackEnabled = prefs[Keys.AMOLED_TRUE_BLACK_ENABLED] ?: false,
             amoledOverrideEnabled = prefs[Keys.AMOLED_OVERRIDE_ENABLED] ?: false,
+            includePreReleaseUpdates = prefs[Keys.INCLUDE_PRE_RELEASE_UPDATES] ?: false,
+            lastUpdateCheckAtMillis = prefs[Keys.LAST_UPDATE_CHECK_AT_MILLIS] ?: 0L,
             aiEngineMode = currentAiMode,
             lastActiveAiEngineMode = savedLastActive,
             aiAssistantName = AiModelLabelFormatter.sanitizeAiName(prefs[Keys.AI_ASSISTANT_NAME]),
@@ -349,6 +364,36 @@ class PreferencesRepository(private val context: Context) {
 
     suspend fun setColorPalette(palette: ColorPaletteTheme) {
         context.sonderDataStore.edit { it[Keys.COLOR_PALETTE] = palette.name }
+    }
+
+    suspend fun setUiStyle(style: AppUiStyle) {
+        context.sonderDataStore.edit { prefs ->
+            val previous = AppUiStyle.fromName(prefs[Keys.UI_STYLE])
+            prefs[Keys.UI_STYLE] = style.name
+            if (style.isGlassStyle && previous != style && !prefs.contains(Keys.GLASS_STYLE_CONFIG_JSON)) {
+                prefs[Keys.GLASS_STYLE_CONFIG_JSON] = encodeGlassStyleConfig(GlassStyleConfig.defaultFor(style))
+            }
+        }
+    }
+
+    suspend fun setGlassStyleConfig(config: GlassStyleConfig) {
+        context.sonderDataStore.edit { prefs ->
+            prefs[Keys.GLASS_STYLE_CONFIG_JSON] = encodeGlassStyleConfig(config.clamped())
+        }
+    }
+
+    suspend fun resetGlassStyleConfig(style: AppUiStyle) {
+        context.sonderDataStore.edit { prefs ->
+            prefs[Keys.GLASS_STYLE_CONFIG_JSON] = encodeGlassStyleConfig(GlassStyleConfig.defaultFor(style))
+        }
+    }
+
+    suspend fun setIncludePreReleaseUpdates(enabled: Boolean) {
+        context.sonderDataStore.edit { it[Keys.INCLUDE_PRE_RELEASE_UPDATES] = enabled }
+    }
+
+    suspend fun setLastUpdateCheckAtMillis(timestampMillis: Long) {
+        context.sonderDataStore.edit { it[Keys.LAST_UPDATE_CHECK_AT_MILLIS] = timestampMillis }
     }
 
     suspend fun setHolidayThemesAutoEnabled(enabled: Boolean) {
@@ -589,6 +634,9 @@ class PreferencesRepository(private val context: Context) {
         return JSONObject().apply {
             put("themeMode", current.themeMode.name)
             put("colorPalette", current.colorPalette.name)
+            put("uiStyle", current.uiStyle.name)
+            put("glassStyleConfig", encodeGlassStyleConfigObject(current.glassStyleConfig))
+            put("includePreReleaseUpdates", current.includePreReleaseUpdates)
             put("holidayThemesAutoEnabled", current.holidayThemesAutoEnabled)
             current.holidayThemeOverride?.let { put("holidayThemeOverride", it.name) }
             put("amoledTrueBlackEnabled", current.amoledTrueBlackEnabled)
@@ -644,6 +692,16 @@ class PreferencesRepository(private val context: Context) {
             }
             if (prefsObj.has("colorPalette")) {
                 prefs[Keys.COLOR_PALETTE] = ColorPaletteTheme.fromName(prefsObj.optString("colorPalette")).name
+            }
+            if (prefsObj.has("uiStyle")) {
+                prefs[Keys.UI_STYLE] = AppUiStyle.fromName(prefsObj.optString("uiStyle")).name
+            }
+            prefsObj.optJSONObject("glassStyleConfig")?.let { glassObj ->
+                prefs[Keys.GLASS_STYLE_CONFIG_JSON] =
+                    encodeGlassStyleConfig(decodeGlassStyleConfigObject(glassObj))
+            }
+            if (prefsObj.has("includePreReleaseUpdates")) {
+                prefs[Keys.INCLUDE_PRE_RELEASE_UPDATES] = prefsObj.optBoolean("includePreReleaseUpdates", false)
             }
             if (prefsObj.has("holidayThemesAutoEnabled")) {
                 prefs[Keys.HOLIDAY_THEMES_AUTO_ENABLED] = prefsObj.optBoolean("holidayThemesAutoEnabled", true)
@@ -1251,6 +1309,40 @@ class PreferencesRepository(private val context: Context) {
             if (raw.isNullOrBlank()) return CustomProviderTuning()
             return runCatching { decodeProviderTuningObject(JSONObject(raw)) }
                 .getOrDefault(CustomProviderTuning())
+        }
+
+        fun encodeGlassStyleConfigObject(config: GlassStyleConfig): JSONObject {
+            val safe = config.clamped()
+            return JSONObject().apply {
+                put("transparency", safe.transparency.toDouble())
+                put("blurIntensity", safe.blurIntensity.toDouble())
+                put("refractionStrength", safe.refractionStrength.toDouble())
+                put("specularHighlight", safe.specularHighlight.toDouble())
+                put("tintStrength", safe.tintStrength.toDouble())
+            }
+        }
+
+        fun encodeGlassStyleConfig(config: GlassStyleConfig): String =
+            encodeGlassStyleConfigObject(config).toString()
+
+        fun decodeGlassStyleConfigObject(
+            obj: JSONObject,
+            fallbackStyle: AppUiStyle = AppUiStyle.MATERIAL_3
+        ): GlassStyleConfig {
+            val base = GlassStyleConfig.defaultFor(fallbackStyle)
+            return GlassStyleConfig(
+                transparency = obj.optDouble("transparency", base.transparency.toDouble()).toFloat(),
+                blurIntensity = obj.optDouble("blurIntensity", base.blurIntensity.toDouble()).toFloat(),
+                refractionStrength = obj.optDouble("refractionStrength", base.refractionStrength.toDouble()).toFloat(),
+                specularHighlight = obj.optDouble("specularHighlight", base.specularHighlight.toDouble()).toFloat(),
+                tintStrength = obj.optDouble("tintStrength", base.tintStrength.toDouble()).toFloat()
+            ).clamped()
+        }
+
+        private fun decodeGlassStyleConfig(raw: String?, fallbackStyle: AppUiStyle): GlassStyleConfig {
+            if (raw.isNullOrBlank()) return GlassStyleConfig.defaultFor(fallbackStyle)
+            return runCatching { decodeGlassStyleConfigObject(JSONObject(raw), fallbackStyle) }
+                .getOrDefault(GlassStyleConfig.defaultFor(fallbackStyle))
         }
     }
 }

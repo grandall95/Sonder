@@ -117,7 +117,10 @@ fun CustomAiModelScreen(
     onShowMessage: (String) -> Unit,
     onBack: () -> Unit
 ) {
-    BackHandler(onBack = onBack)
+    val overlayHandlesBack = com.example.ui.components.LocalOverlayHandlesBack.current
+    if (!overlayHandlesBack) {
+        BackHandler(onBack = onBack)
+    }
 
     val context = LocalContext.current
     val clipboardManager = LocalClipboardManager.current
