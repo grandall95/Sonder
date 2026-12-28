@@ -67,6 +67,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.model.FeelingItem
+import com.example.ui.theme.LocalUiStyleMetrics
+import com.example.ui.theme.SonderStyledSubCard
+import com.example.ui.theme.rememberStyledModalContainerColor
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -125,10 +128,14 @@ fun FeelingsPickerSheet(
         }
     }
 
+    val metrics = LocalUiStyleMetrics.current
+    val sheetContainerColor = rememberStyledModalContainerColor()
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(topStart = metrics.cardCornerRadius, topEnd = metrics.cardCornerRadius),
+        containerColor = sheetContainerColor,
         contentColor = MaterialTheme.colorScheme.onSurface
     ) {
         Column(
@@ -213,10 +220,8 @@ fun FeelingsPickerSheet(
             // Mode switcher when not actively searching
             if (searchQuery.isBlank()) {
                 val tabs = listOf("Quick Picks", "All A–Z", "Custom (${customFeelings.size})")
-                Surface(
+                SonderStyledSubCard(
                     shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -533,21 +538,8 @@ private fun FeelingRowCard(
     onEdit: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null
 ) {
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = if (isSelected) {
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerLow
-        },
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (isSelected) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                MaterialTheme.colorScheme.outlineVariant
-            }
-        ),
+    SonderStyledSubCard(
+        accented = isSelected,
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onToggle)

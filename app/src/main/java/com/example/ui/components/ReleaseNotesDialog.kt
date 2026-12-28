@@ -48,6 +48,13 @@ import androidx.compose.ui.window.DialogProperties
 import com.example.BuildConfig
 import com.example.data.model.ReleaseNotesEntry
 import com.example.data.model.ReleaseNotesRegistry
+import com.example.ui.theme.LocalAppUiStyle
+import com.example.ui.theme.LocalGlassStyleConfig
+import com.example.ui.theme.LocalIsDarkTheme
+import com.example.ui.theme.LocalUiStyleMetrics
+import com.example.ui.theme.SonderStyledSubCard
+import com.example.ui.theme.rememberGlassRimBrush
+import com.example.ui.theme.rememberStyledModalContainerColor
 
 /**
  * Shared modal dialog for viewing what's new in the current Sonder release
@@ -66,15 +73,29 @@ fun ReleaseNotesDialog(
     }
     var showingPrevious by remember { mutableStateOf(false) }
 
+    val activeStyle = LocalAppUiStyle.current
+    val glassConfig = LocalGlassStyleConfig.current.clamped()
+    val metrics = LocalUiStyleMetrics.current
+    val isDark = LocalIsDarkTheme.current
+    val modalColor = rememberStyledModalContainerColor()
+    val dialogBorder = when {
+        activeStyle.isGlassStyle -> BorderStroke(
+            width = if (activeStyle == com.example.data.model.AppUiStyle.LIQUID_GLASS) 1.25.dp else 1.dp,
+            brush = rememberGlassRimBrush(activeStyle, glassConfig, isDark)
+        )
+        activeStyle == com.example.data.model.AppUiStyle.ONE_UI -> null
+        else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    }
+
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         Surface(
-            shape = RoundedCornerShape(26.dp),
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 6.dp,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            shape = RoundedCornerShape(metrics.cardCornerRadius),
+            color = modalColor,
+            tonalElevation = if (activeStyle.isGlassStyle) 0.dp else 6.dp,
+            border = dialogBorder,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp, vertical = 28.dp)
@@ -268,10 +289,7 @@ private fun ReleaseVersionBody(
         }
 
         entry.sections.forEach { section ->
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
+            SonderStyledSubCard(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(

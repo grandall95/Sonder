@@ -114,10 +114,8 @@ fun CustomItemsSettingsScreen(
                     "Feelings (${state.customFeelings.size})",
                     "Factors (${state.customFactors.size})"
                 )
-                Surface(
+                com.example.ui.theme.SonderStyledSubCard(
                     shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -225,10 +223,7 @@ fun CustomItemsSettingsScreen(
         } else {
             items(filteredItems, key = { it.id }) { item ->
                 val isFeeling = item.itemType == CustomItemType.FEELING
-                Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                com.example.ui.theme.SonderStyledCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("custom_item_card_${item.id}")

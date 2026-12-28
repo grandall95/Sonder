@@ -77,21 +77,8 @@ fun SavedPdfPassphraseCard(
     onRemovePassphrase: () -> Unit
 ) {
     SettingsSectionCard(title = "Saved PDF Passphrase") {
-        Surface(
-            shape = RoundedCornerShape(14.dp),
-            color = if (hasSavedPdfPassphrase) {
-                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
-            } else {
-                MaterialTheme.colorScheme.surfaceContainerLow
-            },
-            border = BorderStroke(
-                width = 1.dp,
-                color = if (hasSavedPdfPassphrase) {
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
-                } else {
-                    MaterialTheme.colorScheme.outlineVariant
-                }
-            ),
+        com.example.ui.theme.SonderStyledSubCard(
+            accented = hasSavedPdfPassphrase,
             modifier = Modifier.fillMaxWidth()
         ) {
             Row(
@@ -297,10 +284,7 @@ fun AutoExportSectionCard(
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            com.example.ui.theme.SonderStyledSubCard(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -723,17 +707,8 @@ fun AutoExportSectionCard(
                 SimpleDateFormat("MMM d, yyyy · h:mm a", Locale.getDefault()).format(Date(lastAt))
             }
             val isOk = settings.lastRunSuccess == true
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = if (isOk) {
-                    MaterialTheme.colorScheme.surfaceContainerLow
-                } else {
-                    MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.65f)
-                },
-                border = BorderStroke(
-                    1.dp,
-                    if (isOk) MaterialTheme.colorScheme.outlineVariant else MaterialTheme.colorScheme.error
-                ),
+            com.example.ui.theme.SonderStyledSubCard(
+                error = !isOk,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(

@@ -25,6 +25,13 @@ data class ReleaseNotesEntry(
  */
 object ReleaseNotesRegistry {
 
+    const val GOOGLE_PLAY_V015_NOTES: String =
+        "What's New in Sonder 0.0.15:\n" +
+            "• True Frosted Glass: Live backdrop blur, satin micro-grain, ambient depth & luminous rims.\n" +
+            "• True Liquid Glass: Real SDF lens refraction bends live content behind pills & cards, with prismatic rim dispersion & glossy droplet highlights.\n" +
+            "• Complete Style Consistency: Every screen, overlay, dialog, sheet, keypad & nested card now adapts cleanly across Material 3, OneUI, Frosted & Liquid Glass.\n" +
+            "• Version 0.0.15 (15)."
+
     const val GOOGLE_PLAY_V014_NOTES: String =
         "What's New in Sonder 0.0.14:\n" +
             "• Journal Editor Fix: Fixed text boxes and the AI chat reply bar being hidden beneath the floating bottom navigation pill across Conversational, Open-Ended, and Prompt-Based journaling.\n" +
@@ -72,6 +79,68 @@ object ReleaseNotesRegistry {
             "• Release Notes: First-launch popup, About section row, and tappable Settings footer."
 
     val allVersions: List<ReleaseNotesEntry> = listOf(
+        ReleaseNotesEntry(
+            versionName = "0.0.15",
+            versionCode = 15,
+            summary = "Major visual overhaul for Frosted Glass and Liquid Glass—introducing real live backdrop sampling, deep satin-grained frosted blur, exact SDF optical lens refraction with subtle prismatic dispersion, glossy droplet floating navigation, and complete UI style consistency across every screen, overlay, dialog, sheet, and nested card.",
+            sections = listOf(
+                ReleaseNoteSection(
+                    title = "Visual Fixes & Glass Engine Overhaul",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "Real Live Backdrop Sampling",
+                            tag = "Fix",
+                            description = "Fixed the root cause where RenderEffect blur and refraction only ran on flat card gradients instead of what sat behind them. Glass cards, previews, and floating navigation now capture and optically process the real live pixels behind their exact screen coordinates."
+                        ),
+                        ReleaseNoteItem(
+                            title = "Authentic Frosted Glass",
+                            tag = "Enhancement",
+                            description = "Rebuilt Frosted Glass with deeper MIRROR-tiled Gaussian blur (preventing darkened edges), a cached fine monochrome satin micro-grain texture, richer translucent ambient glow, and crisp luminous hairline rims with top/bottom center highlights."
+                        ),
+                        ReleaseNoteItem(
+                            title = "True Liquid Glass Lens Refraction",
+                            tag = "Enhancement",
+                            description = "Replaced the previous distortion shader with an exact rounded-rectangle/capsule SDF optical lens shader on Android 13+ (with a smooth RenderEffect magnification fallback on Android 12). Scrolling text, cards, and shapes genuinely curve and bend along the glass bezel with subtle chromatic RGB edge dispersion, Fresnel specular crescent highlights, and a soft inner meniscus."
+                        ),
+                        ReleaseNoteItem(
+                            title = "Floating Pill Bar & Rail Optics",
+                            tag = "Enhancement",
+                            description = "Upgraded both the floating bottom pill bar and tablet rail to sample live scrolling content directly underneath them, featuring a glossy liquid-droplet active tab indicator in Liquid Glass and a softly rimmed frosted capsule in Frosted Glass."
+                        )
+                    )
+                ),
+                ReleaseNoteSection(
+                    title = "App-Wide Consistency & Tuning",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "Complete App-Wide UI Style Consistency",
+                            tag = "Enhancement",
+                            description = "Unified every screen, overlay, top bar, modal dialog, bottom sheet, PIN keypad, badge pill, chart track, and nested card—spanning Today, Journal (Archive, Day Detail & Editors), Insights, Check-Ins, Assessments, Custom AI setup, App Lock, About, Resources, and Settings—so every component adapts cleanly across Material 3, OneUI, Frosted Glass, and Liquid Glass. Nested panels use a lightweight matching surface helper to keep scrolling smooth with zero double-blur overhead."
+                        ),
+                        ReleaseNoteItem(
+                            title = "Calibrated Glass Defaults & Live Preview",
+                            tag = "Fix",
+                            description = "Expanded minimum transparency (up to 90% clear) and blur ranges with tuned defaults so Liquid Glass looks genuinely crystal-clear and Frosted Glass looks lush and diffused. Rebuilt the Display Mode preview card with vivid shapes, diagonal lines, and crisp labels so every slider produces an immediate, unmistakable effect."
+                        ),
+                        ReleaseNoteItem(
+                            title = "Shader Stability Fix",
+                            tag = "Fix",
+                            description = "Corrected reversed smoothstep edge parameters inside the AGSL shader for consistent cross-device rendering, while maintaining automatic graceful fallbacks in Battery Saver mode."
+                        )
+                    )
+                ),
+                ReleaseNoteSection(
+                    title = "Maintenance",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "Version Increment & Dependency Note",
+                            tag = "Maintenance",
+                            description = "Updated version to 0.0.15 (versionCode 15). Implemented entirely with native Jetpack Compose GraphicsLayer, Android RenderEffect, and AGSL RuntimeShader—no new external dependencies required."
+                        )
+                    )
+                )
+            )
+        ),
         ReleaseNotesEntry(
             versionName = "0.0.14",
             versionCode = 14,

@@ -1,8 +1,5 @@
 package com.example.ui.components
 
-import android.graphics.RenderEffect as AndroidRenderEffect
-import android.graphics.Shader
-import android.os.Build
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -43,13 +40,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
@@ -61,13 +60,18 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.example.data.model.AppUiStyle
+import com.example.ui.theme.GlassOpticalBackdropLayer
+import com.example.ui.theme.LocalAmbientBackdropState
 import com.example.ui.theme.LocalAppUiStyle
 import com.example.ui.theme.LocalGlassStyleConfig
 import com.example.ui.theme.LocalIsDarkTheme
 import com.example.ui.theme.LocalIsPowerSaveMode
 import com.example.ui.theme.LocalIsTrueBlackAmoled
+import com.example.ui.theme.LocalScreenBackdropState
+import com.example.ui.theme.rememberGlassRimBrush
 import kotlin.math.roundToInt
 
 /** Bottom padding recommended for scrollable tab content so nothing hides under the floating pill bar. */
@@ -88,7 +92,8 @@ data class SonderNavDestination(
  * - Supports both tapping and horizontal slide-to-switch across tabs.
  * - While sliding, a preview pill tracks the finger with subtle haptic ticks; the actual tab switch
  *   only takes effect when the user lifts their finger.
- * - Adapts seamlessly to Material 3, OneUI, Frosted Glass, and Liquid Glass UI styles.
+ * - In Frosted Glass & Liquid Glass modes, samples the real live scrolling screen content underneath
+ *   using [LocalScreenBackdropState] for true Gaussian frosted blur or SDF optical lens refraction.
  */
 @Composable
 fun SonderFloatingPillBar(
@@ -100,6 +105,15 @@ fun SonderFloatingPillBar(
     if (destinations.isEmpty()) return
     val haptics = LocalHapticFeedback.current
     val density = LocalDensity.current
+    val uiStyle = LocalAppUiStyle.current
+    val glassConfig = LocalGlassStyleConfig.current
+    val isDark = LocalIsDarkTheme.current
+    val trueBlack = LocalIsTrueBlackAmoled.current
+    val powerSave = LocalIsPowerSaveMode.current
+    val screenBackdrop = LocalScreenBackdropState.current ?: LocalAmbientBackdropState.current
+    val isGlass = uiStyle.isGlassStyle
+    val isLiquid = uiStyle == AppUiStyle.LIQUID_GLASS
+    val pillCornerDp = 33.dp
     val pillShape = RoundedCornerShape(999.dp)
 
     val latestSelectedIndex by rememberUpdatedState(selectedIndex)
@@ -108,7 +122,18 @@ fun SonderFloatingPillBar(
     var dragHoverIndex by remember { mutableIntStateOf(selectedIndex) }
     val activeIndex = if (isDragging) dragHoverIndex else selectedIndex
 
-    val (containerBrush, borderBrush, elevation) = rememberFloatingNavSurfaceStyle()
+    var originInRoot by remember { mutableStateOf(Offset.Zero) }
+    var sizePx by remember { mutableStateOf(IntSize.Zero) }
+
+    val (containerBrush, solidBorderBrush, solidElevation) = rememberFloatingNavSurfaceStyle()
+    val glassRimBrush = rememberGlassRimBrush(uiStyle, glassConfig, isDark)
+    val activeBorderBrush = if (isGlass) glassRimBrush else solidBorderBrush
+    val activeElevation = when {
+        !isGlass -> solidElevation
+        trueBlack -> 0.dp
+        isLiquid -> if (isDark) 12.dp else 16.dp
+        else -> if (isDark) 8.dp else 12.dp
+    }
 
     Box(
         modifier = modifier
@@ -122,9 +147,23 @@ fun SonderFloatingPillBar(
                 .widthIn(max = 460.dp)
                 .fillMaxWidth()
                 .height(66.dp)
-                .shadow(elevation = elevation, shape = pillShape, clip = false)
+                .shadow(
+                    elevation = activeElevation,
+                    shape = pillShape,
+                    clip = false,
+                    ambientColor = if (isDark) Color.Black.copy(alpha = 0.55f) else MaterialTheme.colorScheme.primary.copy(alpha = 0.20f),
+                    spotColor = if (isDark) Color.Black.copy(alpha = 0.60f) else Color.Black.copy(alpha = 0.18f)
+                )
                 .clip(pillShape)
-                .border(width = 1.dp, brush = borderBrush, shape = pillShape)
+                .onGloballyPositioned { coords ->
+                    originInRoot = coords.positionInRoot()
+                    sizePx = coords.size
+                }
+                .border(
+                    width = if (isLiquid) 1.25.dp else 1.dp,
+                    brush = activeBorderBrush,
+                    shape = pillShape
+                )
                 .pointerInput(destinations.size) {
                     var currentHovered = latestSelectedIndex
                     detectHorizontalDragGestures(
@@ -169,53 +208,96 @@ fun SonderFloatingPillBar(
                 label = "pill_indicator_x"
             )
             val indicatorScale by animateFloatAsState(
-                targetValue = if (isDragging) 1.04f else 1f,
+                targetValue = if (isDragging) 1.07f else 1f,
                 animationSpec = SonderMotion.FastSpringFloat,
                 label = "pill_indicator_scale"
             )
 
-            // Backing surface layer (gets RenderEffect blur on glass modes without blurring foreground text/icons)
-            val uiStyle = LocalAppUiStyle.current
-            val glassConfig = LocalGlassStyleConfig.current
-            val powerSave = LocalIsPowerSaveMode.current
-            val backingBlur = remember(uiStyle, glassConfig.blurIntensity, powerSave) {
-                if (uiStyle.isGlassStyle && !powerSave && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    val r = (10f + glassConfig.blurIntensity * 28f).coerceIn(1f, 60f)
-                    AndroidRenderEffect.createBlurEffect(r, r, Shader.TileMode.CLAMP).asComposeRenderEffect()
-                } else null
+            // Backing surface layer: real live optical glass vs solid tonal surface
+            if (isGlass) {
+                GlassOpticalBackdropLayer(
+                    backdropState = screenBackdrop,
+                    style = uiStyle,
+                    config = glassConfig,
+                    cornerRadiusDp = pillCornerDp,
+                    elementOriginInRoot = originInRoot,
+                    elementSizePx = sizePx,
+                    isDark = isDark,
+                    trueBlack = trueBlack,
+                    powerSave = powerSave,
+                    isFloatingNav = true,
+                    modifier = Modifier.matchParentSize()
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .background(containerBrush)
+                )
             }
 
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .then(
-                        if (backingBlur != null) {
-                            Modifier.graphicsLayer { renderEffect = backingBlur }
-                        } else Modifier
-                    )
-                    .background(containerBrush)
-            )
+            // Animated sliding pill indicator (glossy liquid lens droplet in Liquid Glass; soft frosted capsule in Frosted)
+            val indicatorModifier = Modifier
+                .offset { IntOffset(indicatorOffsetX.roundToInt(), padPx.roundToInt()) }
+                .width(slotWidth - 10.dp)
+                .fillMaxHeight()
+                .padding(bottom = 10.dp)
+                .graphicsLayer {
+                    scaleX = indicatorScale
+                    scaleY = indicatorScale
+                }
+                .clip(pillShape)
 
-            // Animated sliding pill indicator
-            Box(
-                modifier = Modifier
-                    .offset { IntOffset(indicatorOffsetX.roundToInt(), padPx.roundToInt()) }
-                    .width(slotWidth - 10.dp)
-                    .fillMaxHeight()
-                    .padding(bottom = 10.dp)
-                    .graphicsLayer {
-                        scaleX = indicatorScale
-                        scaleY = indicatorScale
-                    }
-                    .clip(pillShape)
-                    .background(
-                        if (isDragging) {
-                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.92f)
-                        } else {
-                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.80f)
-                        }
+            if (isGlass) {
+                val indicatorFill = if (isLiquid) {
+                    Brush.verticalGradient(
+                        listOf(
+                            Color.White.copy(alpha = if (isDark) (if (isDragging) 0.28f else 0.20f) else (if (isDragging) 0.72f else 0.56f)),
+                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (isDark) (if (isDragging) 0.34f else 0.24f) else (if (isDragging) 0.44f else 0.30f)),
+                            Color.White.copy(alpha = if (isDark) 0.08f else 0.24f)
+                        )
                     )
-            )
+                } else {
+                    Brush.verticalGradient(
+                        listOf(
+                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (isDragging) 0.72f else 0.56f),
+                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (isDragging) 0.58f else 0.42f)
+                        )
+                    )
+                }
+                val indicatorRim = if (isLiquid) {
+                    Brush.linearGradient(
+                        listOf(
+                            Color.White.copy(alpha = if (isDark) 0.70f else 0.96f),
+                            MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.28f else 0.25f),
+                            Color.White.copy(alpha = if (isDark) 0.36f else 0.70f)
+                        )
+                    )
+                } else {
+                    Brush.verticalGradient(
+                        listOf(
+                            Color.White.copy(alpha = if (isDark) 0.40f else 0.78f),
+                            Color.White.copy(alpha = if (isDark) 0.08f else 0.22f)
+                        )
+                    )
+                }
+                Box(
+                    modifier = indicatorModifier
+                        .background(indicatorFill)
+                        .border(width = if (isLiquid) 1.dp else 0.75.dp, brush = indicatorRim, shape = pillShape)
+                )
+            } else {
+                Box(
+                    modifier = indicatorModifier
+                        .background(
+                            if (isDragging) {
+                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.92f)
+                            } else {
+                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.80f)
+                            }
+                        )
+                )
+            }
 
             // Destination items
             Row(
@@ -226,9 +308,9 @@ fun SonderFloatingPillBar(
                     val isActive = idx == activeIndex
                     val tint by animateColorAsState(
                         targetValue = if (isActive) {
-                            MaterialTheme.colorScheme.onPrimaryContainer
+                            if (isLiquid && isDark) Color.White else MaterialTheme.colorScheme.onPrimaryContainer
                         } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
+                            if (isGlass && isDark) Color.White.copy(alpha = 0.80f) else MaterialTheme.colorScheme.onSurfaceVariant
                         },
                         label = "nav_item_tint_$idx"
                     )
@@ -293,7 +375,7 @@ fun SonderFloatingPillBar(
 
 /**
  * Matching vertical floating pill rail for wide screens / tablets (≥ 600dp).
- * Supports tap and vertical slide-to-switch (committing on finger lift).
+ * Supports tap and vertical slide-to-switch (committing on finger lift) and real Frosted/Liquid Glass optics.
  */
 @Composable
 fun SonderFloatingPillRail(
@@ -305,7 +387,16 @@ fun SonderFloatingPillRail(
     if (destinations.isEmpty()) return
     val haptics = LocalHapticFeedback.current
     val density = LocalDensity.current
-    val pillShape = RoundedCornerShape(36.dp)
+    val uiStyle = LocalAppUiStyle.current
+    val glassConfig = LocalGlassStyleConfig.current
+    val isDark = LocalIsDarkTheme.current
+    val trueBlack = LocalIsTrueBlackAmoled.current
+    val powerSave = LocalIsPowerSaveMode.current
+    val backdropState = LocalScreenBackdropState.current ?: LocalAmbientBackdropState.current
+    val isGlass = uiStyle.isGlassStyle
+    val isLiquid = uiStyle == AppUiStyle.LIQUID_GLASS
+    val railCornerDp = 36.dp
+    val pillShape = RoundedCornerShape(railCornerDp)
 
     val latestSelectedIndex by rememberUpdatedState(selectedIndex)
     val latestOnSelectIndex by rememberUpdatedState(onSelectIndex)
@@ -313,7 +404,19 @@ fun SonderFloatingPillRail(
     var dragHoverIndex by remember { mutableIntStateOf(selectedIndex) }
     val activeIndex = if (isDragging) dragHoverIndex else selectedIndex
 
-    val (containerBrush, borderBrush, elevation) = rememberFloatingNavSurfaceStyle()
+    var originInRoot by remember { mutableStateOf(Offset.Zero) }
+    var sizePx by remember { mutableStateOf(IntSize.Zero) }
+
+    val (containerBrush, solidBorderBrush, solidElevation) = rememberFloatingNavSurfaceStyle()
+    val glassRimBrush = rememberGlassRimBrush(uiStyle, glassConfig, isDark)
+    val activeBorderBrush = if (isGlass) glassRimBrush else solidBorderBrush
+    val activeElevation = when {
+        !isGlass -> solidElevation
+        trueBlack -> 0.dp
+        isLiquid -> 14.dp
+        else -> 10.dp
+    }
+
     val slotHeight = 68.dp
     val railHeight = slotHeight * destinations.size + 16.dp
     val slotHeightPx = with(density) { slotHeight.toPx() }
@@ -337,10 +440,17 @@ fun SonderFloatingPillRail(
             modifier = Modifier
                 .width(78.dp)
                 .height(railHeight)
-                .shadow(elevation = elevation, shape = pillShape, clip = false)
+                .shadow(elevation = activeElevation, shape = pillShape, clip = false)
                 .clip(pillShape)
-                .background(containerBrush)
-                .border(width = 1.dp, brush = borderBrush, shape = pillShape)
+                .onGloballyPositioned { coords ->
+                    originInRoot = coords.positionInRoot()
+                    sizePx = coords.size
+                }
+                .border(
+                    width = if (isLiquid) 1.25.dp else 1.dp,
+                    brush = activeBorderBrush,
+                    shape = pillShape
+                )
                 .pointerInput(destinations.size) {
                     var currentHovered = latestSelectedIndex
                     detectVerticalDragGestures(
@@ -374,12 +484,63 @@ fun SonderFloatingPillRail(
                     )
                 }
         ) {
+            if (isGlass) {
+                GlassOpticalBackdropLayer(
+                    backdropState = backdropState,
+                    style = uiStyle,
+                    config = glassConfig,
+                    cornerRadiusDp = railCornerDp,
+                    elementOriginInRoot = originInRoot,
+                    elementSizePx = sizePx,
+                    isDark = isDark,
+                    trueBlack = trueBlack,
+                    powerSave = powerSave,
+                    isFloatingNav = true,
+                    modifier = Modifier.matchParentSize()
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .background(containerBrush)
+                )
+            }
+
+            val indicatorShape = RoundedCornerShape(28.dp)
             Box(
                 modifier = Modifier
                     .offset(x = 8.dp, y = indicatorOffsetY)
                     .size(width = 62.dp, height = slotHeight - 8.dp)
-                    .clip(RoundedCornerShape(28.dp))
-                    .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f))
+                    .clip(indicatorShape)
+                    .then(
+                        if (isGlass) {
+                            Modifier
+                                .background(
+                                    if (isLiquid) {
+                                        Brush.verticalGradient(
+                                            listOf(
+                                                Color.White.copy(alpha = if (isDark) 0.24f else 0.62f),
+                                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (isDark) 0.26f else 0.34f)
+                                            )
+                                        )
+                                    } else {
+                                        Brush.verticalGradient(
+                                            listOf(
+                                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.64f),
+                                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.48f)
+                                            )
+                                        )
+                                    }
+                                )
+                                .border(
+                                    width = if (isLiquid) 1.dp else 0.75.dp,
+                                    color = Color.White.copy(alpha = if (isDark) 0.45f else 0.78f),
+                                    shape = indicatorShape
+                                )
+                        } else {
+                            Modifier.background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f))
+                        }
+                    )
             )
 
             Column(
@@ -391,15 +552,15 @@ fun SonderFloatingPillRail(
                 destinations.forEachIndexed { idx, dest ->
                     val isActive = idx == activeIndex
                     val tint = if (isActive) {
-                        MaterialTheme.colorScheme.onPrimaryContainer
+                        if (isLiquid && isDark) Color.White else MaterialTheme.colorScheme.onPrimaryContainer
                     } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
+                        if (isGlass && isDark) Color.White.copy(alpha = 0.80f) else MaterialTheme.colorScheme.onSurfaceVariant
                     }
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(slotHeight)
-                            .clip(RoundedCornerShape(28.dp))
+                            .clip(indicatorShape)
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null,
@@ -447,21 +608,12 @@ fun SonderFloatingPillRail(
 @Composable
 private fun rememberFloatingNavSurfaceStyle(): Triple<Brush, Brush, androidx.compose.ui.unit.Dp> {
     val uiStyle = LocalAppUiStyle.current
-    val glassConfig = LocalGlassStyleConfig.current
     val scheme = MaterialTheme.colorScheme
     val isDark = LocalIsDarkTheme.current
     val trueBlack = LocalIsTrueBlackAmoled.current
 
-    return remember(uiStyle, glassConfig, scheme, isDark, trueBlack) {
+    return remember(uiStyle, scheme, isDark, trueBlack) {
         when (uiStyle) {
-            AppUiStyle.MATERIAL_3 -> {
-                val base = if (trueBlack) Color(0xFF141416) else scheme.surfaceContainerHigh
-                Triple(
-                    Brush.verticalGradient(listOf(base.copy(alpha = 0.96f), base.copy(alpha = 0.96f))),
-                    Brush.verticalGradient(listOf(scheme.outlineVariant.copy(alpha = 0.6f), scheme.outlineVariant.copy(alpha = 0.4f))),
-                    8.dp
-                )
-            }
             AppUiStyle.ONE_UI -> {
                 val base = if (trueBlack) Color(0xFF18181B) else if (isDark) scheme.surfaceContainerHighest else scheme.surfaceContainerLowest
                 Triple(
@@ -470,26 +622,12 @@ private fun rememberFloatingNavSurfaceStyle(): Triple<Brush, Brush, androidx.com
                     10.dp
                 )
             }
-            AppUiStyle.FROSTED_GLASS,
-            AppUiStyle.LIQUID_GLASS -> {
-                val isLiquid = uiStyle == AppUiStyle.LIQUID_GLASS
-                val alpha = (glassConfig.transparency + 0.06f).coerceIn(0.45f, 0.94f)
-                val base = if (trueBlack) Color(0xFF101014) else if (isDark) scheme.surfaceContainerHigh else Color.White
-                val rimTop = Color.White.copy(alpha = (glassConfig.specularHighlight * if (isDark) 0.42f else 0.85f).coerceIn(0.15f, 0.9f))
-                val rimBottom = if (isLiquid) {
-                    scheme.primary.copy(alpha = (glassConfig.specularHighlight * 0.45f).coerceIn(0.1f, 0.6f))
-                } else {
-                    scheme.outlineVariant.copy(alpha = 0.4f)
-                }
+            else -> {
+                val base = if (trueBlack) Color(0xFF141416) else scheme.surfaceContainerHigh
                 Triple(
-                    Brush.linearGradient(
-                        listOf(
-                            base.copy(alpha = alpha),
-                            scheme.primaryContainer.copy(alpha = (alpha * (0.28f + glassConfig.tintStrength * 0.3f)).coerceIn(0.15f, 0.55f))
-                        )
-                    ),
-                    Brush.linearGradient(listOf(rimTop, rimBottom)),
-                    if (isLiquid) 14.dp else 10.dp
+                    Brush.verticalGradient(listOf(base.copy(alpha = 0.96f), base.copy(alpha = 0.96f))),
+                    Brush.verticalGradient(listOf(scheme.outlineVariant.copy(alpha = 0.6f), scheme.outlineVariant.copy(alpha = 0.4f))),
+                    8.dp
                 )
             }
         }

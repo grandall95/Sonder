@@ -285,10 +285,8 @@ private fun JournalDaysArchiveView(
                             text = "Journal",
                             style = MaterialTheme.typography.headlineLarge
                         )
-                        Surface(
+                        com.example.ui.theme.SonderStyledSubCard(
                             shape = RoundedCornerShape(16.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLow,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
                                 .clickable(
@@ -323,12 +321,7 @@ private fun JournalDaysArchiveView(
 
             if (dates.isEmpty()) {
                 item {
-                    Surface(
-                        shape = RoundedCornerShape(24.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
+                    com.example.ui.theme.SonderStyledCard(modifier = Modifier.fillMaxWidth()) {
                         Column(
                             modifier = Modifier.padding(24.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -374,10 +367,7 @@ private fun JournalDaysArchiveView(
                         MarkdownParser.plainTextPreview(it)
                     } ?: buildEntryPreview(dayEntries.first(), state.messagesByEntryId[dayEntries.first().id].orEmpty())
 
-                    Surface(
-                        shape = RoundedCornerShape(22.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    com.example.ui.theme.SonderStyledCard(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { onOpenDate(dateKey) }
@@ -536,12 +526,7 @@ private fun JournalDayDetailView(
 
             // Day Mood Context & Repeatable AI Takeaway Card
             item {
-                Surface(
-                    shape = RoundedCornerShape(22.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
+                com.example.ui.theme.SonderStyledCard(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -578,9 +563,8 @@ private fun JournalDayDetailView(
                         }
 
                         if (hasTakeaway) {
-                            Surface(
-                                shape = RoundedCornerShape(14.dp),
-                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
+                            com.example.ui.theme.SonderStyledSubCard(
+                                accented = true,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .testTag("journal_day_saved_takeaway_card")
@@ -671,12 +655,7 @@ private fun JournalDayDetailView(
 
             if (dayEntries.isEmpty()) {
                 item {
-                    Surface(
-                        shape = RoundedCornerShape(20.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
+                    com.example.ui.theme.SonderStyledCard(modifier = Modifier.fillMaxWidth()) {
                         Column(
                             modifier = Modifier.padding(20.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -706,10 +685,7 @@ private fun JournalDayDetailView(
                 items(dayEntries, key = { it.id }) { entry ->
                     val msgs = state.messagesByEntryId[entry.id].orEmpty()
                     val preview = buildEntryPreview(entry, msgs)
-                    Surface(
-                        shape = RoundedCornerShape(20.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    com.example.ui.theme.SonderStyledCard(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { onOpenEntry(entry) }
@@ -808,10 +784,7 @@ private fun NewJournalEntryDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 // Date picker row
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                com.example.ui.theme.SonderStyledSubCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { showDatePicker = true }
@@ -861,14 +834,7 @@ private fun NewJournalEntryDialog(
                         JournalStyle.OPEN_ENDED -> Icons.Outlined.EditNote
                         JournalStyle.PROMPT_BASED -> Icons.Outlined.ListAlt
                     }
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = if (enabled) {
-                            MaterialTheme.colorScheme.surfaceContainerLowest
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.6f)
-                        },
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    com.example.ui.theme.SonderStyledSubCard(
                         modifier = Modifier
                             .fillMaxWidth()
                             .alpha(if (enabled) 1f else 0.55f)

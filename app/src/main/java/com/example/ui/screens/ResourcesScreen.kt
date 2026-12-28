@@ -129,10 +129,8 @@ fun ResourcesScreen(
     ) {
         // Immediate Call & Text Crisis Options (Zero-permission ACTION_DIAL & ACTION_SENDTO)
         item {
-            Surface(
-                shape = RoundedCornerShape(22.dp),
-                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.4f)),
+            com.example.ui.theme.SonderStyledCard(
+                accented = true,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -242,12 +240,7 @@ fun ResourcesScreen(
         }
 
         item {
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                modifier = Modifier.fillMaxWidth()
-            ) {
+            com.example.ui.theme.SonderStyledCard(modifier = Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier.padding(14.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)

@@ -148,10 +148,7 @@ fun AutomatedBackupCard(
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
         // Destination Folder Picker Row
-        Surface(
-            shape = RoundedCornerShape(14.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        com.example.ui.theme.SonderStyledSubCard(
             modifier = Modifier.fillMaxWidth()
         ) {
             Row(
@@ -602,17 +599,8 @@ fun AutomatedBackupCard(
                 SimpleDateFormat("MMM d, yyyy · h:mm a", Locale.getDefault()).format(Date(lastAt))
             }
             val isOk = settings.lastRunSuccess == true
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = if (isOk) {
-                    MaterialTheme.colorScheme.surfaceContainerLow
-                } else {
-                    MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.65f)
-                },
-                border = BorderStroke(
-                    1.dp,
-                    if (isOk) MaterialTheme.colorScheme.outlineVariant else MaterialTheme.colorScheme.error
-                ),
+            com.example.ui.theme.SonderStyledSubCard(
+                error = !isOk,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -864,10 +852,7 @@ fun BackupConflictModeDialog(
         title = { Text("How Should Sonder Restore This Backup?", style = MaterialTheme.typography.headlineSmall) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                com.example.ui.theme.SonderStyledSubCard(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(

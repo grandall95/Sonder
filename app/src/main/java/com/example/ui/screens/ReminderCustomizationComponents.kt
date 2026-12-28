@@ -100,10 +100,8 @@ internal fun DynamicScheduleEditor(
             text = "Schedule",
             style = MaterialTheme.typography.labelLarge
         )
-        Surface(
+        com.example.ui.theme.SonderStyledSubCard(
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             modifier = Modifier.fillMaxWidth()
         ) {
             Row(
@@ -185,14 +183,9 @@ internal fun DynamicScheduleEditor(
                     schedule.normalizedDays.sorted().forEach { dow ->
                         val override = schedule.perDayTimes[dow]
                         val slot = schedule.timeForDay(dow, baseHour, baseMinute)
-                        Surface(
+                        com.example.ui.theme.SonderStyledSubCard(
                             shape = RoundedCornerShape(10.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLow,
-                            border = BorderStroke(
-                                1.dp,
-                                if (override != null) MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
-                                else MaterialTheme.colorScheme.outlineVariant
-                            ),
+                            accented = override != null,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable { editingDayOfWeek = dow }
@@ -247,10 +240,7 @@ internal fun DynamicScheduleEditor(
 
         AnimatedVisibility(visible = schedule.mode == NotificationScheduleMode.EVERY_N_DAYS) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                com.example.ui.theme.SonderStyledSubCard(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -299,10 +289,7 @@ internal fun DynamicScheduleEditor(
                     }
                 }
 
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                com.example.ui.theme.SonderStyledSubCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { showStartDatePicker = true }
@@ -500,15 +487,8 @@ private fun SoundTargetRow(
     isOverride: Boolean,
     onClick: () -> Unit
 ) {
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = if (isOverride) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
-        else MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(
-            1.dp,
-            if (isOverride) MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
-            else MaterialTheme.colorScheme.outlineVariant
-        ),
+    com.example.ui.theme.SonderStyledSubCard(
+        accented = isOverride,
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)

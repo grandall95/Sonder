@@ -113,8 +113,12 @@ import com.example.ui.screens.ResourcesScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.TodayScreen
 import com.example.ui.screens.VaultPassphraseDialog
+import com.example.ui.theme.LocalAmbientBackdropState
+import com.example.ui.theme.LocalScreenBackdropState
 import com.example.ui.theme.SonderAmbientBackdrop
 import com.example.ui.theme.SonderTheme
+import com.example.ui.theme.captureGlassBackdrop
+import com.example.ui.theme.rememberGlassBackdropState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -848,125 +852,144 @@ private fun SonderAppRoot(
 
         Box(modifier = Modifier.fillMaxSize()) {
             // 1. Base Tab Layer (kept permanently composed underneath overlays so exact scroll offsets persist & peek works)
+            val isGlassStyle = state.preferences.uiStyle.isGlassStyle
+            val ambientBackdropState = if (isGlassStyle) rememberGlassBackdropState() else null
+            val screenBackdropState = if (isGlassStyle) rememberGlassBackdropState() else null
+
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                 val useRail = maxWidth >= 600.dp
 
                 Box(modifier = Modifier.fillMaxSize()) {
-                    if (state.preferences.uiStyle.isGlassStyle) {
-                        SonderAmbientBackdrop()
+                    // Record ambient + tab screen content into screenBackdropState so floating pill bar/rail
+                    // blur and refract the real scrolling cards & text underneath (never recording themselves).
+                    val capturedMod = if (isGlassStyle && screenBackdropState != null) {
+                        Modifier
+                            .fillMaxSize()
+                            .captureGlassBackdrop(screenBackdropState)
+                    } else {
+                        Modifier.fillMaxSize()
                     }
 
-                    Scaffold(
-                        contentWindowInsets = WindowInsets.systemBars,
-                        containerColor = if (state.preferences.uiStyle.isGlassStyle) Color.Transparent else MaterialTheme.colorScheme.background,
-                        contentColor = MaterialTheme.colorScheme.onBackground
-                    ) { innerPadding ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(innerPadding)
-                                .consumeWindowInsets(innerPadding)
+                    Box(modifier = capturedMod) {
+                        if (isGlassStyle && ambientBackdropState != null) {
+                            SonderAmbientBackdrop(backdropState = ambientBackdropState)
+                        }
+
+                        androidx.compose.runtime.CompositionLocalProvider(
+                            LocalAmbientBackdropState provides ambientBackdropState
                         ) {
-                            if (useRail) {
-                                SonderFloatingPillRail(
-                                    destinations = navDestinations,
-                                    selectedIndex = currentTab.ordinal,
-                                    onSelectIndex = { idx -> currentTab = SonderTab.entries[idx] }
-                                )
-                            }
+                            Scaffold(
+                                contentWindowInsets = WindowInsets.systemBars,
+                                containerColor = if (isGlassStyle) Color.Transparent else MaterialTheme.colorScheme.background,
+                                contentColor = MaterialTheme.colorScheme.onBackground
+                            ) { innerPadding ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(innerPadding)
+                                        .consumeWindowInsets(innerPadding)
+                                ) {
+                                    if (useRail) {
+                                        // Reserve horizontal space for the floating rail rendered outside captureGlassBackdrop
+                                        androidx.compose.foundation.layout.Spacer(
+                                            modifier = Modifier.padding(start = 98.dp)
+                                        )
+                                    }
 
-                            Box(modifier = Modifier.weight(1f)) {
-                                AnimatedContent(
-                                    targetState = currentTab,
-                                    transitionSpec = {
-                                        if (reducedMotion) {
-                                            fadeIn() togetherWith fadeOut()
-                                        } else {
-                                            val forward = targetState.ordinal >= initialState.ordinal
-                                            (fadeIn(animationSpec = SonderMotion.FastSpringFloat) +
-                                                slideInHorizontally(animationSpec = SonderMotion.SpatialSpringIntOffset) { w ->
-                                                    if (forward) w / 10 else -w / 10
-                                                }) togetherWith
-                                                (fadeOut(animationSpec = SonderMotion.FastSpringFloat) +
-                                                    slideOutHorizontally(animationSpec = SonderMotion.SpatialSpringIntOffset) { w ->
-                                                        if (forward) -w / 10 else w / 10
-                                                    })
-                                        }
-                                    },
-                                    label = "tab_fluid_transition"
-                                ) { tab ->
-                                    saveableStateHolder.SaveableStateProvider(key = tab.name) {
-                                        when (tab) {
-                                            SonderTab.TODAY -> TodayScreen(
-                                                state = state,
-                                                listState = todayListState,
-                                                onStartTemperatureCheck = {
-                                                    activeOverlay = ActiveOverlay.CheckIn(CheckInMode.TEMPERATURE_CHECK)
-                                                },
-                                                onStartEndOfDayCheckIn = {
-                                                    activeOverlay = ActiveOverlay.CheckIn(CheckInMode.END_OF_DAY)
-                                                },
-                                                onOpenJournalToday = {
-                                                    viewModel.openJournalDate(state.todayKey)
-                                                    currentTab = SonderTab.JOURNAL
-                                                },
-                                                onStartAssessment = { type ->
-                                                    activeOverlay = ActiveOverlay.Assessment(type)
-                                                },
-                                                onDeleteCheckIn = viewModel::deleteTemperatureCheck,
-                                                onOpenAiSettings = {
-                                                    activeOverlay = ActiveOverlay.SettingsDetail(SettingsSection.AI_ENGINE)
+                                    Box(modifier = Modifier.weight(1f)) {
+                                        AnimatedContent(
+                                            targetState = currentTab,
+                                            transitionSpec = {
+                                                if (reducedMotion) {
+                                                    fadeIn() togetherWith fadeOut()
+                                                } else {
+                                                    val forward = targetState.ordinal >= initialState.ordinal
+                                                    (fadeIn(animationSpec = SonderMotion.FastSpringFloat) +
+                                                        slideInHorizontally(animationSpec = SonderMotion.SpatialSpringIntOffset) { w ->
+                                                            if (forward) w / 10 else -w / 10
+                                                        }) togetherWith
+                                                        (fadeOut(animationSpec = SonderMotion.FastSpringFloat) +
+                                                            slideOutHorizontally(animationSpec = SonderMotion.SpatialSpringIntOffset) { w ->
+                                                                if (forward) -w / 10 else w / 10
+                                                            })
                                                 }
-                                            )
+                                            },
+                                            label = "tab_fluid_transition"
+                                        ) { tab ->
+                                            saveableStateHolder.SaveableStateProvider(key = tab.name) {
+                                                when (tab) {
+                                                    SonderTab.TODAY -> TodayScreen(
+                                                        state = state,
+                                                        listState = todayListState,
+                                                        onStartTemperatureCheck = {
+                                                            activeOverlay = ActiveOverlay.CheckIn(CheckInMode.TEMPERATURE_CHECK)
+                                                        },
+                                                        onStartEndOfDayCheckIn = {
+                                                            activeOverlay = ActiveOverlay.CheckIn(CheckInMode.END_OF_DAY)
+                                                        },
+                                                        onOpenJournalToday = {
+                                                            viewModel.openJournalDate(state.todayKey)
+                                                            currentTab = SonderTab.JOURNAL
+                                                        },
+                                                        onStartAssessment = { type ->
+                                                            activeOverlay = ActiveOverlay.Assessment(type)
+                                                        },
+                                                        onDeleteCheckIn = viewModel::deleteTemperatureCheck,
+                                                        onOpenAiSettings = {
+                                                            activeOverlay = ActiveOverlay.SettingsDetail(SettingsSection.AI_ENGINE)
+                                                        }
+                                                    )
 
-                                            SonderTab.JOURNAL -> JournalScreen(
-                                                state = state,
-                                                archiveListState = journalArchiveListState,
-                                                onOpenArchive = viewModel::openJournalArchive,
-                                                onOpenDate = viewModel::openJournalDate,
-                                                onOpenEntry = viewModel::openJournalEntry,
-                                                onCloseEntry = viewModel::closeJournalEntry,
-                                                onCreateEntry = { dateKey, style ->
-                                                    viewModel.createJournalEntry(dateKey = dateKey, style = style)
-                                                },
-                                                onUpdateEntry = viewModel::updateJournalEntry,
-                                                onDeleteEntry = viewModel::deleteJournalEntry,
-                                                onSelectReflectionFocus = viewModel::setReflectionFocus,
-                                                onSendMessage = viewModel::sendJournalMessage,
-                                                onSaveManualNote = viewModel::saveManualJournalNote,
-                                                onGenerateDayTakeaway = viewModel::generateDayTakeaway,
-                                                onDownloadNano = viewModel::downloadNanoModel,
-                                                onOpenCustomAiSetup = {
-                                                    activeOverlay = ActiveOverlay.CustomAiConfig()
-                                                },
-                                                onOpenAiSettings = {
-                                                    activeOverlay = ActiveOverlay.SettingsDetail(SettingsSection.AI_ENGINE)
-                                                }
-                                            )
+                                                    SonderTab.JOURNAL -> JournalScreen(
+                                                        state = state,
+                                                        archiveListState = journalArchiveListState,
+                                                        onOpenArchive = viewModel::openJournalArchive,
+                                                        onOpenDate = viewModel::openJournalDate,
+                                                        onOpenEntry = viewModel::openJournalEntry,
+                                                        onCloseEntry = viewModel::closeJournalEntry,
+                                                        onCreateEntry = { dateKey, style ->
+                                                            viewModel.createJournalEntry(dateKey = dateKey, style = style)
+                                                        },
+                                                        onUpdateEntry = viewModel::updateJournalEntry,
+                                                        onDeleteEntry = viewModel::deleteJournalEntry,
+                                                        onSelectReflectionFocus = viewModel::setReflectionFocus,
+                                                        onSendMessage = viewModel::sendJournalMessage,
+                                                        onSaveManualNote = viewModel::saveManualJournalNote,
+                                                        onGenerateDayTakeaway = viewModel::generateDayTakeaway,
+                                                        onDownloadNano = viewModel::downloadNanoModel,
+                                                        onOpenCustomAiSetup = {
+                                                            activeOverlay = ActiveOverlay.CustomAiConfig()
+                                                        },
+                                                        onOpenAiSettings = {
+                                                            activeOverlay = ActiveOverlay.SettingsDetail(SettingsSection.AI_ENGINE)
+                                                        }
+                                                    )
 
-                                            SonderTab.INSIGHTS -> InsightsScreen(
-                                                state = state,
-                                                listState = insightsListState,
-                                                onSelectWindowDays = viewModel::setTrendWindowDays,
-                                                onAnalyzeTrends = viewModel::analyzeTrendsAndSelfCare,
-                                                onStartAssessment = { type ->
-                                                    activeOverlay = ActiveOverlay.Assessment(type)
-                                                },
-                                                onOpenCustomAiSetup = {
-                                                    activeOverlay = ActiveOverlay.CustomAiConfig()
-                                                },
-                                                onOpenAiSettings = {
-                                                    activeOverlay = ActiveOverlay.SettingsDetail(SettingsSection.AI_ENGINE)
-                                                }
-                                            )
+                                                    SonderTab.INSIGHTS -> InsightsScreen(
+                                                        state = state,
+                                                        listState = insightsListState,
+                                                        onSelectWindowDays = viewModel::setTrendWindowDays,
+                                                        onAnalyzeTrends = viewModel::analyzeTrendsAndSelfCare,
+                                                        onStartAssessment = { type ->
+                                                            activeOverlay = ActiveOverlay.Assessment(type)
+                                                        },
+                                                        onOpenCustomAiSetup = {
+                                                            activeOverlay = ActiveOverlay.CustomAiConfig()
+                                                        },
+                                                        onOpenAiSettings = {
+                                                            activeOverlay = ActiveOverlay.SettingsDetail(SettingsSection.AI_ENGINE)
+                                                        }
+                                                    )
 
-                                            SonderTab.SETTINGS -> SettingsScreen(
-                                                state = state,
-                                                listState = settingsListState,
-                                                onOpenSection = { section ->
-                                                    activeOverlay = ActiveOverlay.SettingsDetail(section)
+                                                    SonderTab.SETTINGS -> SettingsScreen(
+                                                        state = state,
+                                                        listState = settingsListState,
+                                                        onOpenSection = { section ->
+                                                            activeOverlay = ActiveOverlay.SettingsDetail(section)
+                                                        }
+                                                    )
                                                 }
-                                            )
+                                            }
                                         }
                                     }
                                 }
@@ -974,28 +997,45 @@ private fun SonderAppRoot(
                         }
                     }
 
-                    // Floating pill bottom navigation bar (phones < 600dp); hidden in overlays and active journal editors
-                    AnimatedVisibility(
-                        visible = !useRail && activeOverlay == ActiveOverlay.None && !isInJournalEditor,
-                        enter = if (reducedMotion) {
-                            fadeIn()
-                        } else {
-                            fadeIn(animationSpec = SonderMotion.FastSpringFloat) +
-                                slideInVertically(animationSpec = SonderMotion.SpatialSpringIntOffset) { it / 2 }
-                        },
-                        exit = if (reducedMotion) {
-                            fadeOut()
-                        } else {
-                            fadeOut(animationSpec = SonderMotion.FastSpringFloat) +
-                                slideOutVertically(animationSpec = SonderMotion.SpatialSpringIntOffset) { it / 2 }
-                        },
-                        modifier = Modifier.align(Alignment.BottomCenter)
+                    androidx.compose.runtime.CompositionLocalProvider(
+                        LocalScreenBackdropState provides screenBackdropState,
+                        LocalAmbientBackdropState provides ambientBackdropState
                     ) {
-                        SonderFloatingPillBar(
-                            destinations = navDestinations,
-                            selectedIndex = currentTab.ordinal,
-                            onSelectIndex = { idx -> currentTab = SonderTab.entries[idx] }
-                        )
+                        // Floating pill rail (tablets/foldables >= 600dp), rendered outside captureGlassBackdrop
+                        if (useRail) {
+                            SonderFloatingPillRail(
+                                destinations = navDestinations,
+                                selectedIndex = currentTab.ordinal,
+                                onSelectIndex = { idx -> currentTab = SonderTab.entries[idx] },
+                                modifier = Modifier
+                                    .align(Alignment.CenterStart)
+                                    .windowInsetsPadding(WindowInsets.systemBars)
+                            )
+                        }
+
+                        // Floating pill bottom navigation bar (phones < 600dp); hidden in overlays and active journal editors
+                        AnimatedVisibility(
+                            visible = !useRail && activeOverlay == ActiveOverlay.None && !isInJournalEditor,
+                            enter = if (reducedMotion) {
+                                fadeIn()
+                            } else {
+                                fadeIn(animationSpec = SonderMotion.FastSpringFloat) +
+                                    slideInVertically(animationSpec = SonderMotion.SpatialSpringIntOffset) { it / 2 }
+                            },
+                            exit = if (reducedMotion) {
+                                fadeOut()
+                            } else {
+                                fadeOut(animationSpec = SonderMotion.FastSpringFloat) +
+                                    slideOutVertically(animationSpec = SonderMotion.SpatialSpringIntOffset) { it / 2 }
+                            },
+                            modifier = Modifier.align(Alignment.BottomCenter)
+                        ) {
+                            SonderFloatingPillBar(
+                                destinations = navDestinations,
+                                selectedIndex = currentTab.ordinal,
+                                onSelectIndex = { idx -> currentTab = SonderTab.entries[idx] }
+                            )
+                        }
                     }
 
                     // Snackbar positioned cleanly above floating pill navigation on tabs, or near bottom edge in editors/rail

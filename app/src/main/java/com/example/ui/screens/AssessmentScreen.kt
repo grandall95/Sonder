@@ -55,6 +55,11 @@ import com.example.data.model.AssessmentQuestions
 import com.example.data.model.AssessmentType
 import com.example.data.model.WellnessAssessment
 import com.example.data.model.screeningPeriodLabel
+import androidx.compose.ui.graphics.Color
+import com.example.ui.theme.LocalAppUiStyle
+import com.example.ui.theme.SonderGlassBackdropHost
+import com.example.ui.theme.SonderStyledCard
+import com.example.ui.theme.SonderStyledSubCard
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -83,42 +88,50 @@ fun AssessmentScreen(
     val answeredCount = answers.count { it != null }
     val allAnswered = answeredCount == questions.size
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text("${type.label} Screening", style = MaterialTheme.typography.titleLarge)
-                        Text(
-                            text = type.fullName,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onDone, modifier = Modifier.testTag("assessment_back_button")) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Go back")
-                    }
-                },
-                actions = {
-                    IconButton(
-                        onClick = onOpenResources,
-                        modifier = Modifier.testTag("assessment_open_resources_icon")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.FavoriteBorder,
-                            contentDescription = "Open Support and Crisis Resources",
-                            tint = MaterialTheme.colorScheme.secondary
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
+    val isGlass = LocalAppUiStyle.current.isGlassStyle
+
+    SonderGlassBackdropHost(modifier = Modifier.fillMaxSize()) {
+        Scaffold(
+            containerColor = if (isGlass) Color.Transparent else MaterialTheme.colorScheme.background,
+            contentColor = MaterialTheme.colorScheme.onBackground,
+            topBar = {
+                TopAppBar(
+                    title = {
+                        Column {
+                            Text("${type.label} Screening", style = MaterialTheme.typography.titleLarge)
+                            Text(
+                                text = type.fullName,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = onDone, modifier = Modifier.testTag("assessment_back_button")) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Go back")
+                        }
+                    },
+                    actions = {
+                        IconButton(
+                            onClick = onOpenResources,
+                            modifier = Modifier.testTag("assessment_open_resources_icon")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.FavoriteBorder,
+                                contentDescription = "Open Support and Crisis Resources",
+                                tint = MaterialTheme.colorScheme.secondary
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = if (isGlass) Color.Transparent else MaterialTheme.colorScheme.background,
+                        titleContentColor = MaterialTheme.colorScheme.onBackground,
+                        navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
+                        actionIconContentColor = MaterialTheme.colorScheme.onBackground
+                    )
                 )
-            )
-        }
-    ) { innerPadding ->
+            }
+        ) { innerPadding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -162,11 +175,7 @@ fun AssessmentScreen(
                                 progress = { answeredCount.toFloat() / questions.size.toFloat() },
                                 modifier = Modifier.fillMaxWidth()
                             )
-                            Surface(
-                                shape = RoundedCornerShape(16.dp),
-                                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                            ) {
+                            SonderStyledSubCard(modifier = Modifier.fillMaxWidth()) {
                                 val today = remember { LocalDate.now() }
                                 val periodText = remember(today) {
                                     val fmt = DateTimeFormatter.ofPattern("MMMM d, yyyy", Locale.getDefault())
@@ -248,6 +257,7 @@ fun AssessmentScreen(
             }
         }
     }
+    }
 }
 
 @Composable
@@ -259,12 +269,7 @@ private fun QuestionCard(
     onSelect: (Int) -> Unit,
     optionalLabel: String? = null
 ) {
-    Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = Modifier.fillMaxWidth()
-    ) {
+    SonderStyledCard(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -333,10 +338,8 @@ private fun AssessmentResultView(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
-            Surface(
-                shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
+            SonderStyledCard(
+                accented = true,
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("assessment_result_card")
@@ -395,10 +398,8 @@ private fun AssessmentResultView(
 
         if (showSupport) {
             item {
-                Surface(
-                    shape = RoundedCornerShape(22.dp),
-                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.75f),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary),
+                SonderStyledCard(
+                    accented = true,
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("crisis_support_card")
@@ -462,12 +463,7 @@ private fun AssessmentResultView(
         }
 
         item {
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                modifier = Modifier.fillMaxWidth()
-            ) {
+            SonderStyledSubCard(modifier = Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier.padding(14.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)

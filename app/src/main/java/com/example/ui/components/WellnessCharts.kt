@@ -211,12 +211,17 @@ fun FrequencyBarList(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+                val trackColor = if (com.example.ui.theme.LocalAppUiStyle.current.isGlassStyle) {
+                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.09f)
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerHigh
+                }
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(8.dp)
                         .clip(RoundedCornerShape(4.dp))
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        .background(trackColor)
                 ) {
                     Box(
                         modifier = Modifier

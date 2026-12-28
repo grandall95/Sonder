@@ -743,25 +743,25 @@ data class GlassStyleConfig(
     )
 
     companion object {
-        const val MIN_TRANSPARENCY = 0.35f
+        const val MIN_TRANSPARENCY = 0.10f
         const val MAX_TRANSPARENCY = 0.95f
-        const val MIN_BLUR = 0.10f
+        const val MIN_BLUR = 0.0f
         const val MAX_BLUR = 1.00f
 
         fun defaultFor(style: AppUiStyle): GlassStyleConfig = when (style) {
             AppUiStyle.LIQUID_GLASS -> GlassStyleConfig(
-                transparency = 0.62f,
-                blurIntensity = 0.75f,
-                refractionStrength = 0.58f,
-                specularHighlight = 0.80f,
-                tintStrength = 0.40f
+                transparency = 0.22f,
+                blurIntensity = 0.22f,
+                refractionStrength = 0.78f,
+                specularHighlight = 0.88f,
+                tintStrength = 0.32f
             )
             AppUiStyle.FROSTED_GLASS -> GlassStyleConfig(
-                transparency = 0.74f,
-                blurIntensity = 0.68f,
+                transparency = 0.48f,
+                blurIntensity = 0.78f,
                 refractionStrength = 0.0f,
-                specularHighlight = 0.50f,
-                tintStrength = 0.48f
+                specularHighlight = 0.68f,
+                tintStrength = 0.42f
             )
             else -> GlassStyleConfig()
         }

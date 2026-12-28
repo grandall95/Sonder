@@ -126,12 +126,7 @@ fun BackupRestoreScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
+                com.example.ui.theme.SonderStyledSubCard(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -158,21 +153,8 @@ fun BackupRestoreScreen(
         // 2. Saved Backup Passphrase Card
         item {
             SettingsSectionCard(title = "Saved Backup Passphrase") {
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = if (prefs.hasSavedBackupPassphrase) {
-                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
-                    } else {
-                        MaterialTheme.colorScheme.surfaceContainerLow
-                    },
-                    border = BorderStroke(
-                        1.dp,
-                        if (prefs.hasSavedBackupPassphrase) {
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
-                        } else {
-                            MaterialTheme.colorScheme.outlineVariant
-                        }
-                    ),
+                com.example.ui.theme.SonderStyledSubCard(
+                    accented = prefs.hasSavedBackupPassphrase,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(

@@ -78,14 +78,8 @@ internal fun CustomAiAdvancedTuningSection(
 
     val overrideCount = tuning.activeOverrideCount
 
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(
-            width = if (overrideCount > 0) 1.5.dp else 1.dp,
-            color = if (overrideCount > 0) MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
-            else MaterialTheme.colorScheme.outlineVariant
-        ),
+    com.example.ui.theme.SonderStyledSubCard(
+        accented = overrideCount > 0,
         modifier = Modifier
             .fillMaxWidth()
             .testTag("advanced_tuning_container")
@@ -204,10 +198,7 @@ internal fun CustomAiAdvancedTuningSection(
                             }
 
                             if (tuning.customSystemPrompt.isBlank()) {
-                                Surface(
-                                    shape = RoundedCornerShape(14.dp),
-                                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                com.example.ui.theme.SonderStyledSubCard(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .testTag("tuning_default_prompt_preview")

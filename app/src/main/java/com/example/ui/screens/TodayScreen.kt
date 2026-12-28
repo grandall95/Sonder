@@ -61,6 +61,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import com.example.ui.components.SonderFloatingNavBottomClearance
 import com.example.ui.theme.LocalUiStyleMetrics
+import com.example.ui.theme.SonderStyledCard
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -119,10 +120,8 @@ fun TodayScreen(
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        Surface(
+                        com.example.ui.theme.SonderStyledSubCard(
                             shape = RoundedCornerShape(20.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLow,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
                                 .clickable(
@@ -216,10 +215,8 @@ fun TodayScreen(
             // Primary Action Cards: Temperature Check + End-of-Day Reflection
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Surface(
-                        shape = RoundedCornerShape(24.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
+                    SonderStyledCard(
+                        accented = true,
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable(onClick = onStartTemperatureCheck)
@@ -265,10 +262,7 @@ fun TodayScreen(
                         }
                     }
 
-                    Surface(
-                        shape = RoundedCornerShape(24.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    SonderStyledCard(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable(onClick = onStartEndOfDayCheckIn)
@@ -356,12 +350,7 @@ fun TodayScreen(
 
             if (state.todayCheckIns.isEmpty()) {
                 item {
-                    Surface(
-                        shape = RoundedCornerShape(20.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
+                    SonderStyledCard(modifier = Modifier.fillMaxWidth()) {
                         Column(
                             modifier = Modifier.padding(24.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -407,10 +396,8 @@ private fun BiweeklyDueBanner(
     gad7Due: Boolean,
     onStartAssessment: (AssessmentType) -> Unit
 ) {
-    Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.55f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.25f)),
+    SonderStyledCard(
+        accented = true,
         modifier = Modifier
             .fillMaxWidth()
             .testTag("biweekly_assessment_due_banner")
@@ -470,12 +457,7 @@ private fun EndOfDaySummaryCard(
     onOpenJournal: () -> Unit
 ) {
     val mood = MoodSmiley.fromLevel(entry.overallMoodLevel)
-    Surface(
-        shape = RoundedCornerShape(22.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = Modifier.fillMaxWidth()
-    ) {
+    SonderStyledCard(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -539,10 +521,7 @@ private fun TemperatureCheckCard(
     onDelete: () -> Unit
 ) {
     val mood = MoodSmiley.fromLevel(check.moodLevel)
-    Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    SonderStyledCard(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("temperature_check_card_${check.id}")
@@ -603,9 +582,8 @@ private fun TemperatureCheckCard(
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     check.factors.forEach { factor ->
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh
+                        com.example.ui.theme.SonderStyledSubCard(
+                            shape = RoundedCornerShape(10.dp)
                         ) {
                             Text(
                                 text = factor,

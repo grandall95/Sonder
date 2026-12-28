@@ -84,7 +84,11 @@ import androidx.compose.ui.unit.dp
 import com.example.data.model.CustomAiProvider
 import com.example.data.model.CustomProviderConfig
 import com.example.data.model.CustomProviderTuning
+import androidx.compose.ui.graphics.Color
 import com.example.ui.SonderUiState
+import com.example.ui.theme.LocalAppUiStyle
+import com.example.ui.theme.SonderGlassBackdropHost
+import com.example.ui.theme.SonderStyledCard
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -166,43 +170,48 @@ fun CustomAiModelScreen(
         (fetchedModels + selectedProvider.presetModels).distinct()
     }
 
-    Scaffold(
-        contentWindowInsets = WindowInsets.systemBars,
-        topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = "Custom AI Model (BYOK)",
-                            style = MaterialTheme.typography.titleLarge
-                        )
-                        Text(
-                            text = state.activeCustomBadgeText,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                },
-                navigationIcon = {
-                    IconButton(
-                        onClick = onBack,
-                        modifier = Modifier.testTag("custom_ai_back_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back"
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    titleContentColor = MaterialTheme.colorScheme.onBackground,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
-                    actionIconContentColor = MaterialTheme.colorScheme.onBackground
+    val isGlass = LocalAppUiStyle.current.isGlassStyle
+
+    SonderGlassBackdropHost(modifier = Modifier.fillMaxSize()) {
+        Scaffold(
+            contentWindowInsets = WindowInsets.systemBars,
+            containerColor = if (isGlass) Color.Transparent else MaterialTheme.colorScheme.background,
+            contentColor = MaterialTheme.colorScheme.onBackground,
+            topBar = {
+                TopAppBar(
+                    title = {
+                        Column {
+                            Text(
+                                text = "Custom AI Model (BYOK)",
+                                style = MaterialTheme.typography.titleLarge
+                            )
+                            Text(
+                                text = state.activeCustomBadgeText,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    },
+                    navigationIcon = {
+                        IconButton(
+                            onClick = onBack,
+                            modifier = Modifier.testTag("custom_ai_back_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Back"
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = if (isGlass) Color.Transparent else MaterialTheme.colorScheme.background,
+                        titleContentColor = MaterialTheme.colorScheme.onBackground,
+                        navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
+                        actionIconContentColor = MaterialTheme.colorScheme.onBackground
+                    )
                 )
-            )
-        }
-    ) { innerPadding ->
+            }
+        ) { innerPadding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -234,21 +243,9 @@ fun CustomAiModelScreen(
                                 val isSelected = selectedProvider == provider
                                 val hasSavedCred = cfg?.hasApiKey == true ||
                                     (provider.requiresCustomBaseUrl && cfg?.customBaseUrl?.startsWith("https://") == true)
-                                Surface(
+                                com.example.ui.theme.SonderStyledSubCard(
                                     shape = RoundedCornerShape(14.dp),
-                                    color = if (isSelected) {
-                                        MaterialTheme.colorScheme.primaryContainer
-                                    } else {
-                                        MaterialTheme.colorScheme.surfaceContainerLow
-                                    },
-                                    border = BorderStroke(
-                                        width = if (isSelected) 1.5.dp else 1.dp,
-                                        color = if (isSelected) {
-                                            MaterialTheme.colorScheme.primary
-                                        } else {
-                                            MaterialTheme.colorScheme.outlineVariant
-                                        }
-                                    ),
+                                    accented = isSelected,
                                     modifier = Modifier
                                         .clickable {
                                             selectedProvider = provider
@@ -855,6 +852,7 @@ fun CustomAiModelScreen(
             }
         }
     }
+    }
 }
 
 @Composable
@@ -862,12 +860,7 @@ private fun MinimalSectionCard(
     title: String,
     content: @Composable () -> Unit
 ) {
-    Surface(
-        shape = RoundedCornerShape(22.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = Modifier.fillMaxWidth()
-    ) {
+    SonderStyledCard(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)

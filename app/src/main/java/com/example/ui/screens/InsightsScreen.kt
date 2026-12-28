@@ -265,21 +265,8 @@ private fun AiTrendInsightCard(
     onOpenAiSettings: () -> Unit
 ) {
     val aiEnabled = state.preferences.isAiEnabled
-    Surface(
-        shape = RoundedCornerShape(24.dp),
-        color = if (aiEnabled) {
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f)
-        },
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (aiEnabled) {
-                MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
-            } else {
-                MaterialTheme.colorScheme.outlineVariant
-            }
-        ),
+    com.example.ui.theme.SonderStyledCard(
+        accented = aiEnabled,
         modifier = Modifier
             .fillMaxWidth()
             .alpha(if (aiEnabled) 1f else 0.85f)
@@ -433,9 +420,8 @@ private fun TrendInsightContent(insight: TrendInsight) {
             InsightBulletSection(title = "Contributing Factors", bullets = insight.factorConnections)
         }
         if (insight.assessmentNote.isNotBlank()) {
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.8f),
+            com.example.ui.theme.SonderStyledSubCard(
+                accented = true,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -500,13 +486,8 @@ private fun AssessmentStatusTile(
     onStart: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (isDue) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
-        ),
+    com.example.ui.theme.SonderStyledSubCard(
+        accented = isDue,
         modifier = modifier
     ) {
         Column(
@@ -560,10 +541,10 @@ private fun SectionCard(
     title: String,
     content: @Composable () -> Unit
 ) {
-    Surface(
-        shape = RoundedCornerShape(22.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    val metrics = com.example.ui.theme.LocalUiStyleMetrics.current
+    com.example.ui.theme.SonderStyledCard(
+        shape = RoundedCornerShape(metrics.cardCornerRadius),
+        cornerRadiusOverride = metrics.cardCornerRadius,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(

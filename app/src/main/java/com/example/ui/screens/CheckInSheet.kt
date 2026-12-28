@@ -94,7 +94,12 @@ import com.example.ui.SonderUiState
 import com.example.ui.components.AddCustomItemDialog
 import com.example.ui.components.DeleteCustomItemConfirmDialog
 import com.example.ui.components.FeelingsPickerSheet
+import androidx.compose.ui.graphics.Color
 import com.example.ui.components.FiveSmileySelector
+import com.example.ui.theme.LocalAppUiStyle
+import com.example.ui.theme.SonderGlassBackdropHost
+import com.example.ui.theme.SonderStyledCard
+import com.example.ui.theme.SonderStyledSubCard
 import kotlin.math.roundToInt
 
 enum class CheckInMode {
@@ -225,34 +230,39 @@ fun CheckInScreen(
         }
     }
 
-    Scaffold(
-        contentWindowInsets = WindowInsets.systemBars,
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = if (mode == CheckInMode.TEMPERATURE_CHECK) {
-                            "Temperature Check"
-                        } else {
-                            "End-of-Day Check-In"
-                        },
-                        style = MaterialTheme.typography.titleLarge
+    val isGlass = LocalAppUiStyle.current.isGlassStyle
+
+    SonderGlassBackdropHost(modifier = Modifier.fillMaxSize()) {
+        Scaffold(
+            contentWindowInsets = WindowInsets.systemBars,
+            containerColor = if (isGlass) Color.Transparent else MaterialTheme.colorScheme.background,
+            contentColor = MaterialTheme.colorScheme.onBackground,
+            topBar = {
+                TopAppBar(
+                    title = {
+                        Text(
+                            text = if (mode == CheckInMode.TEMPERATURE_CHECK) {
+                                "Temperature Check"
+                            } else {
+                                "End-of-Day Check-In"
+                            },
+                            style = MaterialTheme.typography.titleLarge
+                        )
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = onBack, modifier = Modifier.testTag("checkin_back_button")) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Go back")
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = if (isGlass) Color.Transparent else MaterialTheme.colorScheme.background,
+                        titleContentColor = MaterialTheme.colorScheme.onBackground,
+                        navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
+                        actionIconContentColor = MaterialTheme.colorScheme.onBackground
                     )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack, modifier = Modifier.testTag("checkin_back_button")) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Go back")
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    titleContentColor = MaterialTheme.colorScheme.onBackground,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
-                    actionIconContentColor = MaterialTheme.colorScheme.onBackground
                 )
-            )
-        }
-    ) { innerPadding ->
+            }
+        ) { innerPadding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -272,12 +282,7 @@ fun CheckInScreen(
                 // End-of-Day recap banner showing today's temperature checks
                 if (mode == CheckInMode.END_OF_DAY && state.todayCheckIns.isNotEmpty()) {
                     item {
-                        Surface(
-                            shape = RoundedCornerShape(18.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLow,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
+                        SonderStyledCard(modifier = Modifier.fillMaxWidth()) {
                             Column(
                                 modifier = Modifier.padding(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -335,12 +340,7 @@ fun CheckInScreen(
                 // 2. Emotional Temperature / Intensity Gauge (for Temperature Check)
                 if (mode == CheckInMode.TEMPERATURE_CHECK) {
                     item {
-                        Surface(
-                            shape = RoundedCornerShape(20.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLow,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
+                        SonderStyledCard(modifier = Modifier.fillMaxWidth()) {
                             Column(
                                 modifier = Modifier.padding(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -1012,12 +1012,7 @@ fun CheckInScreen(
                         )
                     } else {
                         state.customFactors.forEach { item ->
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
+                            SonderStyledSubCard(modifier = Modifier.fillMaxWidth()) {
                                 Row(
                                     modifier = Modifier.padding(start = 12.dp, end = 2.dp, top = 6.dp, bottom = 6.dp),
                                     verticalAlignment = Alignment.CenterVertically
@@ -1106,5 +1101,6 @@ fun CheckInScreen(
             },
             onDismiss = { deletingCustomFactor = null }
         )
+    }
     }
 }

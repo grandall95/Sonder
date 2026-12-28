@@ -232,10 +232,7 @@ internal fun ConversationalEntryEditor(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             starterPrompts.forEach { prompt ->
-                                Surface(
-                                    shape = RoundedCornerShape(16.dp),
-                                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                com.example.ui.theme.SonderStyledCard(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clickable(enabled = isAiEnabled) { onSendMessage(prompt) }
@@ -272,10 +269,8 @@ internal fun ConversationalEntryEditor(
 
                 if (state.isStreamingReply) {
                     item(key = "streaming_bubble") {
-                        Surface(
+                        com.example.ui.theme.SonderStyledSubCard(
                             shape = RoundedCornerShape(20.dp, 20.dp, 20.dp, 6.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLow,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                             modifier = Modifier.fillMaxWidth(0.92f)
                         ) {
                             Column(
@@ -370,10 +365,8 @@ internal fun ConversationalEntryEditor(
             }
 
             // Bottom Composer Bar (grayed out & disabled when AI is off)
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                tonalElevation = 1.dp,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            com.example.ui.theme.SonderStyledSubCard(
+                shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .alpha(if (isAiEnabled) 1f else 0.55f)
@@ -584,10 +577,7 @@ internal fun OpenEndedEntryEditor(
 
                 item {
                     if (previewMode) {
-                        Surface(
-                            shape = RoundedCornerShape(18.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        com.example.ui.theme.SonderStyledCard(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("open_ended_markdown_preview")
@@ -806,10 +796,8 @@ internal fun PromptBasedEntryEditor(
                     }
 
                     items(promptResponses, key = { it.promptId }) { response ->
-                        Surface(
-                            shape = RoundedCornerShape(18.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                        com.example.ui.theme.SonderStyledCard(
+                            accented = true,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("selected_prompt_card_${response.promptId}")
@@ -851,11 +839,7 @@ internal fun PromptBasedEntryEditor(
                                     }
                                 }
                                 if (previewMode) {
-                                    Surface(
-                                        shape = RoundedCornerShape(14.dp),
-                                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
+                                    com.example.ui.theme.SonderStyledSubCard(modifier = Modifier.fillMaxWidth()) {
                                         Box(modifier = Modifier.padding(12.dp)) {
                                             if (response.answerText.isBlank()) {
                                                 Text(
@@ -897,12 +881,7 @@ internal fun PromptBasedEntryEditor(
                     }
                 } else {
                     item {
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLow,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
+                        com.example.ui.theme.SonderStyledSubCard(modifier = Modifier.fillMaxWidth()) {
                             Row(
                                 modifier = Modifier.padding(14.dp),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -942,21 +921,8 @@ internal fun PromptBasedEntryEditor(
                 items(categoryGroups, key = { it.id }) { group ->
                     val isExpanded = expandedCategories[group.id] == true
                     val selectedInGroup = group.prompts.count { it.id in selectedPromptIds }
-                    Surface(
-                        shape = RoundedCornerShape(18.dp),
-                        color = if (group.isRecommended) {
-                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.38f)
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainerLowest
-                        },
-                        border = BorderStroke(
-                            width = if (group.isRecommended) 1.5.dp else 1.dp,
-                            color = if (group.isRecommended) {
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
-                            } else {
-                                MaterialTheme.colorScheme.outlineVariant
-                            }
-                        ),
+                    com.example.ui.theme.SonderStyledCard(
+                        accented = group.isRecommended,
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("prompt_category_${group.id}")
@@ -1017,21 +983,8 @@ internal fun PromptBasedEntryEditor(
                                 ) {
                                     group.prompts.forEach { prompt ->
                                         val isAdded = prompt.id in selectedPromptIds
-                                        Surface(
-                                            shape = RoundedCornerShape(14.dp),
-                                            color = if (isAdded) {
-                                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
-                                            } else {
-                                                MaterialTheme.colorScheme.surfaceContainerLow
-                                            },
-                                            border = BorderStroke(
-                                                width = 1.dp,
-                                                color = if (isAdded) {
-                                                    MaterialTheme.colorScheme.primary
-                                                } else {
-                                                    MaterialTheme.colorScheme.outlineVariant
-                                                }
-                                            ),
+                                        com.example.ui.theme.SonderStyledSubCard(
+                                            accented = isAdded,
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .clickable {
@@ -1090,12 +1043,7 @@ internal fun AiDisabledBannerCard(
     onOpenAiSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.75f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = modifier.fillMaxWidth()
-    ) {
+    com.example.ui.theme.SonderStyledSubCard(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -1140,18 +1088,13 @@ private fun JournalBubble(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = if (isUser) Arrangement.End else Arrangement.Start
     ) {
-        Surface(
+        com.example.ui.theme.SonderStyledSubCard(
             shape = if (isUser) {
                 RoundedCornerShape(20.dp, 20.dp, 6.dp, 20.dp)
             } else {
                 RoundedCornerShape(20.dp, 20.dp, 20.dp, 6.dp)
             },
-            color = if (isUser) {
-                MaterialTheme.colorScheme.primaryContainer
-            } else {
-                MaterialTheme.colorScheme.surfaceContainerLow
-            },
-            border = if (isUser) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            accented = isUser,
             modifier = Modifier.fillMaxWidth(0.88f)
         ) {
             Column(

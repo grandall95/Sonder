@@ -148,9 +148,10 @@ import com.example.ui.theme.HolidayThemeResolver
 import com.example.ui.theme.LocalAppUiStyle
 import com.example.ui.theme.LocalIsDarkTheme
 import com.example.ui.theme.LocalUiStyleMetrics
-import com.example.ui.theme.SonderAmbientBackdrop
+import com.example.ui.theme.SonderGlassBackdropHost
 import com.example.ui.theme.SonderGlassPreviewCard
 import com.example.ui.theme.SonderStyledCard
+import com.example.ui.theme.SonderStyledSubCard
 import java.time.Instant
 import java.time.LocalDate
 import java.time.Year
@@ -177,10 +178,7 @@ internal fun SettingsDetailScaffold(
     val uiStyle = LocalAppUiStyle.current
     val metrics = LocalUiStyleMetrics.current
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        if (uiStyle.isGlassStyle) {
-            SonderAmbientBackdrop()
-        }
+    SonderGlassBackdropHost(modifier = Modifier.fillMaxSize()) {
         Scaffold(
             contentWindowInsets = WindowInsets.systemBars,
             containerColor = if (uiStyle.isGlassStyle) Color.Transparent else MaterialTheme.colorScheme.background,
@@ -558,21 +556,8 @@ fun AiEngineSettingsScreen(
 
         item {
             SettingsSectionCard(title = "Bring Your Own Key (BYOK)") {
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = if (aiEnabled && prefs.aiEngineMode == AiEngineMode.CUSTOM_BYOK) {
-                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
-                    } else {
-                        MaterialTheme.colorScheme.surfaceContainerLow
-                    },
-                    border = BorderStroke(
-                        width = if (aiEnabled && prefs.aiEngineMode == AiEngineMode.CUSTOM_BYOK) 1.5.dp else 1.dp,
-                        color = if (aiEnabled && prefs.aiEngineMode == AiEngineMode.CUSTOM_BYOK) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.outlineVariant
-                        }
-                    ),
+                SonderStyledSubCard(
+                    accented = aiEnabled && prefs.aiEngineMode == AiEngineMode.CUSTOM_BYOK,
                     modifier = Modifier
                         .fillMaxWidth()
                         .alpha(if (aiEnabled) 1f else 0.48f)
@@ -997,10 +982,7 @@ fun ExportReportsSettingsScreen(
                     )
                 }
 
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                SonderStyledSubCard(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -1519,21 +1501,9 @@ fun AppearanceSettingsScreen(
                                         AppUiStyle.FROSTED_GLASS -> Icons.Outlined.BlurOn
                                         AppUiStyle.LIQUID_GLASS -> Icons.Outlined.WaterDrop
                                     }
-                                    Surface(
+                                    SonderStyledSubCard(
                                         shape = RoundedCornerShape(18.dp),
-                                        color = if (isSelected) {
-                                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
-                                        } else {
-                                            MaterialTheme.colorScheme.surfaceContainerLow
-                                        },
-                                        border = BorderStroke(
-                                            width = if (isSelected) 1.5.dp else 1.dp,
-                                            color = if (isSelected) {
-                                                MaterialTheme.colorScheme.primary
-                                            } else {
-                                                MaterialTheme.colorScheme.outlineVariant
-                                            }
-                                        ),
+                                        accented = isSelected,
                                         modifier = Modifier
                                             .weight(1f)
                                             .clip(RoundedCornerShape(18.dp))
@@ -1828,17 +1798,8 @@ fun AppearanceSettingsScreen(
                         } else {
                             Color(palette.swatchHex)
                         }
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = if (isSelected) {
-                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
-                            } else {
-                                MaterialTheme.colorScheme.surfaceContainerLow
-                            },
-                            border = BorderStroke(
-                                width = if (isSelected) 1.5.dp else 1.dp,
-                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
-                            ),
+                        SonderStyledSubCard(
+                            accented = isSelected,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable(enabled = isEnabled) { onSelectColorPalette(palette) }
@@ -1977,10 +1938,7 @@ fun RemindersSettingsScreen(
                 )
 
                 if (prefs.tempReminders.isEmpty()) {
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    SonderStyledSubCard(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
@@ -2173,21 +2131,8 @@ fun RemindersSettingsScreen(
                 }
 
                 // Live Next Check-In Banner
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = if (schedule.enabled) {
-                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
-                    } else {
-                        MaterialTheme.colorScheme.surfaceContainerLow
-                    },
-                    border = BorderStroke(
-                        width = 1.dp,
-                        color = if (schedule.enabled) {
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)
-                        } else {
-                            MaterialTheme.colorScheme.outlineVariant
-                        }
-                    ),
+                SonderStyledSubCard(
+                    accented = schedule.enabled,
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("screening_next_checkin_banner")
@@ -2244,10 +2189,7 @@ fun RemindersSettingsScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLow,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        SonderStyledSubCard(
                             modifier = Modifier
                                 .weight(1f)
                                 .clickable { showScreeningTimePicker = true }
@@ -2281,10 +2223,7 @@ fun RemindersSettingsScreen(
                             }
                         }
 
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLow,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        SonderStyledSubCard(
                             modifier = Modifier
                                 .weight(1f)
                                 .clickable { showScreeningStartDatePicker = true }
@@ -2366,10 +2305,7 @@ fun RemindersSettingsScreen(
                         } else {
                             if (currentVal == 1) "day" else "days"
                         }
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLow,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        SonderStyledSubCard(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
@@ -2706,10 +2642,7 @@ fun PrivacySecuritySettingsScreen(
     ) {
         item {
             SettingsSectionCard(title = "App Lock") {
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                SonderStyledSubCard(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(

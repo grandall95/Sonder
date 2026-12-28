@@ -39,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -105,11 +106,16 @@ fun PasscodeLockOverlay(
         }
     }
 
-    Surface(
+    val isGlassLock = com.example.ui.theme.LocalAppUiStyle.current.isGlassStyle
+    com.example.ui.theme.SonderGlassBackdropHost(
         modifier = Modifier
             .fillMaxSize()
-            .testTag("passcode_lock_screen"),
-        color = MaterialTheme.colorScheme.background
+            .testTag("passcode_lock_screen")
+    ) {
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = if (isGlassLock) Color.Transparent else MaterialTheme.colorScheme.background,
+        contentColor = MaterialTheme.colorScheme.onBackground
     ) {
         Box(
             modifier = Modifier
@@ -259,6 +265,7 @@ fun PasscodeLockOverlay(
                 }
             }
         }
+    }
     }
 }
 
@@ -487,21 +494,24 @@ private fun NumericPinKeypad(
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        else -> Box(
+                        else -> com.example.ui.theme.SonderStyledSubCard(
+                            shape = CircleShape,
                             modifier = Modifier
                                 .size(keySize)
                                 .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
                                 .clickable(enabled = enabled) { onDigit(key) }
-                                .testTag("pin_key_$key"),
-                            contentAlignment = Alignment.Center
+                                .testTag("pin_key_$key")
                         ) {
-                            Text(
-                                text = key,
-                                style = MaterialTheme.typography.titleLarge,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
+                            Box(
+                                modifier = Modifier.fillMaxSize(),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = key,
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
                         }
                     }
                 }

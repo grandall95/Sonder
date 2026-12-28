@@ -178,10 +178,8 @@ fun AboutScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)),
+                com.example.ui.theme.SonderStyledSubCard(
+                    accented = true,
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable {
@@ -239,27 +237,9 @@ fun AboutScreen(
         item(key = "about_updates") {
             SettingsSectionCard(title = "Check for Updates") {
                 // Active installer update status & actions
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = when (updateState) {
-                        is AppUpdateUiState.UpdateAvailable,
-                        is AppUpdateUiState.ReadyToInstall ->
-                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
-                        is AppUpdateUiState.Error ->
-                            MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f)
-                        else -> MaterialTheme.colorScheme.surfaceContainerLow
-                    },
-                    border = BorderStroke(
-                        1.dp,
-                        when (updateState) {
-                            is AppUpdateUiState.UpdateAvailable,
-                            is AppUpdateUiState.ReadyToInstall ->
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
-                            is AppUpdateUiState.Error ->
-                                MaterialTheme.colorScheme.error.copy(alpha = 0.35f)
-                            else -> MaterialTheme.colorScheme.outlineVariant
-                        }
-                    ),
+                com.example.ui.theme.SonderStyledSubCard(
+                    accented = updateState is AppUpdateUiState.UpdateAvailable || updateState is AppUpdateUiState.ReadyToInstall,
+                    error = updateState is AppUpdateUiState.Error,
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("about_update_status_card")
@@ -497,10 +477,7 @@ fun AboutScreen(
                 }
 
                 // Google Play Store Listing (always tappable)
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                com.example.ui.theme.SonderStyledSubCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { openGooglePlayListing() }
@@ -539,10 +516,7 @@ fun AboutScreen(
                 }
 
                 // GitHub Releases (now live & always tappable)
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                com.example.ui.theme.SonderStyledSubCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable {
@@ -586,10 +560,7 @@ fun AboutScreen(
                 }
 
                 // Release Notes (Current + Previous Versions)
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                com.example.ui.theme.SonderStyledSubCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { showReleaseNotes = true }
@@ -666,9 +637,8 @@ fun AboutScreen(
                                     fontWeight = FontWeight.SemiBold,
                                     modifier = Modifier.weight(1f)
                                 )
-                                Surface(
-                                    shape = RoundedCornerShape(8.dp),
-                                    color = MaterialTheme.colorScheme.surfaceContainerHigh
+                                com.example.ui.theme.SonderStyledSubCard(
+                                    shape = RoundedCornerShape(8.dp)
                                 ) {
                                     Text(
                                         text = credit.license,
