@@ -25,6 +25,12 @@ data class ReleaseNotesEntry(
  */
 object ReleaseNotesRegistry {
 
+    const val GOOGLE_PLAY_V014_NOTES: String =
+        "What's New in Sonder 0.0.14:\n" +
+            "• Journal Editor Fix: Fixed text boxes and the AI chat reply bar being hidden beneath the floating bottom navigation pill across Conversational, Open-Ended, and Prompt-Based journaling.\n" +
+            "• Focused Writing Mode: The floating pill bar now hides automatically inside journal editors and returns when you leave, with clean bottom snackbar alignment.\n" +
+            "• Maintenance: Version bump to 0.0.14 (14); dependencies unchanged (checked in 0.0.12)."
+
     const val GOOGLE_PLAY_V013_NOTES: String =
         "What's New in Sonder 0.0.13:\n" +
             "• Dark Mode & Glass Fix: Fixed illegible/invisible text across dark & OLED themes and glass cards.\n" +
@@ -66,6 +72,43 @@ object ReleaseNotesRegistry {
             "• Release Notes: First-launch popup, About section row, and tappable Settings footer."
 
     val allVersions: List<ReleaseNotesEntry> = listOf(
+        ReleaseNotesEntry(
+            versionName = "0.0.14",
+            versionCode = 14,
+            summary = "Emergency patch fixing journal text boxes and the AI chat composer being hidden behind the floating bottom navigation pill across Conversational, Open-Ended, and Prompt-Based journaling.",
+            sections = listOf(
+                ReleaseNoteSection(
+                    title = "Visual & Functional Fixes",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "Unobstructed Journal Editors",
+                            tag = "Fix",
+                            description = "Resolved an issue where the floating bottom navigation pill overlapped writing areas across all three journaling methods—covering the Conversational reply composer bar and lower text boxes in Open-Ended and Prompt-Based entries."
+                        ),
+                        ReleaseNoteItem(
+                            title = "Focused Writing Navigation Behavior",
+                            tag = "Enhancement",
+                            description = "The floating pill navigation bar now hides automatically whenever an entry editor is open and smoothly returns on the Journal Archive and Day Detail views, matching how Check-Ins and other full-screen overlays behave."
+                        ),
+                        ReleaseNoteItem(
+                            title = "Editor Snackbar Positioning",
+                            tag = "Fix",
+                            description = "Save confirmation snackbars inside journal editors now align cleanly near the bottom edge instead of floating above empty space previously reserved for the navigation pill."
+                        )
+                    )
+                ),
+                ReleaseNoteSection(
+                    title = "Maintenance",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "Version Increment & Dependency Note",
+                            tag = "Maintenance",
+                            description = "Updated version to 0.0.14 (versionCode 14). Dependency versions were intentionally left unchanged for this emergency patch after being checked earlier in 0.0.12."
+                        )
+                    )
+                )
+            )
+        ),
         ReleaseNotesEntry(
             versionName = "0.0.13",
             versionCode = 13,

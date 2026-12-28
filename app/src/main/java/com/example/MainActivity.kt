@@ -11,10 +11,13 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -23,8 +26,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoStories
@@ -828,6 +835,7 @@ private fun SonderAppRoot(
         amoledTrueBlackEnabled = state.preferences.amoledTrueBlackEnabled
     ) {
         val reducedMotion = rememberReducedMotionEnabled()
+        val isInJournalEditor = currentTab == SonderTab.JOURNAL && state.activeJournalEntry != null
         val navDestinations = SonderTab.entries.map { tab ->
             SonderNavDestination(
                 id = tab.name,
@@ -966,22 +974,43 @@ private fun SonderAppRoot(
                         }
                     }
 
-                    // Floating pill bottom navigation bar (phones < 600dp)
-                    if (!useRail && activeOverlay == ActiveOverlay.None) {
+                    // Floating pill bottom navigation bar (phones < 600dp); hidden in overlays and active journal editors
+                    AnimatedVisibility(
+                        visible = !useRail && activeOverlay == ActiveOverlay.None && !isInJournalEditor,
+                        enter = if (reducedMotion) {
+                            fadeIn()
+                        } else {
+                            fadeIn(animationSpec = SonderMotion.FastSpringFloat) +
+                                slideInVertically(animationSpec = SonderMotion.SpatialSpringIntOffset) { it / 2 }
+                        },
+                        exit = if (reducedMotion) {
+                            fadeOut()
+                        } else {
+                            fadeOut(animationSpec = SonderMotion.FastSpringFloat) +
+                                slideOutVertically(animationSpec = SonderMotion.SpatialSpringIntOffset) { it / 2 }
+                        },
+                        modifier = Modifier.align(Alignment.BottomCenter)
+                    ) {
                         SonderFloatingPillBar(
                             destinations = navDestinations,
                             selectedIndex = currentTab.ordinal,
-                            onSelectIndex = { idx -> currentTab = SonderTab.entries[idx] },
-                            modifier = Modifier.align(Alignment.BottomCenter)
+                            onSelectIndex = { idx -> currentTab = SonderTab.entries[idx] }
                         )
                     }
 
-                    // Snackbar positioned cleanly above floating pill navigation when on tabs
+                    // Snackbar positioned cleanly above floating pill navigation on tabs, or near bottom edge in editors/rail
                     if (activeOverlay == ActiveOverlay.None) {
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(bottom = if (!useRail) SonderFloatingNavBottomClearance - 12.dp else 20.dp),
+                                .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
+                                .padding(
+                                    bottom = if (!useRail && !isInJournalEditor) {
+                                        SonderFloatingNavBottomClearance - 12.dp
+                                    } else {
+                                        20.dp
+                                    }
+                                ),
                             contentAlignment = Alignment.BottomCenter
                         ) {
                             SnackbarHost(hostState = snackbarHostState)
