@@ -194,16 +194,31 @@ class WellnessAiEngine {
         const val EMOJI_DISABLED_DIRECTIVE: String =
             "Emoji guidance: Understand any emojis the user sends, but do NOT include emojis in your own responses. Reply in calm, plain text only."
 
+        fun buildUserNameDirective(userName: String): String {
+            val clean = com.example.data.model.PersonalizationFormatter.sanitizeUserName(userName)
+            return if (clean.isBlank()) {
+                ""
+            } else {
+                "The user's name is $clean. Address them warmly by name naturally on occasion (never in every single sentence or awkwardly)."
+            }
+        }
+
         fun buildPreviewableDefaultJournalPrompt(
             aiName: String,
-            allowEmojis: Boolean = true
+            allowEmojis: Boolean = true,
+            userName: String = ""
         ): String {
             val cleanName = AiModelLabelFormatter.sanitizeAiName(aiName)
             val baseTemplate = DEFAULT_JOURNAL_SYSTEM_PROMPT_TEMPLATE
                 .replace("{ai_name}", cleanName)
             val emojiRule = if (allowEmojis) EMOJI_ALLOWED_DIRECTIVE else EMOJI_DISABLED_DIRECTIVE
+            val nameRule = buildUserNameDirective(userName)
             return buildString {
                 appendLine(baseTemplate)
+                if (nameRule.isNotBlank()) {
+                    appendLine()
+                    appendLine(nameRule)
+                }
                 appendLine()
                 append(emojiRule)
             }.trim()
@@ -213,15 +228,21 @@ class WellnessAiEngine {
             aiName: String,
             allowEmojis: Boolean = true,
             customSystemPrompt: String = "",
-            overrideSafetyFooter: Boolean = false
+            overrideSafetyFooter: Boolean = false,
+            userName: String = ""
         ): String {
             val cleanName = AiModelLabelFormatter.sanitizeAiName(aiName)
             val baseTemplate = customSystemPrompt.trim()
                 .ifBlank { DEFAULT_JOURNAL_SYSTEM_PROMPT_TEMPLATE }
                 .replace("{ai_name}", cleanName)
             val emojiRule = if (allowEmojis) EMOJI_ALLOWED_DIRECTIVE else EMOJI_DISABLED_DIRECTIVE
+            val nameRule = buildUserNameDirective(userName)
             return buildString {
                 appendLine(baseTemplate)
+                if (nameRule.isNotBlank()) {
+                    appendLine()
+                    appendLine(nameRule)
+                }
                 if (customSystemPrompt.isBlank() || !customSystemPrompt.contains("Emoji guidance:")) {
                     appendLine()
                     appendLine(emojiRule)
@@ -248,10 +269,13 @@ class WellnessAiEngine {
         offlineMemory: OfflineMemoryState,
         userPrompt: String,
         aiAssistantName: String = AiModelLabelFormatter.DEFAULT_AI_NAME,
-        allowEmojis: Boolean = true
+        allowEmojis: Boolean = true,
+        userName: String = ""
     ): Flow<AiStreamChunk> = flow {
         val engine = resolveEngineSource(preference, customModelRequest)
         val cleanName = AiModelLabelFormatter.sanitizeAiName(aiAssistantName)
+        val cleanUserName = com.example.data.model.PersonalizationFormatter.sanitizeUserName(userName)
+        val nameRule = buildUserNameDirective(cleanUserName)
         val effectiveFocus = OfflineReflectionEngine.resolveEffectiveFocus(
             selected = selectedFocus,
             memory = offlineMemory,
@@ -270,8 +294,9 @@ class WellnessAiEngine {
 
             AiEngineSource.ON_DEVICE_NANO -> {
                 val nanoModelLabel = AiModelLabelFormatter.simpleModelName(AiEngineSource.ON_DEVICE_NANO)
+                val userLabel = cleanUserName.ifBlank { "User" }
                 val recentTurns = history.takeLast(4).joinToString("\n") { msg ->
-                    val speaker = if (msg.role == "user") "User" else cleanName
+                    val speaker = if (msg.role == "user") userLabel else cleanName
                     "$speaker: ${msg.text.take(300)}"
                 }
                 val emojiHint = if (allowEmojis) {
@@ -281,6 +306,9 @@ class WellnessAiEngine {
                 }
                 val compactPrompt = buildString {
                     appendLine("You are $cleanName, a warm, empathetic minimalist journaling guide.")
+                    if (nameRule.isNotBlank()) {
+                        appendLine(nameRule)
+                    }
                     appendLine("Respond in 2-4 gentle sentences and end with ONE fresh, specific reflective question.")
                     appendLine(emojiHint)
                     appendLine(antiRepeatBlock)
@@ -298,7 +326,7 @@ class WellnessAiEngine {
                         appendLine(recentTurns)
                     }
                     appendLine()
-                    appendLine("User: $userPrompt")
+                    appendLine("$userLabel: $userPrompt")
                     append("$cleanName:")
                 }
                 val accumulated = StringBuilder()
@@ -361,7 +389,8 @@ class WellnessAiEngine {
                         aiName = cleanName,
                         allowEmojis = allowEmojis,
                         customSystemPrompt = req.tuning.customSystemPrompt,
-                        overrideSafetyFooter = req.tuning.overrideSafetyFooter
+                        overrideSafetyFooter = req.tuning.overrideSafetyFooter,
+                        userName = cleanUserName
                     ),
                     messages = customMessages
                 ).collect { accumulatedText ->
@@ -386,10 +415,13 @@ class WellnessAiEngine {
         dayChecks: List<TemperatureCheck>,
         dayJournalEntries: List<JournalEntry>,
         messages: List<JournalChatMessage>,
-        aiAssistantName: String = AiModelLabelFormatter.DEFAULT_AI_NAME
+        aiAssistantName: String = AiModelLabelFormatter.DEFAULT_AI_NAME,
+        userName: String = ""
     ): Pair<AiEngineSource, String> {
         val engine = resolveEngineSource(preference, customModelRequest)
         val cleanName = AiModelLabelFormatter.sanitizeAiName(aiAssistantName)
+        val cleanUserName = com.example.data.model.PersonalizationFormatter.sanitizeUserName(userName)
+        val nameRule = buildUserNameDirective(cleanUserName)
         if (engine == AiEngineSource.LOCAL_ADAPTIVE || engine == AiEngineSource.MANUAL) {
             throw AiEngineUnavailableException(
                 "Smart Local Guide has been deprecated. Enable Gemini Nano or configure a BYOK API key.",
@@ -398,6 +430,7 @@ class WellnessAiEngine {
         }
 
         val combinedJournalContent = buildString {
+            val userLabel = cleanUserName.ifBlank { "Me" }
             if (dayJournalEntries.isNotEmpty()) {
                 val messagesByEntry = messages.groupBy { it.entryId }
                 dayJournalEntries.sortedBy { it.createdAtMillis }.forEachIndexed { idx, entry ->
@@ -419,7 +452,7 @@ class WellnessAiEngine {
                         JournalStyle.CONVERSATIONAL -> {
                             val entryMsgs = messagesByEntry[entry.id].orEmpty()
                             entryMsgs.forEach { msg ->
-                                val speaker = if (msg.role == "user") "Me" else cleanName
+                                val speaker = if (msg.role == "user") userLabel else cleanName
                                 appendLine("$speaker: ${msg.text}")
                             }
                         }
@@ -432,14 +465,14 @@ class WellnessAiEngine {
             if (unlinkedMessages.isNotEmpty()) {
                 appendLine("Additional Conversation:")
                 unlinkedMessages.forEach { msg ->
-                    val speaker = if (msg.role == "user") "Me" else cleanName
+                    val speaker = if (msg.role == "user") userLabel else cleanName
                     appendLine("$speaker: ${msg.text}")
                 }
             }
         }.trim()
 
         val prompt = """
-            Distill all of today's journal entries and emotional check-ins into a calm, personal 2-3 sentence reflection takeaway written in second person ("You...") that synthesizes the core emotional themes, insights, and shifts from the entire day.
+            Distill all of today's journal entries and emotional check-ins into a calm, personal 2-3 sentence reflection takeaway written in second person ("You...") that synthesizes the core emotional themes, insights, and shifts from the entire day.${if (nameRule.isNotBlank()) "\n            $nameRule" else ""}
 
             Today's check-in context:
             ${dayContextPrompt.take(900)}
@@ -465,7 +498,7 @@ class WellnessAiEngine {
                 val req = requireNotNull(customModelRequest)
                 val text = CustomAiModelClient.completeText(
                     config = req,
-                    systemPrompt = buildJournalSystemPrompt(cleanName),
+                    systemPrompt = buildJournalSystemPrompt(cleanName, userName = cleanUserName),
                     messages = listOf(CustomChatMessage("user", prompt)),
                     expectJson = false
                 ).trim()
@@ -486,10 +519,13 @@ class WellnessAiEngine {
         assessments: List<WellnessAssessment>,
         rangeLabel: String,
         offlineMemory: OfflineMemoryState,
-        aiAssistantName: String = AiModelLabelFormatter.DEFAULT_AI_NAME
+        aiAssistantName: String = AiModelLabelFormatter.DEFAULT_AI_NAME,
+        userName: String = ""
     ): TrendAnalysisOutcome {
         val engine = resolveEngineSource(preference, customModelRequest)
         val cleanName = AiModelLabelFormatter.sanitizeAiName(aiAssistantName)
+        val cleanUserName = com.example.data.model.PersonalizationFormatter.sanitizeUserName(userName)
+        val nameRule = buildUserNameDirective(cleanUserName)
         val localSnapshot = LocalPatternAnalyzer.analyze(checkIns, dailyEntries, assessments, rangeLabel)
 
         if (engine == AiEngineSource.LOCAL_ADAPTIVE || engine == AiEngineSource.MANUAL) {
@@ -504,7 +540,7 @@ class WellnessAiEngine {
         return when (engine) {
             AiEngineSource.ON_DEVICE_NANO -> {
                 val prompt = """
-                    Analyze this personal emotional wellness log ($rangeLabel) using the computed correlations below.
+                    Analyze this personal emotional wellness log ($rangeLabel) using the computed correlations below.${if (nameRule.isNotBlank()) "\n                    $nameRule" else ""}
                     Offer fresh, concrete, non-generic observations and practical self-care ideas—do not give cliché advice like "just breathe" without tying it to the user's actual factors.
                     Format your response clearly with these exact section headers:
                     OVERVIEW:
@@ -538,7 +574,7 @@ class WellnessAiEngine {
                 val req = requireNotNull(customModelRequest)
                 val customLabel = AiModelLabelFormatter.simpleModelName(AiEngineSource.CUSTOM_BYOK, req.modelId)
                 val prompt = """
-                    Analyze the user's emotional wellness history over $rangeLabel.
+                    Analyze the user's emotional wellness history over $rangeLabel.${if (nameRule.isNotBlank()) "\n                    $nameRule" else ""}
                     Connect specific feelings, emotional temperature shifts, computed factor-to-mood deltas, and any PHQ-9/GAD-7 scores into thoughtful, compassionate, non-diagnostic trend insights and fresh, realistic personalized self-care advice.
                     Return strictly valid JSON with keys:
                     {
@@ -554,7 +590,11 @@ class WellnessAiEngine {
                 """.trimIndent()
                 val raw = CustomAiModelClient.completeText(
                     config = req,
-                    systemPrompt = "You are $cleanName, a compassionate emotional wellness analyst. Return strictly valid JSON matching the requested schema.",
+                    systemPrompt = buildString {
+                        append("You are $cleanName, a compassionate emotional wellness analyst.")
+                        if (nameRule.isNotBlank()) append(" $nameRule")
+                        append(" Return strictly valid JSON matching the requested schema.")
+                    },
                     messages = listOf(CustomChatMessage("user", prompt)),
                     expectJson = true
                 )

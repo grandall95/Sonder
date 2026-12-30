@@ -192,6 +192,31 @@ object AiModelLabelFormatter {
     )
 }
 
+object PersonalizationFormatter {
+    const val MAX_USER_NAME_LENGTH = 32
+    private val whitespaceRegex = Regex("\\s+")
+
+    fun sanitizeUserName(raw: String?): String =
+        raw?.trim()
+            ?.replace(whitespaceRegex, " ")
+            ?.take(MAX_USER_NAME_LENGTH)
+            .orEmpty()
+
+    fun formatGreeting(baseGreeting: String, userName: String?): String {
+        val clean = sanitizeUserName(userName)
+        return if (clean.isBlank()) "$baseGreeting." else "$baseGreeting, $clean."
+    }
+
+    fun formatInsightsSubtitle(userName: String?): String {
+        val clean = sanitizeUserName(userName)
+        return if (clean.isBlank()) {
+            "Mood trends, contributing factors, bi-weekly screenings & self-care."
+        } else {
+            "Mood trends, contributing factors, bi-weekly screenings & self-care for $clean."
+        }
+    }
+}
+
 enum class CustomAiProvider(
     val displayName: String,
     val shortName: String,
@@ -201,7 +226,9 @@ enum class CustomAiProvider(
     val requiresCustomBaseUrl: Boolean = false,
     val keyHint: String = "sk-...",
     val apiKeySignupUrl: String = "",
-    val apiKeyLinkLabel: String = ""
+    val apiKeyLinkLabel: String = "",
+    val termsOfUseUrl: String = "",
+    val privacyPolicyUrl: String = ""
 ) {
     GEMINI(
         displayName = "Google Gemini",
@@ -215,7 +242,9 @@ enum class CustomAiProvider(
         isGeminiRest = true,
         keyHint = "AIza...",
         apiKeySignupUrl = "https://aistudio.google.com/api-keys",
-        apiKeyLinkLabel = "Create a Gemini API Key on Google AI Studio"
+        apiKeyLinkLabel = "Create a Gemini API Key on Google AI Studio",
+        termsOfUseUrl = "https://aistudio.google.com/docs/terms",
+        privacyPolicyUrl = "https://policies.google.com/privacy"
     ),
     OPENAI(
         displayName = "OpenAI",
@@ -228,7 +257,9 @@ enum class CustomAiProvider(
         ),
         keyHint = "sk-...",
         apiKeySignupUrl = "https://platform.openai.com/api-keys",
-        apiKeyLinkLabel = "Create an OpenAI API Key on OpenAI Platform"
+        apiKeyLinkLabel = "Create an OpenAI API Key on OpenAI Platform",
+        termsOfUseUrl = "https://openai.com/policies/terms-of-use/",
+        privacyPolicyUrl = "https://openai.com/policies/privacy-policy/"
     ),
     GROK(
         displayName = "xAI Grok",
@@ -241,7 +272,9 @@ enum class CustomAiProvider(
         ),
         keyHint = "xai-...",
         apiKeySignupUrl = "https://console.x.ai/",
-        apiKeyLinkLabel = "Create a Grok API Key on xAI Console"
+        apiKeyLinkLabel = "Create a Grok API Key on xAI Console",
+        termsOfUseUrl = "https://spacexsi.com/legal/terms-of-service",
+        privacyPolicyUrl = "https://spacexsi.com/legal/privacy-policy"
     ),
     GROQ(
         displayName = "Groq",
@@ -254,7 +287,9 @@ enum class CustomAiProvider(
         ),
         keyHint = "gsk_...",
         apiKeySignupUrl = "https://console.groq.com/keys",
-        apiKeyLinkLabel = "Create a Groq API Key on Groq Console"
+        apiKeyLinkLabel = "Create a Groq API Key on Groq Console",
+        termsOfUseUrl = "https://groq.com/terms-of-use",
+        privacyPolicyUrl = "https://groq.com/privacy-policy"
     ),
     OPENROUTER(
         displayName = "OpenRouter",
@@ -266,7 +301,9 @@ enum class CustomAiProvider(
         ),
         keyHint = "sk-or-...",
         apiKeySignupUrl = "https://openrouter.ai/settings/keys",
-        apiKeyLinkLabel = "Create an OpenRouter API Key"
+        apiKeyLinkLabel = "Create an OpenRouter API Key",
+        termsOfUseUrl = "https://openrouter.ai/terms",
+        privacyPolicyUrl = "https://openrouter.ai/privacy"
     ),
     OPENAI_COMPATIBLE(
         displayName = "OpenAI-Compatible",
@@ -276,6 +313,9 @@ enum class CustomAiProvider(
         requiresCustomBaseUrl = true,
         keyHint = "API key (optional for some endpoints)"
     );
+
+    val hasLegalLinks: Boolean
+        get() = termsOfUseUrl.isNotBlank() || privacyPolicyUrl.isNotBlank()
 
     companion object {
         fun fromName(raw: String): CustomAiProvider =
@@ -448,6 +488,7 @@ data class ResolvedCustomModelRequest(
 
 enum class SettingsSection(val title: String) {
     AI_ENGINE("AI Reflection Engine"),
+    PERSONALIZATION("Personalization"),
     CUSTOM_ITEMS("Custom Feelings & Factors"),
     EXPORT_REPORTS("Export Reports"),
     BACKUP_RESTORE("Backup & Restore"),
@@ -712,18 +753,48 @@ enum class HolidayThemeId(
     }
 }
 
-enum class AppUiStyle(val label: String, val subtitle: String) {
+enum class AppUiStyle(
+    val label: String,
+    val subtitle: String,
+    val minSdkVersion: Int = 26,
+    val requiredAndroidVersionLabel: String? = null
+) {
     MATERIAL_3("Material 3", "Calm default Material You surfaces & motion"),
     ONE_UI("OneUI", "Squircle cards, flat tonal layers & thumb-friendly headers"),
-    FROSTED_GLASS("Frosted Glass", "Translucent tinted surfaces with soft blur"),
-    LIQUID_GLASS("Liquid Glass", "Fluid glass with specular rim & edge refraction");
+    FROSTED_GLASS(
+        "Frosted Glass",
+        "Translucent tinted surfaces with soft blur",
+        minSdkVersion = 31,
+        requiredAndroidVersionLabel = "Android 12"
+    ),
+    LIQUID_GLASS(
+        "Liquid Glass",
+        "Fluid glass with specular rim & edge refraction",
+        minSdkVersion = 33,
+        requiredAndroidVersionLabel = "Android 13"
+    );
 
     val isGlassStyle: Boolean
         get() = this == FROSTED_GLASS || this == LIQUID_GLASS
 
+    fun isSupportedOn(sdkInt: Int): Boolean = sdkInt >= minSdkVersion
+
+    fun resolveSupported(sdkInt: Int): AppUiStyle =
+        if (isSupportedOn(sdkInt)) this else MATERIAL_3
+
+    fun unavailableReason(sdkInt: Int): String? =
+        if (!isSupportedOn(sdkInt) && requiredAndroidVersionLabel != null) {
+            "Requires $requiredAndroidVersionLabel or higher"
+        } else {
+            null
+        }
+
     companion object {
         fun fromName(raw: String?): AppUiStyle =
             entries.firstOrNull { it.name == raw } ?: MATERIAL_3
+
+        fun fromNameSupported(raw: String?, sdkInt: Int): AppUiStyle =
+            fromName(raw).resolveSupported(sdkInt)
     }
 }
 
@@ -1536,6 +1607,8 @@ data class UserPreferences(
     val aiEngineMode: AiEngineMode = AiEngineMode.OFF,
     val lastActiveAiEngineMode: AiEngineMode = AiEngineMode.AUTO_ON_DEVICE_FIRST,
     val aiAssistantName: String = AiModelLabelFormatter.DEFAULT_AI_NAME,
+    val userName: String = "",
+    val shareNameWithAi: Boolean = true,
     val aiEmojiRepliesEnabled: Boolean = true,
     val activeCustomProvider: CustomAiProvider = CustomAiProvider.GEMINI,
     val customProviders: Map<CustomAiProvider, CustomProviderConfig> = defaultCustomProviders(),
@@ -1565,6 +1638,12 @@ data class UserPreferences(
         get() = customProviders.values.any { it.hasApiKey }
     val resolvedAiName: String
         get() = AiModelLabelFormatter.sanitizeAiName(aiAssistantName)
+    val resolvedUserName: String
+        get() = PersonalizationFormatter.sanitizeUserName(userName)
+    val hasUserName: Boolean
+        get() = resolvedUserName.isNotBlank()
+    val effectiveAiUserName: String
+        get() = if (shareNameWithAi) resolvedUserName else ""
 
     val isAiEnabled: Boolean
         get() = aiEngineMode != AiEngineMode.OFF

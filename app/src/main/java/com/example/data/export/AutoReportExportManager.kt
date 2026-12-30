@@ -164,7 +164,8 @@ object AutoReportExportEngine {
             val (_, payload) = repository.buildReportPayload(
                 filter = ExportDateFilter.Preset(settings.dateWindowPreset),
                 contentType = contentType,
-                aiAssistantName = prefs.resolvedAiName
+                aiAssistantName = prefs.resolvedAiName,
+                userName = prefs.resolvedUserName
             )
 
             val fileBytes = when (settings.format) {

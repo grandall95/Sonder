@@ -1,6 +1,7 @@
 package com.example.data.local
 
 import android.content.Context
+import android.os.Build
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
@@ -33,6 +34,7 @@ import com.example.data.model.NotificationScheduleConfig
 import com.example.data.model.NotificationScheduleMode
 import com.example.data.model.NotificationSoundSelection
 import com.example.data.model.NotificationSoundSettings
+import com.example.data.model.PersonalizationFormatter
 import com.example.data.model.NotificationSoundType
 import com.example.data.model.OfflineMemoryState
 import com.example.data.model.ReminderCategory
@@ -156,6 +158,10 @@ class PreferencesRepository(private val context: Context) {
         val GLASS_STYLE_CONFIG_JSON = stringPreferencesKey("glass_style_config_json")
         val INCLUDE_PRE_RELEASE_UPDATES = booleanPreferencesKey("include_pre_release_updates")
         val LAST_UPDATE_CHECK_AT_MILLIS = longPreferencesKey("last_update_check_at_millis")
+
+        // v0.0.16 Personalization Preferences
+        val USER_NAME = stringPreferencesKey("user_name")
+        val SHARE_NAME_WITH_AI = booleanPreferencesKey("share_name_with_ai")
 
         fun providerTuningJson(provider: CustomAiProvider) =
             stringPreferencesKey("byok_tuning_json_${provider.name.lowercase()}")
@@ -282,7 +288,7 @@ class PreferencesRepository(private val context: Context) {
         val eveningSchedule = decodeScheduleConfig(prefs[Keys.EVENING_REMINDER_SCHEDULE_JSON])
         val soundSettings = decodeNotificationSoundSettings(prefs[Keys.NOTIFICATION_SOUNDS_JSON])
 
-        val uiStyle = AppUiStyle.fromName(prefs[Keys.UI_STYLE])
+        val uiStyle = AppUiStyle.fromNameSupported(prefs[Keys.UI_STYLE], Build.VERSION.SDK_INT)
         val glassStyleConfig = decodeGlassStyleConfig(prefs[Keys.GLASS_STYLE_CONFIG_JSON], uiStyle)
 
         UserPreferences(
@@ -299,6 +305,8 @@ class PreferencesRepository(private val context: Context) {
             aiEngineMode = currentAiMode,
             lastActiveAiEngineMode = savedLastActive,
             aiAssistantName = AiModelLabelFormatter.sanitizeAiName(prefs[Keys.AI_ASSISTANT_NAME]),
+            userName = PersonalizationFormatter.sanitizeUserName(prefs[Keys.USER_NAME]),
+            shareNameWithAi = prefs[Keys.SHARE_NAME_WITH_AI] ?: true,
             aiEmojiRepliesEnabled = prefs[Keys.AI_EMOJI_REPLIES_ENABLED] ?: true,
             activeCustomProvider = CustomAiProvider.fromName(
                 prefs[Keys.ACTIVE_CUSTOM_PROVIDER] ?: CustomAiProvider.GEMINI.name
@@ -367,11 +375,12 @@ class PreferencesRepository(private val context: Context) {
     }
 
     suspend fun setUiStyle(style: AppUiStyle) {
+        val safeStyle = style.resolveSupported(Build.VERSION.SDK_INT)
         context.sonderDataStore.edit { prefs ->
-            val previous = AppUiStyle.fromName(prefs[Keys.UI_STYLE])
-            prefs[Keys.UI_STYLE] = style.name
-            if (style.isGlassStyle && previous != style && !prefs.contains(Keys.GLASS_STYLE_CONFIG_JSON)) {
-                prefs[Keys.GLASS_STYLE_CONFIG_JSON] = encodeGlassStyleConfig(GlassStyleConfig.defaultFor(style))
+            val previous = AppUiStyle.fromNameSupported(prefs[Keys.UI_STYLE], Build.VERSION.SDK_INT)
+            prefs[Keys.UI_STYLE] = safeStyle.name
+            if (safeStyle.isGlassStyle && previous != safeStyle && !prefs.contains(Keys.GLASS_STYLE_CONFIG_JSON)) {
+                prefs[Keys.GLASS_STYLE_CONFIG_JSON] = encodeGlassStyleConfig(GlassStyleConfig.defaultFor(safeStyle))
             }
         }
     }
@@ -459,6 +468,21 @@ class PreferencesRepository(private val context: Context) {
     suspend fun setAiAssistantName(name: String) {
         val sanitized = AiModelLabelFormatter.sanitizeAiName(name)
         context.sonderDataStore.edit { it[Keys.AI_ASSISTANT_NAME] = sanitized }
+    }
+
+    suspend fun setUserName(name: String) {
+        val sanitized = PersonalizationFormatter.sanitizeUserName(name)
+        context.sonderDataStore.edit { prefs ->
+            if (sanitized.isBlank()) {
+                prefs.remove(Keys.USER_NAME)
+            } else {
+                prefs[Keys.USER_NAME] = sanitized
+            }
+        }
+    }
+
+    suspend fun setShareNameWithAi(enabled: Boolean) {
+        context.sonderDataStore.edit { it[Keys.SHARE_NAME_WITH_AI] = enabled }
     }
 
     suspend fun setActiveCustomProvider(provider: CustomAiProvider) {
@@ -644,6 +668,8 @@ class PreferencesRepository(private val context: Context) {
             put("aiEngineMode", current.aiEngineMode.name)
             put("lastActiveAiEngineMode", current.lastActiveAiEngineMode.name)
             put("aiAssistantName", current.resolvedAiName)
+            put("userName", current.resolvedUserName)
+            put("shareNameWithAi", current.shareNameWithAi)
             put("aiEmojiRepliesEnabled", current.aiEmojiRepliesEnabled)
             put("activeCustomProvider", current.activeCustomProvider.name)
             put("hideContentInRecents", current.hideContentInRecents)
@@ -694,7 +720,7 @@ class PreferencesRepository(private val context: Context) {
                 prefs[Keys.COLOR_PALETTE] = ColorPaletteTheme.fromName(prefsObj.optString("colorPalette")).name
             }
             if (prefsObj.has("uiStyle")) {
-                prefs[Keys.UI_STYLE] = AppUiStyle.fromName(prefsObj.optString("uiStyle")).name
+                prefs[Keys.UI_STYLE] = AppUiStyle.fromNameSupported(prefsObj.optString("uiStyle"), Build.VERSION.SDK_INT).name
             }
             prefsObj.optJSONObject("glassStyleConfig")?.let { glassObj ->
                 prefs[Keys.GLASS_STYLE_CONFIG_JSON] =
@@ -748,6 +774,21 @@ class PreferencesRepository(private val context: Context) {
             if (prefsObj.has("aiAssistantName")) {
                 prefs[Keys.AI_ASSISTANT_NAME] =
                     AiModelLabelFormatter.sanitizeAiName(prefsObj.optString("aiAssistantName"))
+            }
+            if (prefsObj.has("userName")) {
+                val cleanName = PersonalizationFormatter.sanitizeUserName(prefsObj.optString("userName"))
+                if (cleanName.isBlank()) {
+                    prefs.remove(Keys.USER_NAME)
+                } else {
+                    prefs[Keys.USER_NAME] = cleanName
+                }
+            } else if (replaceAll) {
+                prefs.remove(Keys.USER_NAME)
+            }
+            if (prefsObj.has("shareNameWithAi")) {
+                prefs[Keys.SHARE_NAME_WITH_AI] = prefsObj.optBoolean("shareNameWithAi", true)
+            } else if (replaceAll) {
+                prefs[Keys.SHARE_NAME_WITH_AI] = true
             }
             if (prefsObj.has("activeCustomProvider")) {
                 prefs[Keys.ACTIVE_CUSTOM_PROVIDER] =

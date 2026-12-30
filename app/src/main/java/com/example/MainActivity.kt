@@ -96,6 +96,7 @@ import com.example.ui.components.SonderNavDestination
 import com.example.ui.components.rememberReducedMotionEnabled
 import com.example.ui.screens.AboutScreen
 import com.example.ui.screens.AiEngineSettingsScreen
+import com.example.ui.screens.PersonalizationSettingsScreen
 import com.example.ui.screens.AppearanceSettingsScreen
 import com.example.ui.screens.AssessmentScreen
 import com.example.ui.screens.BackupConflictModeDialog
@@ -661,13 +662,26 @@ private fun SonderAppRoot(
                         state = state,
                         onToggleAiEnabled = viewModel::setAiEnabled,
                         onToggleAiEmojis = viewModel::setAiEmojiRepliesEnabled,
-                        onSaveAiAssistantName = viewModel::setAiAssistantName,
+                        onOpenPersonalization = {
+                            activeOverlay = ActiveOverlay.SettingsDetail(
+                                section = SettingsSection.PERSONALIZATION,
+                                returnOverlay = overlay
+                            )
+                        },
                         onSelectAiMode = viewModel::setAiEngineMode,
                         onOpenCustomAiSubmenu = {
                             activeOverlay = ActiveOverlay.CustomAiConfig(returnOverlay = overlay)
                         },
                         onDownloadNano = viewModel::downloadNanoModel,
                         onRefreshNano = viewModel::refreshNanoStatus,
+                        onBack = goBack
+                    )
+
+                    SettingsSection.PERSONALIZATION -> PersonalizationSettingsScreen(
+                        state = state,
+                        onSaveUserName = viewModel::setUserName,
+                        onToggleShareNameWithAi = viewModel::setShareNameWithAi,
+                        onSaveAiAssistantName = viewModel::setAiAssistantName,
                         onBack = goBack
                     )
 

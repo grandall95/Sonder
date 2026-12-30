@@ -61,6 +61,7 @@ internal fun CustomAiAdvancedTuningSection(
     provider: CustomAiProvider,
     tuning: CustomProviderTuning,
     aiAssistantName: String = AiModelLabelFormatter.DEFAULT_AI_NAME,
+    userName: String = "",
     allowEmojis: Boolean = true,
     onTuningChange: (CustomProviderTuning) -> Unit
 ) {
@@ -69,10 +70,11 @@ internal fun CustomAiAdvancedTuningSection(
     var maxTokensDraft by remember(provider, tuning.maxOutputTokens) {
         mutableStateOf(tuning.maxOutputTokens?.toString().orEmpty())
     }
-    val defaultPromptPreview = remember(aiAssistantName, allowEmojis) {
+    val defaultPromptPreview = remember(aiAssistantName, userName, allowEmojis) {
         WellnessAiEngine.buildPreviewableDefaultJournalPrompt(
             aiName = aiAssistantName,
-            allowEmojis = allowEmojis
+            allowEmojis = allowEmojis,
+            userName = userName
         )
     }
 
