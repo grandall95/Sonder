@@ -81,6 +81,8 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -121,7 +123,9 @@ import com.example.data.model.TemperatureReminderItem
 import com.example.ui.SonderUiState
 import com.example.ui.components.SonderMotion
 import com.example.ui.components.rememberReducedMotionEnabled
+import com.example.ui.theme.AmoledDisplayHelper
 import com.example.ui.theme.LocalAppUiStyle
+import com.example.ui.theme.LocalIsDarkTheme
 import com.example.ui.theme.LocalUiStyleMetrics
 import com.example.ui.theme.SonderGlassBackdropHost
 import com.example.ui.theme.SonderStyledCard
@@ -166,7 +170,9 @@ fun OnboardingScreen(
     onFinish: () -> Unit,
     onSkipOrClose: () -> Unit,
     currentStepIndex: Int? = null,
-    onStepIndexChange: ((Int) -> Unit)? = null
+    onStepIndexChange: ((Int) -> Unit)? = null,
+    onToggleAmoledOverride: (Boolean) -> Unit = {},
+    onRefreshNano: () -> Unit = {}
 ) {
     val steps = OnboardingStep.entries
     var localStepIndex by rememberSaveable { mutableIntStateOf(0) }
@@ -371,7 +377,8 @@ fun OnboardingScreen(
                                     onSelectThemeMode = onSelectThemeMode,
                                     onSelectColorPalette = onSelectColorPalette,
                                     onSelectUiStyle = onSelectUiStyle,
-                                    onToggleAmoledTrueBlack = onToggleAmoledTrueBlack
+                                    onToggleAmoledTrueBlack = onToggleAmoledTrueBlack,
+                                    onToggleAmoledOverride = onToggleAmoledOverride
                                 )
                             }
                             OnboardingStep.AI_SETUP -> item {
@@ -381,6 +388,7 @@ fun OnboardingScreen(
                                     onSaveByokConfig = onSaveByokConfig,
                                     onOpenFullAiSetup = onOpenFullAiSetup,
                                     onDownloadNano = onDownloadNano,
+                                    onRefreshNano = onRefreshNano,
                                     onShowMessage = onShowMessage
                                 )
                             }
@@ -667,10 +675,22 @@ private fun AppearanceStepContent(
     onSelectThemeMode: (AppThemeMode) -> Unit,
     onSelectColorPalette: (ColorPaletteTheme) -> Unit,
     onSelectUiStyle: (AppUiStyle) -> Unit,
-    onToggleAmoledTrueBlack: (Boolean) -> Unit
+    onToggleAmoledTrueBlack: (Boolean) -> Unit,
+    onToggleAmoledOverride: (Boolean) -> Unit
 ) {
     val prefs = state.preferences
+    val context = LocalContext.current
+    val isDark = LocalIsDarkTheme.current
     val sdkInt = Build.VERSION.SDK_INT
+    val supportsDynamic = sdkInt >= Build.VERSION_CODES.S
+    val amoledSupport = remember(context) { AmoledDisplayHelper.detectAmoledSupport(context) }
+    val amoledSwitchInteractive = amoledSupport.isLikelySupported || prefs.amoledOverrideEnabled
+    val dynamicPrimaryColor = remember(supportsDynamic, isDark) {
+        if (supportsDynamic) {
+            if (isDark) dynamicDarkColorScheme(context).primary
+            else dynamicLightColorScheme(context).primary
+        } else null
+    }
     val metrics = LocalUiStyleMetrics.current
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -695,22 +715,68 @@ private fun AppearanceStepContent(
                     }
                 }
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .alpha(if (amoledSwitchInteractive) 1f else 0.55f),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
-                        Text("True Black (AMOLED)", style = MaterialTheme.typography.labelLarge)
                         Text(
-                            text = "Uses pure #000000 backgrounds in dark mode.",
+                            text = "True Black Dark Mode (AMOLED)",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (amoledSwitchInteractive) {
+                                MaterialTheme.colorScheme.onSurface
+                            } else {
+                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                            }
+                        )
+                        Text(
+                            text = if (amoledSupport.isLikelySupported) {
+                                amoledSupport.reason
+                            } else {
+                                "OLED/AMOLED display not confirmed on this device. Enable override below if your screen supports true black."
+                            },
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     Switch(
                         checked = prefs.amoledTrueBlackEnabled,
-                        onCheckedChange = onToggleAmoledTrueBlack
+                        enabled = amoledSwitchInteractive,
+                        onCheckedChange = onToggleAmoledTrueBlack,
+                        modifier = Modifier.testTag("onboarding_amoled_true_black_switch")
                     )
+                }
+
+                if (!amoledSupport.isLikelySupported) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                            Text(
+                                text = "Show True Black Override",
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                            Text(
+                                text = "Allow toggling #000000 backgrounds even though panel detection was uncertain.",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = prefs.amoledOverrideEnabled,
+                            onCheckedChange = { overrideOn ->
+                                onToggleAmoledOverride(overrideOn)
+                                if (!overrideOn && prefs.amoledTrueBlackEnabled) {
+                                    onToggleAmoledTrueBlack(false)
+                                }
+                            },
+                            modifier = Modifier.testTag("onboarding_amoled_override_switch")
+                        )
+                    }
                 }
             }
         }
@@ -729,14 +795,15 @@ private fun AppearanceStepContent(
                 )
                 AppUiStyle.entries.forEach { style ->
                     val supported = style.isSupportedOn(sdkInt)
-                    val selected = prefs.uiStyle == style
+                    val selected = supported && prefs.uiStyle == style
                     val unavailableReason = style.unavailableReason(sdkInt)
                     SonderStyledSubCard(
                         accented = selected,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .alpha(if (supported) 1f else 0.45f)
+                            .alpha(if (supported) 1f else 0.48f)
                             .clickable(enabled = supported) { onSelectUiStyle(style) }
+                            .testTag("onboarding_ui_style_${style.name.lowercase()}")
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -749,7 +816,16 @@ private fun AppearanceStepContent(
                                 onClick = { if (supported) onSelectUiStyle(style) }
                             )
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(style.label, style = MaterialTheme.typography.titleSmall)
+                                Text(
+                                    text = style.label,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                    color = if (supported) {
+                                        MaterialTheme.colorScheme.onSurface
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                                    }
+                                )
                                 Text(
                                     text = unavailableReason ?: style.subtitle,
                                     style = MaterialTheme.typography.bodySmall,
@@ -770,15 +846,22 @@ private fun AppearanceStepContent(
             ) {
                 Text("Color Palette", style = MaterialTheme.typography.titleMedium)
                 ColorPaletteTheme.entries.forEach { palette ->
-                    val supported = palette != ColorPaletteTheme.DYNAMIC_WALLPAPER || sdkInt >= Build.VERSION_CODES.S
-                    val selected = prefs.colorPalette == palette
+                    val isDynamicItem = palette == ColorPaletteTheme.DYNAMIC_WALLPAPER
+                    val supported = !isDynamicItem || supportsDynamic
+                    val selected = supported && prefs.colorPalette == palette
+                    val swatchColor = if (isDynamicItem && dynamicPrimaryColor != null) {
+                        dynamicPrimaryColor
+                    } else {
+                        Color(palette.swatchHex)
+                    }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(metrics.cardCornerRadius.coerceAtMost(14.dp)))
-                            .alpha(if (supported) 1f else 0.45f)
+                            .alpha(if (supported) 1f else 0.48f)
                             .clickable(enabled = supported) { onSelectColorPalette(palette) }
-                            .padding(horizontal = 8.dp, vertical = 8.dp),
+                            .padding(horizontal = 8.dp, vertical = 8.dp)
+                            .testTag("onboarding_color_palette_${palette.name.lowercase()}"),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
@@ -786,7 +869,7 @@ private fun AppearanceStepContent(
                             modifier = Modifier
                                 .size(24.dp)
                                 .clip(CircleShape)
-                                .background(Color(palette.swatchHex))
+                                .background(swatchColor)
                                 .border(
                                     width = if (selected) 2.5.dp else 1.dp,
                                     color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outlineVariant,
@@ -794,7 +877,16 @@ private fun AppearanceStepContent(
                                 )
                         )
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(palette.label, style = MaterialTheme.typography.labelLarge)
+                            Text(
+                                text = palette.label,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                color = if (supported) {
+                                    MaterialTheme.colorScheme.onSurface
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                                }
+                            )
                             Text(
                                 text = if (!supported) "Requires Android 12 or higher" else palette.subtitle,
                                 style = MaterialTheme.typography.labelSmall,
@@ -825,6 +917,7 @@ private fun AiSetupStepContent(
     ) -> Unit,
     onOpenFullAiSetup: () -> Unit,
     onDownloadNano: () -> Unit,
+    onRefreshNano: () -> Unit,
     onShowMessage: (String) -> Unit
 ) {
     val context = LocalContext.current
@@ -846,46 +939,88 @@ private fun AiSetupStepContent(
             onClick = { onSelectAiMode(AiEngineMode.OFF) }
         )
 
-        // On-Device Gemini Nano Option
+        // On-Device Gemini Nano Option (gated by live AICore availability check, matching Settings)
         val nano = state.nanoAvailability
+        val nanoSelectable = nano.isSelectable
+        val isNanoSelected = nanoSelectable && (
+            prefs.aiEngineMode == AiEngineMode.ON_DEVICE_ONLY ||
+                prefs.aiEngineMode == AiEngineMode.AUTO_ON_DEVICE_FIRST
+            )
         val nanoStatusText = when (nano) {
-            NanoAvailability.Checking -> "Checking device support…"
+            NanoAvailability.Checking -> "Checking AICore availability…"
             NanoAvailability.Available -> "Ready on this device — private offline AI."
             NanoAvailability.Downloadable -> "Supported on this device — tap Download to enable."
             is NanoAvailability.Downloading -> "Downloading Gemini Nano (${nano.bytesDownloaded / (1024 * 1024)} MB)…"
             is NanoAvailability.Unavailable -> nano.reason
         }
         SonderStyledCard(
-            accented = prefs.aiEngineMode == AiEngineMode.ON_DEVICE_ONLY || prefs.aiEngineMode == AiEngineMode.AUTO_ON_DEVICE_FIRST,
+            accented = isNanoSelected,
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable { onSelectAiMode(AiEngineMode.AUTO_ON_DEVICE_FIRST) }
+                .testTag("onboarding_ai_nano_card")
         ) {
             Column(
                 modifier = Modifier.padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .alpha(if (nanoSelectable) 1f else 0.48f)
+                        .clickable(enabled = nanoSelectable) {
+                            onSelectAiMode(AiEngineMode.AUTO_ON_DEVICE_FIRST)
+                        },
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     RadioButton(
-                        selected = prefs.aiEngineMode == AiEngineMode.ON_DEVICE_ONLY || prefs.aiEngineMode == AiEngineMode.AUTO_ON_DEVICE_FIRST,
-                        onClick = { onSelectAiMode(AiEngineMode.AUTO_ON_DEVICE_FIRST) }
+                        selected = isNanoSelected,
+                        enabled = nanoSelectable,
+                        onClick = { if (nanoSelectable) onSelectAiMode(AiEngineMode.AUTO_ON_DEVICE_FIRST) }
                     )
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("On-Device Gemini Nano", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                        Text(nanoStatusText, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            text = "On-Device Gemini Nano",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (nanoSelectable) {
+                                MaterialTheme.colorScheme.onSurface
+                            } else {
+                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                            }
+                        )
+                        Text(
+                            text = nanoStatusText,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    if (nano is NanoAvailability.Checking || nano is NanoAvailability.Downloading) {
+                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                     }
                 }
-                if (nano is NanoAvailability.Downloadable) {
-                    OutlinedButton(onClick = onDownloadNano, modifier = Modifier.fillMaxWidth()) {
-                        Icon(Icons.Outlined.Download, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Download Gemini Nano")
+                when (nano) {
+                    NanoAvailability.Downloadable -> {
+                        OutlinedButton(onClick = onDownloadNano, modifier = Modifier.fillMaxWidth()) {
+                            Icon(Icons.Outlined.Download, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Download Gemini Nano")
+                        }
                     }
-                } else if (nano is NanoAvailability.Downloading) {
-                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                    is NanoAvailability.Unavailable -> {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.End
+                        ) {
+                            TextButton(
+                                onClick = onRefreshNano,
+                                modifier = Modifier.testTag("onboarding_nano_recheck_button")
+                            ) {
+                                Text("Recheck")
+                            }
+                        }
+                    }
+                    else -> Unit
                 }
             }
         }
@@ -1438,12 +1573,22 @@ private fun AppLockStepContent(
 
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .alpha(if (prefs.isAppLockEnabled) 1f else 0.48f),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
-                        Text("Hide Sonder in Recents", style = MaterialTheme.typography.labelLarge)
+                        Text(
+                            text = "Hide Sonder in Recents",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (prefs.isAppLockEnabled) {
+                                MaterialTheme.colorScheme.onSurface
+                            } else {
+                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                            }
+                        )
                         Text(
                             text = "Blurs preview in the app switcher when App Lock is enabled.",
                             style = MaterialTheme.typography.labelSmall,
@@ -1452,7 +1597,9 @@ private fun AppLockStepContent(
                     }
                     Switch(
                         checked = prefs.hideContentInRecents,
-                        onCheckedChange = onToggleHideContentInRecents
+                        enabled = prefs.isAppLockEnabled,
+                        onCheckedChange = onToggleHideContentInRecents,
+                        modifier = Modifier.testTag("onboarding_hide_recents_switch")
                     )
                 }
             }

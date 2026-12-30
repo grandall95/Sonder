@@ -1215,7 +1215,9 @@ private fun SonderAppRoot(
                         viewModel.dismissOnboardingRerun()
                     },
                     currentStepIndex = onboardingStepIndex,
-                    onStepIndexChange = { onboardingStepIndex = it }
+                    onStepIndexChange = { onboardingStepIndex = it },
+                    onToggleAmoledOverride = viewModel::setAmoledOverrideEnabled,
+                    onRefreshNano = viewModel::refreshNanoStatus
                 )
             }
 

@@ -1787,6 +1787,9 @@ class SonderViewModel(private val application: Application) : ViewModel() {
     }
 
     fun setColorPalette(palette: ColorPaletteTheme) {
+        if (palette == ColorPaletteTheme.DYNAMIC_WALLPAPER &&
+            android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S
+        ) return
         viewModelScope.launch { prefsRepository.setColorPalette(palette) }
     }
 

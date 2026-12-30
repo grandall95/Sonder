@@ -38,6 +38,9 @@ sealed interface NanoAvailability {
     data object Downloadable : NanoAvailability
     data class Downloading(val bytesDownloaded: Long) : NanoAvailability
     data class Unavailable(val reason: String) : NanoAvailability
+
+    val isSelectable: Boolean
+        get() = this is Available || this is Downloadable || this is Downloading
 }
 
 class AiEngineUnavailableException(
