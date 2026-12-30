@@ -140,4 +140,13 @@ class SonderV010UnitTest {
         assertTrue(report.mailtoBody.length <= AiReportFormatter.MAX_MAILTO_BODY_CHARS)
         assertTrue(report.fullBody.length > AiReportFormatter.MAX_MAILTO_BODY_CHARS)
     }
+
+    @Test
+    fun nanoAvailabilitySelectableFlagMatchesSupportStates() {
+        assertTrue(com.example.data.ai.NanoAvailability.Available.isSelectable)
+        assertTrue(com.example.data.ai.NanoAvailability.Downloadable.isSelectable)
+        assertTrue(com.example.data.ai.NanoAvailability.Downloading(1024L).isSelectable)
+        assertFalse(com.example.data.ai.NanoAvailability.Checking.isSelectable)
+        assertFalse(com.example.data.ai.NanoAvailability.Unavailable("Not supported").isSelectable)
+    }
 }
