@@ -499,6 +499,27 @@ enum class SettingsSection(val title: String) {
     ABOUT("About")
 }
 
+enum class OnboardingStep(val title: String, val subtitle: String) {
+    WELCOME("Welcome to Sonder", "Private, calm, on-device wellness reflection."),
+    PERSONALIZATION("Personalization", "Optionally customize your name and AI companion."),
+    APPEARANCE("Appearance", "Choose your theme, color palette, and UI style."),
+    AI_SETUP("AI Reflection Engine", "Keep AI off or configure Gemini Nano / BYOK."),
+    REMINDERS("Reminders", "Set gentle check-in and screening reminders."),
+    AUTO_BACKUPS("Automated Backups", "Keep encrypted copies safely on your device."),
+    APP_LOCK("App Lock & Privacy", "Protect your journal with biometrics or a passcode."),
+    SUMMARY("All Set", "Review your preferences before starting.")
+}
+
+object OnboardingEligibility {
+    fun shouldAutoShow(
+        onboardingCompleted: Boolean,
+        lastSeenReleaseNotesVersionCode: Int,
+        totalExistingRecords: Int
+    ): Boolean = !onboardingCompleted &&
+        lastSeenReleaseNotesVersionCode == 0 &&
+        totalExistingRecords == 0
+}
+
 enum class BackupRestoreConflictMode {
     MERGE,
     REPLACE_ALL
@@ -1131,7 +1152,11 @@ data class DailyEntry(
     val reflectionNote: String,
     val aiSummary: String,
     val createdAtMillis: Long,
-    val updatedAtMillis: Long
+    val updatedAtMillis: Long,
+    val aiSummaryPromptUsed: String? = null,
+    val aiSummarySentData: String? = null,
+    val aiSummaryEngineSource: String? = null,
+    val aiSummaryModelLabel: String? = null
 )
 
 enum class JournalStyle(val label: String, val subtitle: String, val requiresAi: Boolean) {
@@ -1183,7 +1208,9 @@ data class JournalChatMessage(
     val engineSource: AiEngineSource,
     val modelLabel: String = "",
     val text: String,
-    val createdAtMillis: Long
+    val createdAtMillis: Long,
+    val promptUsed: String? = null,
+    val sentContextData: String? = null
 )
 
 data class WellnessAssessment(
@@ -1212,7 +1239,9 @@ data class TrendInsight(
     val assessmentNote: String,
     val selfCareAdvice: List<String>,
     val generatedAtMillis: Long = System.currentTimeMillis(),
-    val customModelLabel: String? = null
+    val customModelLabel: String? = null,
+    val promptUsed: String? = null,
+    val sentContextData: String? = null
 )
 
 enum class NotificationScheduleMode(val label: String) {
@@ -1627,7 +1656,8 @@ data class UserPreferences(
     val hasSavedPdfPassphrase: Boolean = false,
     val journalAutoExportSettings: AutoExportSettings = AutoExportSettings(),
     val screeningsAutoExportSettings: AutoExportSettings = AutoExportSettings(),
-    val lastSeenReleaseNotesVersionCode: Int = 0
+    val lastSeenReleaseNotesVersionCode: Int = 0,
+    val onboardingCompleted: Boolean = false
 ) {
     fun autoExportSettingsFor(contentType: ExportContentType): AutoExportSettings = when (contentType) {
         ExportContentType.JOURNAL_AND_MOODS -> journalAutoExportSettings

@@ -48,7 +48,11 @@ data class DailyEntryEntity(
     val reflectionNote: String,
     val aiSummary: String,
     val createdAtMillis: Long,
-    val updatedAtMillis: Long
+    val updatedAtMillis: Long,
+    val aiSummaryPromptUsed: String? = null,
+    val aiSummarySentData: String? = null,
+    val aiSummaryEngineSource: String? = null,
+    val aiSummaryModelLabel: String? = null
 )
 
 @Entity(tableName = "journal_entries")
@@ -72,7 +76,9 @@ data class ChatMessageEntity(
     val engineSource: String,
     val modelLabel: String = "",
     val text: String,
-    val createdAtMillis: Long
+    val createdAtMillis: Long,
+    val promptUsed: String? = null,
+    val sentContextData: String? = null
 )
 
 @Entity(tableName = "assessments")
@@ -246,7 +252,7 @@ interface SonderDao {
         AssessmentEntity::class,
         CustomItemEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class SonderDatabase : RoomDatabase() {
@@ -319,6 +325,21 @@ abstract class SonderDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Lossless additive migration from schema version 3 to 4 (v0.1.0):
+         * - Stores exact prompt & context payloads locally for AI content reporting (excluded from backups/exports).
+         */
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `chat_messages` ADD COLUMN `promptUsed` TEXT DEFAULT NULL")
+                db.execSQL("ALTER TABLE `chat_messages` ADD COLUMN `sentContextData` TEXT DEFAULT NULL")
+                db.execSQL("ALTER TABLE `daily_entries` ADD COLUMN `aiSummaryPromptUsed` TEXT DEFAULT NULL")
+                db.execSQL("ALTER TABLE `daily_entries` ADD COLUMN `aiSummarySentData` TEXT DEFAULT NULL")
+                db.execSQL("ALTER TABLE `daily_entries` ADD COLUMN `aiSummaryEngineSource` TEXT DEFAULT NULL")
+                db.execSQL("ALTER TABLE `daily_entries` ADD COLUMN `aiSummaryModelLabel` TEXT DEFAULT NULL")
+            }
+        }
+
         @Volatile
         private var instance: SonderDatabase? = null
 
@@ -329,7 +350,7 @@ abstract class SonderDatabase : RoomDatabase() {
                     SonderDatabase::class.java,
                     "sonder_wellness.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     .build()
                     .also { instance = it }
             }
@@ -414,7 +435,11 @@ fun DailyEntryEntity.toDomain(): DailyEntry = DailyEntry(
     reflectionNote = reflectionNote,
     aiSummary = aiSummary,
     createdAtMillis = createdAtMillis,
-    updatedAtMillis = updatedAtMillis
+    updatedAtMillis = updatedAtMillis,
+    aiSummaryPromptUsed = aiSummaryPromptUsed,
+    aiSummarySentData = aiSummarySentData,
+    aiSummaryEngineSource = aiSummaryEngineSource,
+    aiSummaryModelLabel = aiSummaryModelLabel
 )
 
 fun DailyEntry.toEntity(): DailyEntryEntity = DailyEntryEntity(
@@ -425,7 +450,11 @@ fun DailyEntry.toEntity(): DailyEntryEntity = DailyEntryEntity(
     reflectionNote = reflectionNote,
     aiSummary = aiSummary,
     createdAtMillis = createdAtMillis,
-    updatedAtMillis = updatedAtMillis
+    updatedAtMillis = updatedAtMillis,
+    aiSummaryPromptUsed = aiSummaryPromptUsed,
+    aiSummarySentData = aiSummarySentData,
+    aiSummaryEngineSource = aiSummaryEngineSource,
+    aiSummaryModelLabel = aiSummaryModelLabel
 )
 
 fun JournalEntryEntity.toDomain(): JournalEntry = JournalEntry(
@@ -458,7 +487,9 @@ fun ChatMessageEntity.toDomain(): JournalChatMessage = JournalChatMessage(
     engineSource = AiEngineSource.fromName(engineSource),
     modelLabel = modelLabel,
     text = text,
-    createdAtMillis = createdAtMillis
+    createdAtMillis = createdAtMillis,
+    promptUsed = promptUsed,
+    sentContextData = sentContextData
 )
 
 fun JournalChatMessage.toEntity(): ChatMessageEntity = ChatMessageEntity(
@@ -469,7 +500,9 @@ fun JournalChatMessage.toEntity(): ChatMessageEntity = ChatMessageEntity(
     engineSource = engineSource.name,
     modelLabel = modelLabel,
     text = text,
-    createdAtMillis = createdAtMillis
+    createdAtMillis = createdAtMillis,
+    promptUsed = promptUsed,
+    sentContextData = sentContextData
 )
 
 fun AssessmentEntity.toDomain(): WellnessAssessment = WellnessAssessment(

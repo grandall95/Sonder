@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Block
+import androidx.compose.material.icons.outlined.OutlinedFlag
 import androidx.compose.material.icons.outlined.Psychology
 import androidx.compose.material.icons.outlined.Spa
 import androidx.compose.material3.Button
@@ -27,6 +28,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -35,7 +37,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -67,6 +72,7 @@ fun InsightsScreen(
     onStartAssessment: (AssessmentType) -> Unit,
     onOpenCustomAiSetup: () -> Unit,
     onOpenAiSettings: () -> Unit,
+    onShowMessage: (String) -> Unit = {},
     listState: LazyListState = rememberLazyListState(),
     modifier: Modifier = Modifier
 ) {
@@ -174,7 +180,8 @@ fun InsightsScreen(
                     state = state,
                     onAnalyze = onAnalyzeTrends,
                     onOpenCustomAiSetup = onOpenCustomAiSetup,
-                    onOpenAiSettings = onOpenAiSettings
+                    onOpenAiSettings = onOpenAiSettings,
+                    onShowMessage = onShowMessage
                 )
             }
 
@@ -264,9 +271,13 @@ private fun AiTrendInsightCard(
     state: SonderUiState,
     onAnalyze: () -> Unit,
     onOpenCustomAiSetup: () -> Unit,
-    onOpenAiSettings: () -> Unit
+    onOpenAiSettings: () -> Unit,
+    onShowMessage: (String) -> Unit = {}
 ) {
     val aiEnabled = state.preferences.isAiEnabled
+    var reportTrendTarget by androidx.compose.runtime.remember {
+        androidx.compose.runtime.mutableStateOf<com.example.data.ai.AiReportFormatter.AiReportTarget?>(null)
+    }
     com.example.ui.theme.SonderStyledCard(
         accented = aiEnabled,
         modifier = Modifier
@@ -317,6 +328,48 @@ private fun AiTrendInsightCard(
                             .testTag("insights_ai_status_link")
                     )
                 }
+                val currentInsight = state.trendInsight
+                if (aiEnabled && currentInsight != null) {
+                    IconButton(
+                        onClick = {
+                            val responseText = buildString {
+                                appendLine("Overview: ${currentInsight.overview}")
+                                if (currentInsight.emotionalPatterns.isNotEmpty()) {
+                                    appendLine("\nEmotional Patterns:")
+                                    currentInsight.emotionalPatterns.forEach { appendLine("- $it") }
+                                }
+                                if (currentInsight.factorConnections.isNotEmpty()) {
+                                    appendLine("\nContributing Factors:")
+                                    currentInsight.factorConnections.forEach { appendLine("- $it") }
+                                }
+                                if (currentInsight.assessmentNote.isNotBlank()) {
+                                    appendLine("\nAssessment Note: ${currentInsight.assessmentNote}")
+                                }
+                                if (currentInsight.selfCareAdvice.isNotEmpty()) {
+                                    appendLine("\nSelf-Care Suggestions:")
+                                    currentInsight.selfCareAdvice.forEach { appendLine("- $it") }
+                                }
+                            }.trim()
+                            reportTrendTarget = com.example.data.ai.AiReportFormatter.AiReportTarget(
+                                contentType = "AI Trend Analysis",
+                                engineLabel = state.activeTrendInsightBadgeText,
+                                promptUsed = currentInsight.promptUsed,
+                                sentContextData = currentInsight.sentContextData,
+                                aiResponseText = responseText
+                            )
+                        },
+                        modifier = Modifier
+                            .size(32.dp)
+                            .testTag("insights_trend_report_flag")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.OutlinedFlag,
+                            contentDescription = "Report AI trend analysis",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
             }
 
             if (!aiEnabled) {
@@ -356,6 +409,19 @@ private fun AiTrendInsightCard(
 
                 if (insight != null) {
                     TrendInsightContent(insight = insight)
+                    Text(
+                        text = androidx.compose.ui.res.stringResource(com.example.R.string.disclaimer_ai_output),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
+                    )
+                }
+
+                reportTrendTarget?.let { target ->
+                    com.example.ui.components.ReportAiContentDialog(
+                        target = target,
+                        onDismiss = { reportTrendTarget = null },
+                        onShowMessage = onShowMessage
+                    )
                 }
 
                 if (state.trendError != null) {

@@ -25,6 +25,14 @@ data class ReleaseNotesEntry(
  */
 object ReleaseNotesRegistry {
 
+    const val GOOGLE_PLAY_V010_BETA_NOTES: String =
+        "What's New in Sonder 0.1.0 (Beta):\n" +
+            "• First-Install Onboarding: 8-step setup for personalization, theme, UI style, AI (Off/Nano/BYOK keys), reminders, backups & App Lock. Re-run anytime in About.\n" +
+            "• AI Reporting Flag: Subtle flag on AI replies, takeaways & trends to email sonder.ai-reporting@gagerandall.page.\n" +
+            "• Disclaimers: Clear non-diagnostic notices on screenings, AI & About.\n" +
+            "• Security: Patched Apache HttpClient XSS & jose4j JWE DoS.\n" +
+            "• Version 0.1.0 (17)."
+
     const val GOOGLE_PLAY_V016_NOTES: String =
         "What's New in Sonder 0.0.16:\n" +
             "• BYOK Privacy Notice: Clear warnings that online models may train on shared data, links to each provider's Terms & Privacy Policy, and a note on Gemini Nano.\n" +
@@ -86,6 +94,78 @@ object ReleaseNotesRegistry {
             "• Release Notes: First-launch popup, About section row, and tappable Settings footer."
 
     val allVersions: List<ReleaseNotesEntry> = listOf(
+        ReleaseNotesEntry(
+            versionName = "0.1.0",
+            versionCode = 17,
+            summary = "Sonder graduates to Beta! Adds a calm 8-step fresh-install Onboarding wizard (re-runnable anytime from Settings → About), a subtle AI content reporting flag to email sonder.ai-reporting@gagerandall.page with exact prompt/context metadata, unintrusive non-diagnostic disclaimers across screenings and AI outputs, and patches two transitive security vulnerabilities (Apache HttpClient XSS and jose4j JWE DoS).",
+            sections = listOf(
+                ReleaseNoteSection(
+                    title = "First-Install Onboarding (Beta)",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "Guided 8-Step Setup Wizard",
+                            tag = "New Feature",
+                            description = "Fresh installs now open a calm, minimalist onboarding flow covering:",
+                            details = listOf(
+                                "Welcome & Privacy Promise (100% on-device, zero accounts, non-diagnostic notice).",
+                                "Personalization (optional Your Name, share-with-AI toggle, and AI Companion Name).",
+                                "Appearance (Theme Mode, True Black AMOLED, Color Palette, and UI Style with live preview and Android-version gating).",
+                                "AI Opt-In / Opt-Out (AI Off by default, on-device Gemini Nano download/status, or inline BYOK API key setup with a jump to Full Setup).",
+                                "Reminders (Temperature Checks, End-of-Day Reflection, and PHQ-9 & GAD-7 with notification permission prompt).",
+                                "Automated Backups (optional schedule, folder picker, and AES-256 passphrase setup).",
+                                "App Lock & Privacy (optional Device Security or 4-digit passcode + Hide in Recents).",
+                                "Summary & Review before entering Today."
+                            )
+                        ),
+                        ReleaseNoteItem(
+                            title = "Re-run Onboarding Anytime",
+                            tag = "New Feature",
+                            description = "Added a Setup Guide → Re-run Onboarding row in Settings → About. All steps open prefilled with your current settings, apply changes live, and let you close early whenever you like."
+                        )
+                    )
+                ),
+                ReleaseNoteSection(
+                    title = "Compliance & AI Safety",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "Subtle AI Content Reporting Flag",
+                            tag = "Compliance",
+                            description = "Added a low-contrast flag icon on Conversational AI replies, Day Reflection Takeaways, and AI Trend Analysis cards. Opens a review dialog with optional comments and a privacy toggle for including prompt & check-in data, then launches a prefilled email to sonder.ai-reporting@gagerandall.page with app version (0.1.0), version code (17), build hash, AI model, exact prompt/context captured locally, and the flagged response. API keys and secrets are never included; oversized reports auto-copy to clipboard."
+                        ),
+                        ReleaseNoteItem(
+                            title = "Unintrusive Non-Diagnostic Disclaimers",
+                            tag = "Compliance",
+                            description = "Added concise, calm reminders that Sonder is a self-reflection tool and not intended for medical diagnosis across the Today bi-weekly due banner, Insights AI Trend Analysis card, Conversational AI composer, Day Reflection Takeaway card, and About screen (in addition to existing PHQ-9, GAD-7, and PDF/Markdown notices)."
+                        )
+                    )
+                ),
+                ReleaseNoteSection(
+                    title = "Security & Vulnerability Fixes",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "Apache HttpClient XSS (CVE-2020-13956)",
+                            tag = "Security",
+                            description = "Pinned minimum patched versions for org.apache.httpcomponents:httpclient (4.5.14) and org.apache.httpcomponents.client5:httpclient5 (5.6.6) across buildscript and project configurations."
+                        ),
+                        ReleaseNoteItem(
+                            title = "jose4j Compressed JWE DoS (CVE-2024-29371)",
+                            tag = "Security",
+                            description = "Pinned minimum patched version for org.bitbucket.b_c:jose4j (0.9.7; fix introduced in 0.9.6) across buildscript and project configurations."
+                        )
+                    )
+                ),
+                ReleaseNoteSection(
+                    title = "Maintenance",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "Beta Graduation & Schema Update",
+                            tag = "Maintenance",
+                            description = "Graduated to Beta: version 0.1.0 (versionCode 17) with an optional git build hash exposed in BuildConfig.BUILD_HASH. Added lossless Room migration 3 → 4 to store nullable AI prompt/context metadata locally (excluded from backups and exports). Declared mailto query intent for Android 11+ email resolution."
+                        )
+                    )
+                )
+            )
+        ),
         ReleaseNotesEntry(
             versionName = "0.0.16",
             versionCode = 16,

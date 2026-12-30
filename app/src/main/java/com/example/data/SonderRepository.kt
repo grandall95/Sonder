@@ -116,18 +116,33 @@ class SonderRepository(context: Context) {
             reflectionNote = reflectionNote.trim().take(5000),
             aiSummary = existing?.aiSummary.orEmpty(),
             createdAtMillis = existing?.createdAtMillis ?: now,
-            updatedAtMillis = now
+            updatedAtMillis = now,
+            aiSummaryPromptUsed = existing?.aiSummaryPromptUsed,
+            aiSummarySentData = existing?.aiSummarySentData,
+            aiSummaryEngineSource = existing?.aiSummaryEngineSource,
+            aiSummaryModelLabel = existing?.aiSummaryModelLabel
         )
         dao.upsertDailyEntry(entry.toEntity())
         return entry
     }
 
-    suspend fun updateDailyAiSummary(dateKey: String, aiSummary: String) {
+    suspend fun updateDailyAiSummary(
+        dateKey: String,
+        aiSummary: String,
+        promptUsed: String? = null,
+        sentContextData: String? = null,
+        engineSource: String? = null,
+        modelLabel: String? = null
+    ) {
         val now = System.currentTimeMillis()
         val existing = dao.getDailyEntry(dateKey)?.toDomain()
         val updated = existing?.copy(
             aiSummary = aiSummary.trim().take(4000),
-            updatedAtMillis = now
+            updatedAtMillis = now,
+            aiSummaryPromptUsed = promptUsed,
+            aiSummarySentData = sentContextData,
+            aiSummaryEngineSource = engineSource,
+            aiSummaryModelLabel = modelLabel
         ) ?: DailyEntry(
             dateKey = dateKey,
             overallMoodLevel = 3,
@@ -136,7 +151,11 @@ class SonderRepository(context: Context) {
             reflectionNote = "",
             aiSummary = aiSummary.trim().take(4000),
             createdAtMillis = now,
-            updatedAtMillis = now
+            updatedAtMillis = now,
+            aiSummaryPromptUsed = promptUsed,
+            aiSummarySentData = sentContextData,
+            aiSummaryEngineSource = engineSource,
+            aiSummaryModelLabel = modelLabel
         )
         dao.upsertDailyEntry(updated.toEntity())
     }
@@ -199,7 +218,9 @@ class SonderRepository(context: Context) {
         role: String,
         engineSource: AiEngineSource,
         text: String,
-        modelLabel: String = ""
+        modelLabel: String = "",
+        promptUsed: String? = null,
+        sentContextData: String? = null
     ): JournalChatMessage {
         val now = System.currentTimeMillis()
         val msg = JournalChatMessage(
@@ -210,7 +231,9 @@ class SonderRepository(context: Context) {
             engineSource = engineSource,
             modelLabel = modelLabel.trim(),
             text = text.trim(),
-            createdAtMillis = now
+            createdAtMillis = now,
+            promptUsed = promptUsed,
+            sentContextData = sentContextData
         )
         dao.upsertChatMessage(msg.toEntity())
         // Bump parent journal entry's updatedAtMillis so previews and ordering stay accurate

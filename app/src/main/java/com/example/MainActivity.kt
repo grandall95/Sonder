@@ -215,6 +215,7 @@ private fun SonderAppRoot(
     var pendingAutoExportFolderType by remember { mutableStateOf<ExportContentType?>(null) }
     var pendingSoundImportCategory by remember { mutableStateOf<ReminderCategory?>(null) }
     var lockScreenAuthError by remember { mutableStateOf<String?>(null) }
+    var onboardingStepIndex by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
 
     // Persistent scroll states across tab switches and overlay push/pop (retains exact scroll offset)
     val todayListState = remember { LazyListState() }
@@ -833,6 +834,11 @@ private fun SonderAppRoot(
                             onDownloadGitHubUpdate = viewModel::downloadGitHubUpdate,
                             onCancelGitHubDownload = viewModel::cancelGitHubDownload,
                             onInstallDownloadedApk = { path -> viewModel.installDownloadedApk(context, path) },
+                            onRerunOnboarding = {
+                                onboardingStepIndex = 0
+                                activeOverlay = ActiveOverlay.None
+                                viewModel.openOnboardingRerun()
+                            },
                             onShowMessage = viewModel::showMessage,
                             listState = aboutListState,
                             onBack = goBack
@@ -976,7 +982,8 @@ private fun SonderAppRoot(
                                                         },
                                                         onOpenAiSettings = {
                                                             activeOverlay = ActiveOverlay.SettingsDetail(SettingsSection.AI_ENGINE)
-                                                        }
+                                                        },
+                                                        onShowMessage = viewModel::showMessage
                                                     )
 
                                                     SonderTab.INSIGHTS -> InsightsScreen(
@@ -992,7 +999,8 @@ private fun SonderAppRoot(
                                                         },
                                                         onOpenAiSettings = {
                                                             activeOverlay = ActiveOverlay.SettingsDetail(SettingsSection.AI_ENGINE)
-                                                        }
+                                                        },
+                                                        onShowMessage = viewModel::showMessage
                                                     )
 
                                                     SonderTab.SETTINGS -> SettingsScreen(
@@ -1146,6 +1154,75 @@ private fun SonderAppRoot(
             if (
                 state.hasEvaluatedInitialLock &&
                 !state.isLocked &&
+                state.isOnboardingVisible &&
+                activeOverlay !is ActiveOverlay.CustomAiConfig
+            ) {
+                com.example.ui.screens.OnboardingScreen(
+                    state = state,
+                    isRerun = state.isOnboardingRerun,
+                    onSaveUserName = viewModel::setUserName,
+                    onToggleShareNameWithAi = viewModel::setShareNameWithAi,
+                    onSaveAiAssistantName = viewModel::setAiAssistantName,
+                    onSelectThemeMode = viewModel::setThemeMode,
+                    onSelectColorPalette = viewModel::setColorPalette,
+                    onSelectUiStyle = viewModel::setUiStyle,
+                    onToggleAmoledTrueBlack = viewModel::setAmoledTrueBlackEnabled,
+                    onSelectAiMode = viewModel::setAiEngineMode,
+                    onSaveByokConfig = { provider, modelId, customBaseUrl, newApiKey, activateImmediately ->
+                        viewModel.saveCustomProviderConfig(
+                            provider = provider,
+                            modelId = modelId,
+                            customBaseUrl = customBaseUrl,
+                            newApiKey = newApiKey,
+                            activateImmediately = activateImmediately,
+                            tuning = null
+                        )
+                    },
+                    onOpenFullAiSetup = {
+                        activeOverlay = ActiveOverlay.CustomAiConfig(returnOverlay = ActiveOverlay.None)
+                    },
+                    onDownloadNano = viewModel::downloadNanoModel,
+                    onToggleTempReminder = viewModel::toggleTempReminder,
+                    onUpdateTempReminder = viewModel::updateTempReminder,
+                    onUpdateEveningReminder = { enabled, hour, minute ->
+                        viewModel.updateEveningReminder(enabled, hour, minute)
+                    },
+                    onUpdateScreeningReminder = { schedule ->
+                        viewModel.updateScreeningReminder(schedule)
+                    },
+                    onRequestNotificationPermission = ::requestNotificationPermissionIfNeeded,
+                    onUpdateAutoBackupSettings = viewModel::updateAutoBackupSettings,
+                    onPickAutoBackupFolder = {
+                        pickAutoBackupFolderLauncher.launch(null)
+                    },
+                    onSaveDefaultBackupPassphrase = viewModel::saveDefaultBackupPassphrase,
+                    onSelectAppLockMethod = viewModel::setAppLockMethod,
+                    onSetPin = viewModel::setPin,
+                    onDisableAppLock = viewModel::disableAppLock,
+                    onToggleHideContentInRecents = viewModel::setHideContentInRecents,
+                    onRequestDeviceSecurityAuth = { title, subtitle, onSuccess ->
+                        triggerDeviceSecurityAuth(title, subtitle, onSuccess)
+                    },
+                    onShowMessage = viewModel::showMessage,
+                    onFinish = {
+                        onboardingStepIndex = 0
+                        activeOverlay = ActiveOverlay.None
+                        viewModel.completeOnboarding()
+                    },
+                    onSkipOrClose = {
+                        onboardingStepIndex = 0
+                        activeOverlay = ActiveOverlay.None
+                        viewModel.dismissOnboardingRerun()
+                    },
+                    currentStepIndex = onboardingStepIndex,
+                    onStepIndexChange = { onboardingStepIndex = it }
+                )
+            }
+
+            if (
+                state.hasEvaluatedInitialLock &&
+                !state.isLocked &&
+                !state.isOnboardingVisible &&
                 pendingBackupRestore == null &&
                 state.preferences.lastSeenReleaseNotesVersionCode < BuildConfig.VERSION_CODE
             ) {

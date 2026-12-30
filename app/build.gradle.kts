@@ -13,8 +13,16 @@ android {
     applicationId = "com.aistudio.sonder.kvnqmr"
     minSdk = 26
     targetSdk = 37
-    versionCode = 16
-    versionName = "0.0.16"
+    versionCode = 17
+    versionName = "0.1.0"
+
+    val gitBuildHash = providers.exec {
+      commandLine("git", "rev-parse", "--short", "HEAD")
+      isIgnoreExitValue = true
+    }.standardOutput.asText.map { it.trim() }.orNull.orEmpty()
+      .takeIf { it.isNotBlank() && it.all { c -> c.isLetterOrDigit() } }
+      ?: "N/A"
+    buildConfigField("String", "BUILD_HASH", "\"$gitBuildHash\"")
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

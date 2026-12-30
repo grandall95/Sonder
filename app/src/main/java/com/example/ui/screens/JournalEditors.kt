@@ -37,6 +37,7 @@ import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.Lightbulb
+import androidx.compose.material.icons.outlined.OutlinedFlag
 import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
@@ -89,11 +90,13 @@ internal fun ConversationalEntryEditor(
     onSaveManualNote: (String) -> Unit,
     onDownloadNano: () -> Unit,
     onOpenCustomAiSetup: () -> Unit,
-    onOpenAiSettings: () -> Unit
+    onOpenAiSettings: () -> Unit,
+    onShowMessage: (String) -> Unit = {}
 ) {
     BackHandler(onBack = onBack)
 
     var composerText by remember(entry.id) { mutableStateOf("") }
+    var reportTarget by remember { mutableStateOf<com.example.data.ai.AiReportFormatter.AiReportTarget?>(null) }
     val listState = rememberLazyListState()
     val messages = state.activeEntryMessages
     val isAiEnabled = state.preferences.isAiEnabled
@@ -263,7 +266,21 @@ internal fun ConversationalEntryEditor(
                     JournalBubble(
                         message = message,
                         aiName = state.preferences.resolvedAiName,
-                        onOpenAiSettings = onOpenAiSettings
+                        onOpenAiSettings = onOpenAiSettings,
+                        onReportAiMessage = { msg ->
+                            val speakerLabel = AiModelLabelFormatter.formatSpeakerLabel(
+                                aiName = state.preferences.resolvedAiName,
+                                modelLabel = msg.modelLabel,
+                                engineSource = msg.engineSource
+                            )
+                            reportTarget = com.example.data.ai.AiReportFormatter.AiReportTarget(
+                                contentType = "Conversational Reply",
+                                engineLabel = speakerLabel,
+                                promptUsed = msg.promptUsed,
+                                sentContextData = msg.sentContextData,
+                                aiResponseText = msg.text
+                            )
+                        }
                     )
                 }
 
@@ -439,9 +456,25 @@ internal fun ConversationalEntryEditor(
                             )
                         }
                     }
+                    if (isAiEnabled || messages.any { it.role != "user" && it.engineSource != AiEngineSource.MANUAL }) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = androidx.compose.ui.res.stringResource(com.example.R.string.disclaimer_ai_output),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
+                        )
+                    }
                 }
             }
         }
+    }
+
+    reportTarget?.let { target ->
+        com.example.ui.components.ReportAiContentDialog(
+            target = target,
+            onDismiss = { reportTarget = null },
+            onShowMessage = onShowMessage
+        )
     }
 }
 
@@ -1081,9 +1114,11 @@ internal fun AiDisabledBannerCard(
 private fun JournalBubble(
     message: JournalChatMessage,
     aiName: String,
-    onOpenAiSettings: () -> Unit
+    onOpenAiSettings: () -> Unit,
+    onReportAiMessage: (JournalChatMessage) -> Unit = {}
 ) {
     val isUser = message.role == "user"
+    val isReportableAi = !isUser && message.engineSource != AiEngineSource.MANUAL
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = if (isUser) Arrangement.End else Arrangement.Start
@@ -1102,22 +1137,44 @@ private fun JournalBubble(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 if (!isUser) {
-                    Text(
-                        text = AiModelLabelFormatter.formatSpeakerLabel(
-                            aiName = aiName,
-                            modelLabel = message.modelLabel,
-                            engineSource = message.engineSource
-                        ),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .clickable(
-                                onClickLabel = "Open AI Reflection Engine settings",
-                                onClick = onOpenAiSettings
-                            )
-                            .testTag("journal_bubble_ai_link_${message.id}")
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = AiModelLabelFormatter.formatSpeakerLabel(
+                                aiName = aiName,
+                                modelLabel = message.modelLabel,
+                                engineSource = message.engineSource
+                            ),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier
+                                .weight(1f)
+                                .minimumInteractiveComponentSize()
+                                .clickable(
+                                    onClickLabel = "Open AI Reflection Engine settings",
+                                    onClick = onOpenAiSettings
+                                )
+                                .testTag("journal_bubble_ai_link_${message.id}")
+                        )
+                        if (isReportableAi) {
+                            IconButton(
+                                onClick = { onReportAiMessage(message) },
+                                modifier = Modifier
+                                    .size(28.dp)
+                                    .testTag("journal_bubble_report_flag_${message.id}")
+                            ) {
+                                Icon(
+                                    imageVector = androidx.compose.material.icons.Icons.Outlined.OutlinedFlag,
+                                    contentDescription = "Report AI response",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
+                    }
                 } else if (message.engineSource == AiEngineSource.MANUAL) {
                     Text(
                         text = "You",

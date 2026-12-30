@@ -163,6 +163,9 @@ class PreferencesRepository(private val context: Context) {
         val USER_NAME = stringPreferencesKey("user_name")
         val SHARE_NAME_WITH_AI = booleanPreferencesKey("share_name_with_ai")
 
+        // v0.1.0 Onboarding
+        val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
+
         fun providerTuningJson(provider: CustomAiProvider) =
             stringPreferencesKey("byok_tuning_json_${provider.name.lowercase()}")
     }
@@ -327,7 +330,8 @@ class PreferencesRepository(private val context: Context) {
             hasSavedPdfPassphrase = hasSavedPdfPassphrase,
             journalAutoExportSettings = readAutoExportSettings(ExportContentType.JOURNAL_AND_MOODS),
             screeningsAutoExportSettings = readAutoExportSettings(ExportContentType.SCREENINGS_ONLY),
-            lastSeenReleaseNotesVersionCode = prefs[Keys.LAST_SEEN_RELEASE_NOTES_VERSION_CODE] ?: 0
+            lastSeenReleaseNotesVersionCode = prefs[Keys.LAST_SEEN_RELEASE_NOTES_VERSION_CODE] ?: 0,
+            onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: false
         )
     }
 
@@ -483,6 +487,10 @@ class PreferencesRepository(private val context: Context) {
 
     suspend fun setShareNameWithAi(enabled: Boolean) {
         context.sonderDataStore.edit { it[Keys.SHARE_NAME_WITH_AI] = enabled }
+    }
+
+    suspend fun setOnboardingCompleted(completed: Boolean) {
+        context.sonderDataStore.edit { it[Keys.ONBOARDING_COMPLETED] = completed }
     }
 
     suspend fun setActiveCustomProvider(provider: CustomAiProvider) {
@@ -670,6 +678,7 @@ class PreferencesRepository(private val context: Context) {
             put("aiAssistantName", current.resolvedAiName)
             put("userName", current.resolvedUserName)
             put("shareNameWithAi", current.shareNameWithAi)
+            put("onboardingCompleted", current.onboardingCompleted)
             put("aiEmojiRepliesEnabled", current.aiEmojiRepliesEnabled)
             put("activeCustomProvider", current.activeCustomProvider.name)
             put("hideContentInRecents", current.hideContentInRecents)
@@ -789,6 +798,9 @@ class PreferencesRepository(private val context: Context) {
                 prefs[Keys.SHARE_NAME_WITH_AI] = prefsObj.optBoolean("shareNameWithAi", true)
             } else if (replaceAll) {
                 prefs[Keys.SHARE_NAME_WITH_AI] = true
+            }
+            if (prefsObj.has("onboardingCompleted")) {
+                prefs[Keys.ONBOARDING_COMPLETED] = prefsObj.optBoolean("onboardingCompleted", true)
             }
             if (prefsObj.has("activeCustomProvider")) {
                 prefs[Keys.ACTIVE_CUSTOM_PROVIDER] =

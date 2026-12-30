@@ -127,6 +127,7 @@ fun AboutScreen(
     onDownloadGitHubUpdate: (AppUpdateInfo) -> Unit = {},
     onCancelGitHubDownload: () -> Unit = {},
     onInstallDownloadedApk: (String) -> Unit = {},
+    onRerunOnboarding: () -> Unit = {},
     onShowMessage: (String) -> Unit,
     listState: LazyListState = rememberLazyListState(),
     enableBackHandler: Boolean = true,
@@ -655,6 +656,72 @@ fun AboutScreen(
                             )
                         }
                     }
+                }
+            }
+        }
+
+        // Setup Guide / Re-run Onboarding
+        item(key = "about_rerun_onboarding") {
+            SettingsSectionCard(title = "Setup Guide") {
+                com.example.ui.theme.SonderStyledSubCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onRerunOnboarding() }
+                        .testTag("about_rerun_onboarding_row")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 13.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Refresh,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Re-run Onboarding",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = "Review and update theme, AI, reminders, backup, and lock settings.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = "Re-run Onboarding",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        // General Wellness & Non-Diagnostic Disclaimer
+        item(key = "about_wellness_disclaimer") {
+            com.example.ui.theme.SonderStyledSubCard(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.padding(14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.VerifiedUser,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = androidx.compose.ui.res.stringResource(com.example.R.string.disclaimer_app_general),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         }

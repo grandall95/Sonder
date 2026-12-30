@@ -11,5 +11,8 @@
     <string name="action_share_report">Share Report</string>
     <string name="action_crisis_resources">Support &amp; Crisis Resources</string>
     <string name="disclaimer_non_diagnostic">PHQ-9 and GAD-7 are self-reflection screening tools and do not constitute a medical diagnosis. If you are experiencing distress or thoughts of self-harm, please reach out to a healthcare professional or call/text 988 (US) or local emergency services.</string>
+    <string name="disclaimer_screening_short">For personal reflection only — not a medical diagnosis.</string>
+    <string name="disclaimer_ai_output">AI-generated reflection for personal wellness only — not medical advice or a diagnosis.</string>
+    <string name="disclaimer_app_general">Sonder is a self-reflection tool, not a medical device or substitute for professional care.</string>
     <string name="settings_version_copyright_footer">Version %1$s (%2$d) · © %3$d Gage Randall</string>
 </resources>
