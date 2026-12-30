@@ -38,7 +38,8 @@ data class WellnessReportPayload(
     val journalEntriesByDate: Map<String, List<JournalEntry>> = emptyMap(),
     val chatMessagesByDate: Map<String, List<JournalChatMessage>>,
     val assessments: List<WellnessAssessment>,
-    val aiAssistantName: String = AiModelLabelFormatter.DEFAULT_AI_NAME
+    val aiAssistantName: String = AiModelLabelFormatter.DEFAULT_AI_NAME,
+    val userName: String = ""
 )
 
 object ReportPdfGenerator {
@@ -94,11 +95,17 @@ object ReportPdfGenerator {
         val pdf = PdfDocument()
         val state = PageState(pdf, "Sonder Personal Mood & Journal Report · Confidential")
         val exportedDateStr = formatFullDate(payload.exportedAtMillis)
+        val cleanUserName = com.example.data.model.PersonalizationFormatter.sanitizeUserName(payload.userName)
+        val subtitle2 = if (cleanUserName.isNotBlank()) {
+            "Prepared for $cleanUserName · Exported: $exportedDateStr"
+        } else {
+            "Exported: $exportedDateStr"
+        }
 
         state.drawHeaderBanner(
             title = "Sonder Journal & Mood Report",
             subtitleLine1 = "Selected Period: ${payload.rangeLabel}",
-            subtitleLine2 = "Exported: $exportedDateStr"
+            subtitleLine2 = subtitle2
         )
 
         val avgMood = if (payload.checkIns.isNotEmpty()) {
@@ -263,11 +270,17 @@ object ReportPdfGenerator {
         val pdf = PdfDocument()
         val state = PageState(pdf, "Sonder PHQ-9 & GAD-7 Screenings Report · Confidential")
         val exportedDateStr = formatFullDate(payload.exportedAtMillis)
+        val cleanUserName = com.example.data.model.PersonalizationFormatter.sanitizeUserName(payload.userName)
+        val subtitle2 = if (cleanUserName.isNotBlank()) {
+            "Prepared for $cleanUserName · Exported: $exportedDateStr"
+        } else {
+            "Exported: $exportedDateStr"
+        }
 
         state.drawHeaderBanner(
             title = "PHQ-9 & GAD-7 Screenings Report",
             subtitleLine1 = "Selected Period: ${payload.rangeLabel}",
-            subtitleLine2 = "Exported: $exportedDateStr"
+            subtitleLine2 = subtitle2
         )
 
         val phqList = payload.assessments.filter { it.type == AssessmentType.PHQ9 }
@@ -344,8 +357,12 @@ object ReportPdfGenerator {
 
     private fun generateJournalMarkdown(payload: WellnessReportPayload): String {
         val exportedDateStr = formatFullDate(payload.exportedAtMillis)
+        val cleanUserName = com.example.data.model.PersonalizationFormatter.sanitizeUserName(payload.userName)
         return buildString {
             appendLine("# Sonder Journal & Mood Report")
+            if (cleanUserName.isNotBlank()) {
+                appendLine("- **Prepared for:** $cleanUserName")
+            }
             appendLine("- **Selected Period:** ${payload.rangeLabel}")
             appendLine("- **Exported:** $exportedDateStr")
             appendLine()
@@ -435,11 +452,15 @@ object ReportPdfGenerator {
 
     private fun generateScreeningsMarkdown(payload: WellnessReportPayload): String {
         val exportedDateStr = formatFullDate(payload.exportedAtMillis)
+        val cleanUserName = com.example.data.model.PersonalizationFormatter.sanitizeUserName(payload.userName)
         val scaleLabels = AssessmentQuestions.scaleOptions.toMap()
         val difficultyLabels = AssessmentQuestions.difficultyOptions.toMap()
 
         return buildString {
             appendLine("# Sonder PHQ-9 & GAD-7 Screenings Report")
+            if (cleanUserName.isNotBlank()) {
+                appendLine("- **Prepared for:** $cleanUserName")
+            }
             appendLine("- **Selected Period:** ${payload.rangeLabel}")
             appendLine("- **Exported:** $exportedDateStr")
             appendLine()

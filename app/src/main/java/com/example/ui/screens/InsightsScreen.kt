@@ -144,7 +144,9 @@ fun InsightsScreen(
                         style = MaterialTheme.typography.headlineLarge
                     )
                     Text(
-                        text = "Mood trends, contributing factors, bi-weekly screenings & self-care.",
+                        text = com.example.data.model.PersonalizationFormatter.formatInsightsSubtitle(
+                            userName = state.preferences.resolvedUserName
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

@@ -163,7 +163,10 @@ fun TodayScreen(
                     }
 
                     Text(
-                        text = "$greeting.",
+                        text = com.example.data.model.PersonalizationFormatter.formatGreeting(
+                            baseGreeting = greeting,
+                            userName = state.preferences.resolvedUserName
+                        ),
                         style = MaterialTheme.typography.displayMedium
                     )
                     Text(

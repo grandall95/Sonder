@@ -128,12 +128,15 @@ import com.example.data.model.ExportFormat
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.outlined.Celebration
+import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Mood
+import androidx.compose.material.icons.outlined.Person
 import com.example.data.model.ExportPresetRange
 import com.example.data.model.GlassStyleConfig
 import com.example.data.model.HolidayThemeId
 import com.example.data.model.NotificationScheduleConfig
 import com.example.data.model.NotificationSoundSelection
+import com.example.data.model.PersonalizationFormatter
 import com.example.data.model.ReminderCategory
 import com.example.data.model.ScreeningReminderFrequency
 import com.example.data.model.ScreeningReminderSchedule
@@ -331,13 +334,216 @@ internal fun SettingsSectionCard(
     }
 }
 
+// 1a. Personalization Sub-Screen (Your Name, AI Sharing Toggle, AI Companion Name)
+@Composable
+fun PersonalizationSettingsScreen(
+    state: SonderUiState,
+    onSaveUserName: (String) -> Unit,
+    onToggleShareNameWithAi: (Boolean) -> Unit,
+    onSaveAiAssistantName: (String) -> Unit,
+    onBack: () -> Unit
+) {
+    val prefs = state.preferences
+    val aiEnabled = prefs.isAiEnabled
+    var userNameDraft by remember(prefs.resolvedUserName) { mutableStateOf(prefs.resolvedUserName) }
+    var aiNameDraft by remember(prefs.resolvedAiName) { mutableStateOf(prefs.resolvedAiName) }
+
+    val cleanUserDraft = PersonalizationFormatter.sanitizeUserName(userNameDraft)
+    val hasUserNameChange = cleanUserDraft != prefs.resolvedUserName
+    val canClearUserName = prefs.hasUserName || userNameDraft.isNotEmpty()
+
+    val previewAiName = AiModelLabelFormatter.sanitizeAiName(aiNameDraft)
+    val hasAiNameChange = previewAiName != prefs.resolvedAiName
+    val canResetAiName = prefs.resolvedAiName != AiModelLabelFormatter.DEFAULT_AI_NAME ||
+        aiNameDraft.trim() != AiModelLabelFormatter.DEFAULT_AI_NAME
+
+    SettingsDetailScaffold(
+        title = "Personalization",
+        subtitle = if (prefs.hasUserName) {
+            "Personalized for ${prefs.resolvedUserName}"
+        } else {
+            "Optional name for app greetings, AI & exports"
+        },
+        onBack = onBack
+    ) {
+        item(key = "personalization_user_name") {
+            SettingsSectionCard(title = "Your Name (Optional)") {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = "Optionally share your name to personalize the Today greeting, Insights subtitle, exported reports, and AI conversations. Leaving this blank changes nothing about how Sonder looks or behaves.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    OutlinedTextField(
+                        value = userNameDraft,
+                        onValueChange = { updated ->
+                            if (updated.length <= PersonalizationFormatter.MAX_USER_NAME_LENGTH) {
+                                userNameDraft = updated
+                            }
+                        },
+                        singleLine = true,
+                        label = { Text("Your Name") },
+                        placeholder = { Text("Leave blank to stay anonymous") },
+                        supportingText = {
+                            Text(
+                                text = if (cleanUserDraft.isNotBlank()) {
+                                    "Preview: Good morning, $cleanUserDraft."
+                                } else {
+                                    "Preview: Good morning."
+                                }
+                            )
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("personalization_user_name_input")
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Button(
+                            onClick = { onSaveUserName(userNameDraft) },
+                            enabled = hasUserNameChange,
+                            modifier = Modifier.testTag("save_user_name_button")
+                        ) {
+                            Text("Save Name")
+                        }
+                        if (canClearUserName) {
+                            TextButton(
+                                onClick = {
+                                    userNameDraft = ""
+                                    if (prefs.hasUserName) {
+                                        onSaveUserName("")
+                                    }
+                                },
+                                modifier = Modifier.testTag("clear_user_name_button")
+                            ) {
+                                Text("Clear")
+                            }
+                        }
+                    }
+
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .alpha(if (prefs.hasUserName) 1f else 0.55f),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(end = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                text = "Share my name with AI",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = if (prefs.aiEngineMode == AiEngineMode.CUSTOM_BYOK) {
+                                    "Lets AI address you naturally in chats, takeaways, and trends. Note: With an online BYOK model, your name is included in prompts sent to that provider."
+                                } else {
+                                    "Lets AI address you naturally in conversations, daily takeaways, and trend insights."
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = prefs.shareNameWithAi,
+                            onCheckedChange = onToggleShareNameWithAi,
+                            modifier = Modifier.testTag("share_name_with_ai_switch")
+                        )
+                    }
+                }
+            }
+        }
+
+        item(key = "personalization_ai_companion_name") {
+            SettingsSectionCard(title = "AI Companion Name") {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .alpha(if (aiEnabled) 1f else 0.48f),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = if (aiEnabled) {
+                            "Personalize the name used for AI conversations, persona prompts, and journal exports. Leave blank to use ${AiModelLabelFormatter.DEFAULT_AI_NAME}."
+                        } else {
+                            "Enable AI Features to customize your companion's name."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    OutlinedTextField(
+                        value = aiNameDraft,
+                        onValueChange = { updated ->
+                            if (updated.length <= AiModelLabelFormatter.MAX_AI_NAME_LENGTH) {
+                                aiNameDraft = updated
+                            }
+                        },
+                        enabled = aiEnabled,
+                        singleLine = true,
+                        label = { Text("Companion Name") },
+                        placeholder = { Text(AiModelLabelFormatter.DEFAULT_AI_NAME) },
+                        supportingText = {
+                            Text(
+                                text = "Shown in conversations as: $previewAiName (${state.activeSimpleModelLabel})"
+                            )
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("ai_assistant_name_input")
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Button(
+                            onClick = { onSaveAiAssistantName(aiNameDraft) },
+                            enabled = aiEnabled && hasAiNameChange,
+                            modifier = Modifier.testTag("save_ai_name_button")
+                        ) {
+                            Text("Save Name")
+                        }
+                        if (canResetAiName) {
+                            TextButton(
+                                onClick = {
+                                    aiNameDraft = AiModelLabelFormatter.DEFAULT_AI_NAME
+                                    if (prefs.resolvedAiName != AiModelLabelFormatter.DEFAULT_AI_NAME) {
+                                        onSaveAiAssistantName(AiModelLabelFormatter.DEFAULT_AI_NAME)
+                                    }
+                                },
+                                enabled = aiEnabled,
+                                modifier = Modifier.testTag("reset_ai_name_button")
+                            ) {
+                                Text("Reset to ${AiModelLabelFormatter.DEFAULT_AI_NAME}")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 // 1. AI Reflection Engine Sub-Screen
 @Composable
 fun AiEngineSettingsScreen(
     state: SonderUiState,
     onToggleAiEnabled: (Boolean) -> Unit,
     onToggleAiEmojis: (Boolean) -> Unit,
-    onSaveAiAssistantName: (String) -> Unit,
+    onOpenPersonalization: () -> Unit,
     onSelectAiMode: (AiEngineMode) -> Unit,
     onOpenCustomAiSubmenu: () -> Unit,
     onDownloadNano: () -> Unit,
@@ -346,7 +552,6 @@ fun AiEngineSettingsScreen(
 ) {
     val prefs = state.preferences
     val aiEnabled = prefs.isAiEnabled
-    var aiNameDraft by remember(prefs.resolvedAiName) { mutableStateOf(prefs.resolvedAiName) }
 
     SettingsDetailScaffold(
         title = "AI Reflection Engine",
@@ -447,68 +652,44 @@ fun AiEngineSettingsScreen(
         }
 
         item {
-            val previewName = AiModelLabelFormatter.sanitizeAiName(aiNameDraft)
-            val hasNameChange = previewName != prefs.resolvedAiName
-            val canResetToDefault = prefs.resolvedAiName != AiModelLabelFormatter.DEFAULT_AI_NAME ||
-                aiNameDraft.trim() != AiModelLabelFormatter.DEFAULT_AI_NAME
             SettingsSectionCard(title = "AI Companion Name") {
-                Column(
+                SonderStyledSubCard(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .alpha(if (aiEnabled) 1f else 0.48f),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                        .clickable(onClick = onOpenPersonalization)
+                        .testTag("open_personalization_from_ai_button")
                 ) {
-                    Text(
-                        text = "Personalize the name used for AI conversations, persona prompts, and journal exports. Leave blank to use ${AiModelLabelFormatter.DEFAULT_AI_NAME}.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    OutlinedTextField(
-                        value = aiNameDraft,
-                        onValueChange = { updated ->
-                            if (updated.length <= AiModelLabelFormatter.MAX_AI_NAME_LENGTH) {
-                                aiNameDraft = updated
-                            }
-                        },
-                        enabled = aiEnabled,
-                        singleLine = true,
-                        label = { Text("Companion Name") },
-                        placeholder = { Text(AiModelLabelFormatter.DEFAULT_AI_NAME) },
-                        supportingText = {
-                            Text(
-                                text = "Shown in conversations as: $previewName (${state.activeSimpleModelLabel})"
-                            )
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("ai_assistant_name_input")
-                    )
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Button(
-                            onClick = { onSaveAiAssistantName(aiNameDraft) },
-                            enabled = aiEnabled && hasNameChange,
-                            modifier = Modifier.testTag("save_ai_name_button")
-                        ) {
-                            Text("Save Name")
-                        }
-                        if (canResetToDefault) {
-                            TextButton(
-                                onClick = {
-                                    aiNameDraft = AiModelLabelFormatter.DEFAULT_AI_NAME
-                                    if (prefs.resolvedAiName != AiModelLabelFormatter.DEFAULT_AI_NAME) {
-                                        onSaveAiAssistantName(AiModelLabelFormatter.DEFAULT_AI_NAME)
-                                    }
+                        Icon(
+                            imageVector = Icons.Outlined.Person,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Edit in Personalization",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = if (prefs.hasUserName) {
+                                    "Your name: ${prefs.resolvedUserName} · Companion: ${prefs.resolvedAiName}"
+                                } else {
+                                    "Companion: ${prefs.resolvedAiName} · Optional user name"
                                 },
-                                enabled = aiEnabled,
-                                modifier = Modifier.testTag("reset_ai_name_button")
-                            ) {
-                                Text("Reset to ${AiModelLabelFormatter.DEFAULT_AI_NAME}")
-                            }
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = "Open Personalization settings",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             }
@@ -592,6 +773,29 @@ fun AiEngineSettingsScreen(
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .alpha(if (aiEnabled) 1f else 0.48f)
+                        .padding(top = 4.dp)
+                        .testTag("byok_engine_privacy_reminder"),
+                    verticalAlignment = Alignment.Top,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.ErrorOutline,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier
+                            .size(16.dp)
+                            .padding(top = 2.dp)
+                    )
+                    Text(
+                        text = "Online BYOK models follow each provider's terms & privacy policy and MAY use shared data for training. For better privacy, consider on-board Gemini Nano.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         }
@@ -1494,7 +1698,9 @@ fun AppearanceSettingsScreen(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 rowItems.forEach { style ->
-                                    val isSelected = prefs.uiStyle == style
+                                    val isSupported = style.isSupportedOn(Build.VERSION.SDK_INT)
+                                    val isSelected = isSupported && prefs.uiStyle == style
+                                    val unavailableNote = style.unavailableReason(Build.VERSION.SDK_INT)
                                     val icon = when (style) {
                                         AppUiStyle.MATERIAL_3 -> Icons.Outlined.Style
                                         AppUiStyle.ONE_UI -> Icons.Outlined.Layers
@@ -1506,8 +1712,9 @@ fun AppearanceSettingsScreen(
                                         accented = isSelected,
                                         modifier = Modifier
                                             .weight(1f)
+                                            .alpha(if (isSupported) 1f else 0.48f)
                                             .clip(RoundedCornerShape(18.dp))
-                                            .clickable { onSelectUiStyle(style) }
+                                            .clickable(enabled = isSupported) { onSelectUiStyle(style) }
                                             .testTag("ui_style_${style.name.lowercase()}")
                                     ) {
                                         Column(
@@ -1538,10 +1745,14 @@ fun AppearanceSettingsScreen(
                                                 text = style.label,
                                                 style = MaterialTheme.typography.titleSmall,
                                                 fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                                                color = MaterialTheme.colorScheme.onSurface
+                                                color = if (isSupported) {
+                                                    MaterialTheme.colorScheme.onSurface
+                                                } else {
+                                                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                                                }
                                             )
                                             Text(
-                                                text = style.subtitle,
+                                                text = unavailableNote ?: style.subtitle,
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 maxLines = 2
@@ -1802,6 +2013,7 @@ fun AppearanceSettingsScreen(
                             accented = isSelected,
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .alpha(if (isEnabled) 1f else 0.48f)
                                 .clickable(enabled = isEnabled) { onSelectColorPalette(palette) }
                                 .testTag("color_theme_${palette.name.lowercase()}")
                         ) {

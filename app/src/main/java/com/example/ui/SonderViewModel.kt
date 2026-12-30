@@ -1332,7 +1332,8 @@ class SonderViewModel(private val application: Application) : ViewModel() {
                 offlineMemory = offlineMemory,
                 userPrompt = userPrompt,
                 aiAssistantName = state.preferences.resolvedAiName,
-                allowEmojis = state.preferences.aiEmojiRepliesEnabled
+                allowEmojis = state.preferences.aiEmojiRepliesEnabled,
+                userName = state.preferences.effectiveAiUserName
             ).collect { chunk ->
                 finalSource = chunk.source
                 if (chunk.modelLabel.isNotBlank()) finalModelLabel = chunk.modelLabel
@@ -1457,7 +1458,8 @@ class SonderViewModel(private val application: Application) : ViewModel() {
                     dayChecks = dayChecks,
                     dayJournalEntries = dayEntries,
                     messages = dayMessages,
-                    aiAssistantName = state.preferences.resolvedAiName
+                    aiAssistantName = state.preferences.resolvedAiName,
+                    userName = state.preferences.effectiveAiUserName
                 )
                 repository.updateDailyAiSummary(dateKey, summary)
                 val simpleModel = AiModelLabelFormatter.simpleModelName(source, customRequest?.modelId)
@@ -1687,7 +1689,8 @@ class SonderViewModel(private val application: Application) : ViewModel() {
                     assessments = state.allAssessments.take(6),
                     rangeLabel = "Last $days Days",
                     offlineMemory = memory,
-                    aiAssistantName = state.preferences.resolvedAiName
+                    aiAssistantName = state.preferences.resolvedAiName,
+                    userName = state.preferences.effectiveAiUserName
                 )
                 if (outcome.usedAdviceIds.isNotEmpty()) {
                     prefsRepository.recordOfflineUsage(adviceIds = outcome.usedAdviceIds)
@@ -1724,6 +1727,7 @@ class SonderViewModel(private val application: Application) : ViewModel() {
     }
 
     fun setUiStyle(style: AppUiStyle) {
+        if (!style.isSupportedOn(android.os.Build.VERSION.SDK_INT)) return
         viewModelScope.launch {
             prefsRepository.setUiStyle(style)
         }
@@ -2028,6 +2032,26 @@ class SonderViewModel(private val application: Application) : ViewModel() {
         }
     }
 
+    fun setUserName(name: String) {
+        val sanitized = com.example.data.model.PersonalizationFormatter.sanitizeUserName(name)
+        viewModelScope.launch {
+            prefsRepository.setUserName(sanitized)
+            showMessage(
+                if (sanitized.isBlank()) {
+                    "Personal name cleared."
+                } else {
+                    "Your name is saved as $sanitized."
+                }
+            )
+        }
+    }
+
+    fun setShareNameWithAi(enabled: Boolean) {
+        viewModelScope.launch {
+            prefsRepository.setShareNameWithAi(enabled)
+        }
+    }
+
     fun addTempReminder(
         hour: Int,
         minute: Int,
@@ -2291,7 +2315,8 @@ class SonderViewModel(private val application: Application) : ViewModel() {
             val (window, payload) = repository.buildReportPayload(
                 filter = filter,
                 contentType = contentType,
-                aiAssistantName = _uiState.value.preferences.resolvedAiName
+                aiAssistantName = _uiState.value.preferences.resolvedAiName,
+                userName = _uiState.value.preferences.resolvedUserName
             )
             val protectActive = format == ExportFormat.PDF && passwordProtectPdf
             val baseFileName = window.buildFileName(contentType, format)

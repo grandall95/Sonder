@@ -27,6 +27,7 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Tag
 import androidx.compose.material3.Icon
@@ -142,6 +143,14 @@ fun SettingsScreen(
                     SettingsSection.AI_ENGINE -> {
                         icon = Icons.Outlined.AutoAwesome
                         subtitle = state.activeAiBadgeText
+                    }
+                    SettingsSection.PERSONALIZATION -> {
+                        icon = Icons.Outlined.Person
+                        subtitle = if (prefs.hasUserName) {
+                            "${prefs.resolvedUserName} · AI: ${prefs.resolvedAiName}"
+                        } else {
+                            "Optional name · AI: ${prefs.resolvedAiName}"
+                        }
                     }
                     SettingsSection.CUSTOM_ITEMS -> {
                         icon = Icons.Outlined.Tag

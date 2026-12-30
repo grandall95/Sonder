@@ -329,12 +329,14 @@ class SonderRepository(context: Context) {
     suspend fun buildReportPayload(
         filter: ExportDateFilter,
         contentType: ExportContentType,
-        aiAssistantName: String = AiModelLabelFormatter.DEFAULT_AI_NAME
+        aiAssistantName: String = AiModelLabelFormatter.DEFAULT_AI_NAME,
+        userName: String = ""
     ): Pair<ResolvedExportWindow, WellnessReportPayload> {
         val earliestDate = findEarliestDate(contentType)
         val window = filter.resolve(earliestAvailableDate = earliestDate)
         val exportedNow = System.currentTimeMillis()
         val cleanAiName = AiModelLabelFormatter.sanitizeAiName(aiAssistantName)
+        val cleanUserName = com.example.data.model.PersonalizationFormatter.sanitizeUserName(userName)
 
         val payload = when (contentType) {
             ExportContentType.JOURNAL_AND_MOODS -> {
@@ -352,6 +354,7 @@ class SonderRepository(context: Context) {
                     dateRangeDisplay = window.dateRangeDisplay,
                     exportedAtMillis = exportedNow,
                     aiAssistantName = cleanAiName,
+                    userName = cleanUserName,
                     checkIns = checkIns,
                     dailyEntries = dailyEntries,
                     journalEntriesByDate = journalEntries,
@@ -368,6 +371,7 @@ class SonderRepository(context: Context) {
                     dateRangeDisplay = window.dateRangeDisplay,
                     exportedAtMillis = exportedNow,
                     aiAssistantName = cleanAiName,
+                    userName = cleanUserName,
                     checkIns = emptyList(),
                     dailyEntries = emptyList(),
                     journalEntriesByDate = emptyMap(),

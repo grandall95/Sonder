@@ -25,6 +25,13 @@ data class ReleaseNotesEntry(
  */
 object ReleaseNotesRegistry {
 
+    const val GOOGLE_PLAY_V016_NOTES: String =
+        "What's New in Sonder 0.0.16:\n" +
+            "• BYOK Privacy Notice: Clear warnings that online models may train on shared data, links to each provider's Terms & Privacy Policy, and a note on Gemini Nano.\n" +
+            "• Personalization Menu: Optional Your Name (Today, Insights, AI & exports) with an AI sharing toggle, plus AI Companion Name moved here.\n" +
+            "• Appearance Fixes: Unsupported UI styles & Wallpaper Dynamic are now grayed out on older Android versions.\n" +
+            "• Version 0.0.16 (16)."
+
     const val GOOGLE_PLAY_V015_NOTES: String =
         "What's New in Sonder 0.0.15:\n" +
             "• True Frosted Glass: Live backdrop blur, satin micro-grain, ambient depth & luminous rims.\n" +
@@ -79,6 +86,53 @@ object ReleaseNotesRegistry {
             "• Release Notes: First-launch popup, About section row, and tappable Settings footer."
 
     val allVersions: List<ReleaseNotesEntry> = listOf(
+        ReleaseNotesEntry(
+            versionName = "0.0.16",
+            versionCode = 16,
+            summary = "Adds clear privacy, terms, and data-training warnings for online BYOK AI models, introduces a new Personalization menu for your optional name and AI companion name, and grays out Appearance options that aren't supported on older Android versions.",
+            sections = listOf(
+                ReleaseNoteSection(
+                    title = "BYOK AI Models",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "Online AI Privacy & Training Warning",
+                            tag = "Enhancement",
+                            description = "Added an always-visible privacy notice near the top of each BYOK provider setup screen (plus a compact reminder in AI Reflection Engine). Explains that using an online model falls under that provider's Terms of Use and Privacy Policy—with direct links for Google Gemini, OpenAI, xAI Grok, Groq, and OpenRouter—warns that online models MAY use shared data for training purposes, and notes on-board Gemini Nano for better privacy."
+                        )
+                    )
+                ),
+                ReleaseNoteSection(
+                    title = "Settings",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "Personalization Menu",
+                            tag = "New Feature",
+                            description = "Added a dedicated Personalization menu right after AI Reflection Engine. Optionally enter your name (with a Save & Clear option and a \"Share my name with AI\" toggle) to personalize the Today greeting, Insights subtitle, AI conversations/takeaways/trends, and exported PDF/Markdown report headers. Leaving your name blank changes nothing in the app. AI Companion Name has also moved here (with a quick link from AI Reflection Engine) and remains saved in Backup & Restore."
+                        )
+                    )
+                ),
+                ReleaseNoteSection(
+                    title = "Minor Fixes",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "Unavailable Appearance Settings",
+                            tag = "Enhancement",
+                            description = "UI Style options that aren't supported on a device's Android version are now grayed out, non-selectable, and clearly labeled with their requirement (Frosted Glass requires Android 12+; Liquid Glass requires Android 13+). Wallpaper Dynamic also uses the same consistent grayed-out styling below Android 12. Unsupported styles restored from backups automatically fall back to Material 3."
+                        )
+                    )
+                ),
+                ReleaseNoteSection(
+                    title = "Maintenance",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "Version Increment",
+                            tag = "Maintenance",
+                            description = "Updated version to 0.0.16 (versionCode 16). No new external dependencies were added."
+                        )
+                    )
+                )
+            )
+        ),
         ReleaseNotesEntry(
             versionName = "0.0.15",
             versionCode = 15,

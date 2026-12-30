@@ -69,17 +69,18 @@ fun SonderTheme(
         else -> colorSchemeFor(palette, useDark)
     }
 
+    val effectiveUiStyle = remember(uiStyle) { uiStyle.resolveSupported(Build.VERSION.SDK_INT) }
     val useTrueBlack = useDark && amoledTrueBlackEnabled
     val finalScheme = if (useTrueBlack) baseScheme.toTrueBlackAmoled() else baseScheme
-    val metrics = remember(uiStyle) { metricsForUiStyle(uiStyle) }
-    val shapes = remember(uiStyle) { shapesForUiStyle(uiStyle) }
+    val metrics = remember(effectiveUiStyle) { metricsForUiStyle(effectiveUiStyle) }
+    val shapes = remember(effectiveUiStyle) { shapesForUiStyle(effectiveUiStyle) }
     val safeGlassConfig = remember(glassStyleConfig) { glassStyleConfig.clamped() }
 
     CompositionLocalProvider(
         LocalIsDarkTheme provides useDark,
         LocalIsTrueBlackAmoled provides useTrueBlack,
         LocalActiveHolidayTheme provides effectiveHoliday,
-        LocalAppUiStyle provides uiStyle,
+        LocalAppUiStyle provides effectiveUiStyle,
         LocalGlassStyleConfig provides safeGlassConfig,
         LocalUiStyleMetrics provides metrics,
         LocalIsPowerSaveMode provides powerSave
