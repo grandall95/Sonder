@@ -165,11 +165,11 @@ class SonderV016UnitTest {
     }
 
     @Test
-    fun releaseNotesV016AreCurrentAndPlayNotesWithinLimit() {
-        val latest = ReleaseNotesRegistry.allVersions.first()
-        assertEquals("0.0.16", latest.versionName)
-        assertEquals(16, latest.versionCode)
-        assertTrue(latest.summary.isNotBlank())
+    fun releaseNotesV016ArePresentAndPlayNotesWithinLimit() {
+        val v016 = ReleaseNotesRegistry.allVersions.first { it.versionName == "0.0.16" }
+        assertEquals("0.0.16", v016.versionName)
+        assertEquals(16, v016.versionCode)
+        assertTrue(v016.summary.isNotBlank())
         assertTrue(
             "Google Play v0.0.16 notes must be <= 500 chars, was ${ReleaseNotesRegistry.GOOGLE_PLAY_V016_NOTES.length}",
             ReleaseNotesRegistry.GOOGLE_PLAY_V016_NOTES.length <= 500

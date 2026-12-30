@@ -51,7 +51,17 @@ data class AiStreamChunk(
     val accumulatedText: String,
     val modelLabel: String = "",
     val usedPromptId: String? = null,
-    val resolvedFocus: ReflectionFocus? = null
+    val resolvedFocus: ReflectionFocus? = null,
+    val promptUsed: String? = null,
+    val sentContextData: String? = null
+)
+
+data class DaySummaryOutcome(
+    val source: AiEngineSource,
+    val summary: String,
+    val modelLabel: String = "",
+    val promptUsed: String? = null,
+    val sentContextData: String? = null
 )
 
 data class TrendAnalysisOutcome(
@@ -329,6 +339,22 @@ class WellnessAiEngine {
                     appendLine("$userLabel: $userPrompt")
                     append("$cleanName:")
                 }
+                val nanoSentContext = buildString {
+                    appendLine(dayContextPrompt.take(950))
+                    patternSnapshot?.toPromptBrief()?.take(450)?.let {
+                        if (it.isNotBlank()) {
+                            appendLine()
+                            appendLine(it)
+                        }
+                    }
+                    if (recentTurns.isNotBlank()) {
+                        appendLine()
+                        appendLine("Recent conversation:")
+                        appendLine(recentTurns)
+                    }
+                    appendLine()
+                    appendLine("$userLabel: $userPrompt")
+                }.trim()
                 val accumulated = StringBuilder()
                 getNanoClient().generateContentStream(compactPrompt).collect { chunk ->
                     val delta = chunk.candidates.firstOrNull()?.text.orEmpty()
@@ -339,7 +365,9 @@ class WellnessAiEngine {
                                 source = AiEngineSource.ON_DEVICE_NANO,
                                 accumulatedText = accumulated.toString().trim(),
                                 modelLabel = nanoModelLabel,
-                                resolvedFocus = effectiveFocus
+                                resolvedFocus = effectiveFocus,
+                                promptUsed = compactPrompt,
+                                sentContextData = nanoSentContext
                             )
                         )
                     }
@@ -383,15 +411,20 @@ class WellnessAiEngine {
                 }
                 customMessages.add(CustomChatMessage(role = "user", content = userPrompt))
 
+                val resolvedSystemPrompt = buildJournalSystemPrompt(
+                    aiName = cleanName,
+                    allowEmojis = allowEmojis,
+                    customSystemPrompt = req.tuning.customSystemPrompt,
+                    overrideSafetyFooter = req.tuning.overrideSafetyFooter,
+                    userName = cleanUserName
+                )
+                val sentPayload = customMessages.joinToString("\n\n") { m ->
+                    "${m.role.uppercase(Locale.US)}: ${m.content}"
+                }
+
                 CustomAiModelClient.streamChat(
                     config = req,
-                    systemPrompt = buildJournalSystemPrompt(
-                        aiName = cleanName,
-                        allowEmojis = allowEmojis,
-                        customSystemPrompt = req.tuning.customSystemPrompt,
-                        overrideSafetyFooter = req.tuning.overrideSafetyFooter,
-                        userName = cleanUserName
-                    ),
+                    systemPrompt = resolvedSystemPrompt,
                     messages = customMessages
                 ).collect { accumulatedText ->
                     emit(
@@ -399,7 +432,9 @@ class WellnessAiEngine {
                             source = AiEngineSource.CUSTOM_BYOK,
                             accumulatedText = accumulatedText,
                             modelLabel = customModelLabel,
-                            resolvedFocus = effectiveFocus
+                            resolvedFocus = effectiveFocus,
+                            promptUsed = resolvedSystemPrompt,
+                            sentContextData = sentPayload
                         )
                     )
                 }
@@ -417,7 +452,7 @@ class WellnessAiEngine {
         messages: List<JournalChatMessage>,
         aiAssistantName: String = AiModelLabelFormatter.DEFAULT_AI_NAME,
         userName: String = ""
-    ): Pair<AiEngineSource, String> {
+    ): DaySummaryOutcome {
         val engine = resolveEngineSource(preference, customModelRequest)
         val cleanName = AiModelLabelFormatter.sanitizeAiName(aiAssistantName)
         val cleanUserName = com.example.data.model.PersonalizationFormatter.sanitizeUserName(userName)
@@ -471,18 +506,31 @@ class WellnessAiEngine {
             }
         }.trim()
 
+        val truncatedCheckInContext = dayContextPrompt.take(900)
+        val truncatedJournalContent = combinedJournalContent
+            .ifBlank { "(No written journal entries yet—summarize from today's check-in context.)" }
+            .take(if (engine == AiEngineSource.ON_DEVICE_NANO) 1800 else 6500)
+        val sentData = buildString {
+            appendLine("Today's check-in context:")
+            appendLine(truncatedCheckInContext)
+            appendLine()
+            appendLine("Journal entries from this day:")
+            append(truncatedJournalContent)
+        }
+
         val prompt = """
             Distill all of today's journal entries and emotional check-ins into a calm, personal 2-3 sentence reflection takeaway written in second person ("You...") that synthesizes the core emotional themes, insights, and shifts from the entire day.${if (nameRule.isNotBlank()) "\n            $nameRule" else ""}
 
             Today's check-in context:
-            ${dayContextPrompt.take(900)}
+            $truncatedCheckInContext
 
             Journal entries from this day:
-            ${combinedJournalContent.ifBlank { "(No written journal entries yet—summarize from today's check-in context.)" }.take(if (engine == AiEngineSource.ON_DEVICE_NANO) 1800 else 6500)}
+            $truncatedJournalContent
         """.trimIndent()
 
         return when (engine) {
             AiEngineSource.ON_DEVICE_NANO -> {
+                val nanoModel = AiModelLabelFormatter.simpleModelName(AiEngineSource.ON_DEVICE_NANO)
                 val response = getNanoClient().generateContent(prompt)
                 val text = response.candidates.firstOrNull()?.text.orEmpty().trim()
                 if (text.isBlank()) {
@@ -491,18 +539,32 @@ class WellnessAiEngine {
                         suggestCustomSetup = true
                     )
                 } else {
-                    AiEngineSource.ON_DEVICE_NANO to text
+                    DaySummaryOutcome(
+                        source = AiEngineSource.ON_DEVICE_NANO,
+                        summary = text,
+                        modelLabel = nanoModel,
+                        promptUsed = prompt,
+                        sentContextData = sentData
+                    )
                 }
             }
             AiEngineSource.CUSTOM_BYOK -> {
                 val req = requireNotNull(customModelRequest)
+                val customLabel = AiModelLabelFormatter.simpleModelName(AiEngineSource.CUSTOM_BYOK, req.modelId)
+                val systemPrompt = buildJournalSystemPrompt(cleanName, userName = cleanUserName)
                 val text = CustomAiModelClient.completeText(
                     config = req,
-                    systemPrompt = buildJournalSystemPrompt(cleanName, userName = cleanUserName),
+                    systemPrompt = systemPrompt,
                     messages = listOf(CustomChatMessage("user", prompt)),
                     expectJson = false
                 ).trim()
-                AiEngineSource.CUSTOM_BYOK to text
+                DaySummaryOutcome(
+                    source = AiEngineSource.CUSTOM_BYOK,
+                    summary = text,
+                    modelLabel = customLabel,
+                    promptUsed = "SYSTEM:\n$systemPrompt\n\nUSER PROMPT:\n$prompt",
+                    sentContextData = sentData
+                )
             }
             else -> throw AiEngineUnavailableException(
                 "AI features require Gemini Nano or a configured BYOK API key.",
@@ -539,6 +601,7 @@ class WellnessAiEngine {
 
         return when (engine) {
             AiEngineSource.ON_DEVICE_NANO -> {
+                val truncatedTrendData = dataSummary.take(2200)
                 val prompt = """
                     Analyze this personal emotional wellness log ($rangeLabel) using the computed correlations below.${if (nameRule.isNotBlank()) "\n                    $nameRule" else ""}
                     Offer fresh, concrete, non-generic observations and practical self-care ideas—do not give cliché advice like "just breathe" without tying it to the user's actual factors.
@@ -557,7 +620,7 @@ class WellnessAiEngine {
                     - tip 3
 
                     Data:
-                    ${dataSummary.take(2200)}
+                    $truncatedTrendData
                 """.trimIndent()
                 val raw = getNanoClient().generateContent(prompt).candidates.firstOrNull()?.text.orEmpty().trim()
                 if (raw.isBlank()) {
@@ -568,6 +631,7 @@ class WellnessAiEngine {
                 }
                 TrendAnalysisOutcome(
                     insight = parsePlainTextTrendInsight(raw, localSnapshot, offlineMemory, AiEngineSource.ON_DEVICE_NANO)
+                        .copy(promptUsed = prompt, sentContextData = truncatedTrendData)
                 )
             }
             AiEngineSource.CUSTOM_BYOK -> {
@@ -588,13 +652,14 @@ class WellnessAiEngine {
                     Wellness Data & Correlations:
                     $dataSummary
                 """.trimIndent()
+                val systemPrompt = buildString {
+                    append("You are $cleanName, a compassionate emotional wellness analyst.")
+                    if (nameRule.isNotBlank()) append(" $nameRule")
+                    append(" Return strictly valid JSON matching the requested schema.")
+                }
                 val raw = CustomAiModelClient.completeText(
                     config = req,
-                    systemPrompt = buildString {
-                        append("You are $cleanName, a compassionate emotional wellness analyst.")
-                        if (nameRule.isNotBlank()) append(" $nameRule")
-                        append(" Return strictly valid JSON matching the requested schema.")
-                    },
+                    systemPrompt = systemPrompt,
                     messages = listOf(CustomChatMessage("user", prompt)),
                     expectJson = true
                 )
@@ -608,7 +673,9 @@ class WellnessAiEngine {
                         factorConnections = parsedJson.optJSONArray("factorConnections").toStringList().ifEmpty { localFallback.factorConnections },
                         assessmentNote = parsedJson.optString("assessmentNote").trim().ifBlank { localFallback.assessmentNote },
                         selfCareAdvice = parsedJson.optJSONArray("selfCareAdvice").toStringList().ifEmpty { localFallback.selfCareAdvice },
-                        customModelLabel = customLabel
+                        customModelLabel = customLabel,
+                        promptUsed = "SYSTEM:\n$systemPrompt\n\nUSER PROMPT:\n$prompt",
+                        sentContextData = dataSummary
                     )
                 } else {
                     parsePlainTextTrendInsight(
@@ -617,6 +684,9 @@ class WellnessAiEngine {
                         memory = offlineMemory,
                         source = AiEngineSource.CUSTOM_BYOK,
                         customModelLabel = customLabel
+                    ).copy(
+                        promptUsed = "SYSTEM:\n$systemPrompt\n\nUSER PROMPT:\n$prompt",
+                        sentContextData = dataSummary
                     )
                 }
                 TrendAnalysisOutcome(insight = insight)

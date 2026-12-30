@@ -29,6 +29,9 @@ netty = "4.1.142.Final"
 guava = "33.7.2-jre"
 commonsLang3 = "3.18.0"
 jdom2 = "2.0.6.1"
+apacheHttpClient = "4.5.14"
+apacheHttpClient5 = "5.6.6"
+jose4j = "0.9.7"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -87,6 +90,9 @@ netty-handler-proxy = { group = "io.netty", name = "netty-handler-proxy", versio
 netty-resolver = { group = "io.netty", name = "netty-resolver", version.ref = "netty" }
 netty-transport = { group = "io.netty", name = "netty-transport", version.ref = "netty" }
 netty-transport-native-unix-common = { group = "io.netty", name = "netty-transport-native-unix-common", version.ref = "netty" }
+apache-httpclient = { group = "org.apache.httpcomponents", name = "httpclient", version.ref = "apacheHttpClient" }
+apache-httpclient5 = { group = "org.apache.httpcomponents.client5", name = "httpclient5", version.ref = "apacheHttpClient5" }
+jose4j = { group = "org.bitbucket.b_c", name = "jose4j", version.ref = "jose4j" }
 
 [bundles]
 security-constraints = [
@@ -110,6 +116,9 @@ security-constraints = [
   "netty-resolver",
   "netty-transport",
   "netty-transport-native-unix-common",
+  "apache-httpclient",
+  "apache-httpclient5",
+  "jose4j",
 ]
 
 [plugins]

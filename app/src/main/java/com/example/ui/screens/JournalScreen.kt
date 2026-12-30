@@ -30,6 +30,7 @@ import androidx.compose.material.icons.outlined.AutoStories
 import androidx.compose.material.icons.outlined.BookmarkAdded
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.OutlinedFlag
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.ListAlt
@@ -101,6 +102,7 @@ fun JournalScreen(
     onDownloadNano: () -> Unit,
     onOpenCustomAiSetup: () -> Unit,
     onOpenAiSettings: () -> Unit,
+    onShowMessage: (String) -> Unit = {},
     archiveListState: LazyListState = rememberLazyListState(),
     modifier: Modifier = Modifier
 ) {
@@ -141,7 +143,8 @@ fun JournalScreen(
                         onAddEntryForDate = { newEntryModalDateKey = selectedDateKey },
                         onRequestDeleteEntry = { entry -> pendingDeleteEntry = entry },
                         onGenerateDayTakeaway = { onGenerateDayTakeaway(selectedDateKey) },
-                        onOpenAiSettings = onOpenAiSettings
+                        onOpenAiSettings = onOpenAiSettings,
+                        onShowMessage = onShowMessage
                     )
                 }
             }
@@ -168,7 +171,8 @@ fun JournalScreen(
                             onSaveManualNote = { text -> onSaveManualNote(activeEntry.id, activeEntry.dateKey, text) },
                             onDownloadNano = onDownloadNano,
                             onOpenCustomAiSetup = onOpenCustomAiSetup,
-                            onOpenAiSettings = onOpenAiSettings
+                            onOpenAiSettings = onOpenAiSettings,
+                            onShowMessage = onShowMessage
                         )
                         JournalStyle.OPEN_ENDED -> OpenEndedEntryEditor(
                             entry = activeEntry,
@@ -468,13 +472,15 @@ private fun JournalDayDetailView(
     onAddEntryForDate: () -> Unit,
     onRequestDeleteEntry: (JournalEntry) -> Unit,
     onGenerateDayTakeaway: () -> Unit,
-    onOpenAiSettings: () -> Unit
+    onOpenAiSettings: () -> Unit,
+    onShowMessage: (String) -> Unit = {}
 ) {
     val overlayHandlesBack = com.example.ui.components.LocalOverlayHandlesBack.current
     if (!overlayHandlesBack) {
         BackHandler(onBack = onBack)
     }
 
+    var reportTakeawayTarget by remember { mutableStateOf<com.example.data.ai.AiReportFormatter.AiReportTarget?>(null) }
     val dayDaily = state.allDailyEntries.firstOrNull { it.dateKey == dateKey }
     val dayChecks = state.allCheckIns.filter { it.dateKey == dateKey }
     val dayEntries = state.allJournalEntries
@@ -573,20 +579,70 @@ private fun JournalDayDetailView(
                                     modifier = Modifier.padding(12.dp),
                                     verticalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
-                                    Text(
-                                        text = "Day Reflection Takeaway",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = "Day Reflection Takeaway",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            fontWeight = FontWeight.SemiBold,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        IconButton(
+                                            onClick = {
+                                                val daily = dayDaily!!
+                                                val source = daily.aiSummaryEngineSource?.let {
+                                                    com.example.data.model.AiEngineSource.fromName(it)
+                                                } ?: com.example.data.model.AiEngineSource.CUSTOM_BYOK
+                                                val modelLbl = daily.aiSummaryModelLabel.orEmpty()
+                                                reportTakeawayTarget = com.example.data.ai.AiReportFormatter.AiReportTarget(
+                                                    contentType = "Day Reflection Takeaway",
+                                                    engineLabel = com.example.data.model.AiModelLabelFormatter.formatSpeakerLabel(
+                                                        aiName = state.preferences.resolvedAiName,
+                                                        modelLabel = modelLbl,
+                                                        engineSource = source
+                                                    ),
+                                                    promptUsed = daily.aiSummaryPromptUsed,
+                                                    sentContextData = daily.aiSummarySentData,
+                                                    aiResponseText = daily.aiSummary
+                                                )
+                                            },
+                                            modifier = Modifier
+                                                .size(28.dp)
+                                                .testTag("journal_takeaway_report_flag")
+                                        ) {
+                                            Icon(
+                                                imageVector = androidx.compose.material.icons.Icons.Outlined.OutlinedFlag,
+                                                contentDescription = "Report AI takeaway",
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                        }
+                                    }
                                     MarkdownText(
                                         markdown = dayDaily!!.aiSummary,
                                         baseStyle = MaterialTheme.typography.bodySmall,
                                         textColor = MaterialTheme.colorScheme.onPrimaryContainer,
                                         accentColor = MaterialTheme.colorScheme.primary
                                     )
+                                    Text(
+                                        text = androidx.compose.ui.res.stringResource(com.example.R.string.disclaimer_ai_output),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
+                                    )
                                 }
                             }
+                        }
+
+                        reportTakeawayTarget?.let { target ->
+                            com.example.ui.components.ReportAiContentDialog(
+                                target = target,
+                                onDismiss = { reportTakeawayTarget = null },
+                                onShowMessage = onShowMessage
+                            )
                         }
 
                         // Save / Update Takeaway button (never locked out after first save; grayed out when AI is off)

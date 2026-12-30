@@ -64,6 +64,7 @@ import com.example.data.model.MoodSmiley
 import com.example.data.model.NotificationScheduleConfig
 import com.example.data.model.NotificationSoundSelection
 import com.example.data.model.OfflineMemoryState
+import com.example.data.model.OnboardingEligibility
 import com.example.data.model.ReflectionFocus
 import com.example.data.model.UpdateChannel
 import com.example.data.update.GitHubDownloadResult
@@ -174,6 +175,10 @@ data class SonderUiState(
     // In-App Updates (v0.0.12)
     val updateChannel: UpdateChannel = UpdateChannel.GITHUB,
     val appUpdateState: AppUpdateUiState = AppUpdateUiState.Idle,
+    // Onboarding (v0.1.0)
+    val isOnboardingVisible: Boolean = false,
+    val isOnboardingRerun: Boolean = false,
+    val hasEvaluatedOnboarding: Boolean = false,
     val snackbarMessage: String? = null
 ) {
     val todayCheckIns: List<TemperatureCheck>
@@ -488,6 +493,17 @@ class SonderViewModel(private val application: Application) : ViewModel() {
                 }
                 _uiState.update { prev ->
                     val shouldLockInitially = !prev.hasEvaluatedInitialLock && prefs.isAppLockEnabled
+                    val nextJournalCount = prev.allJournalEntries.size
+                    val totalExistingRecords = checkIns.size + entries.size + assessments.size + nextJournalCount
+                    val shouldShowOnboarding = if (!prev.hasEvaluatedOnboarding) {
+                        OnboardingEligibility.shouldAutoShow(
+                            onboardingCompleted = prefs.onboardingCompleted,
+                            lastSeenReleaseNotesVersionCode = prefs.lastSeenReleaseNotesVersionCode,
+                            totalExistingRecords = totalExistingRecords
+                        )
+                    } else {
+                        prev.isOnboardingVisible
+                    }
                     prev.copy(
                         todayKey = repository.todayKey(),
                         allCheckIns = checkIns,
@@ -496,9 +512,38 @@ class SonderViewModel(private val application: Application) : ViewModel() {
                         customItems = customs,
                         preferences = prefs,
                         isLocked = if (!prev.hasEvaluatedInitialLock) shouldLockInitially else prev.isLocked,
-                        hasEvaluatedInitialLock = true
+                        hasEvaluatedInitialLock = true,
+                        isOnboardingVisible = shouldShowOnboarding,
+                        hasEvaluatedOnboarding = true
                     )
                 }
+            }
+        }
+    }
+
+    fun openOnboardingRerun() {
+        _uiState.update {
+            it.copy(isOnboardingVisible = true, isOnboardingRerun = true)
+        }
+    }
+
+    fun completeOnboarding() {
+        viewModelScope.launch {
+            prefsRepository.setOnboardingCompleted(true)
+            _uiState.update {
+                it.copy(isOnboardingVisible = false, isOnboardingRerun = false)
+            }
+        }
+    }
+
+    fun dismissOnboardingRerun() {
+        val wasRerun = _uiState.value.isOnboardingRerun
+        viewModelScope.launch {
+            if (!wasRerun) {
+                prefsRepository.setOnboardingCompleted(true)
+            }
+            _uiState.update {
+                it.copy(isOnboardingVisible = false, isOnboardingRerun = false)
             }
         }
     }
@@ -514,10 +559,14 @@ class SonderViewModel(private val application: Application) : ViewModel() {
                 _uiState.update { prev ->
                     val activeStillExists = prev.activeJournalEntryId == null ||
                         entries.any { it.id == prev.activeJournalEntryId }
+                    val hideAutoOnboarding = entries.isNotEmpty() &&
+                        prev.isOnboardingVisible &&
+                        !prev.isOnboardingRerun
                     prev.copy(
                         allJournalEntries = entries,
                         allChatMessages = messages,
-                        activeJournalEntryId = if (activeStillExists) prev.activeJournalEntryId else null
+                        activeJournalEntryId = if (activeStillExists) prev.activeJournalEntryId else null,
+                        isOnboardingVisible = if (hideAutoOnboarding) false else prev.isOnboardingVisible
                     )
                 }
             }
@@ -1286,6 +1335,8 @@ class SonderViewModel(private val application: Application) : ViewModel() {
         var finalSource = AiEngineSource.CUSTOM_BYOK
         var finalModelLabel = ""
         var finalText = ""
+        var finalPromptUsed: String? = null
+        var finalSentContextData: String? = null
         var usedPromptId: String? = null
         var resolvedFocus: ReflectionFocus? = null
         var alreadySaved = false
@@ -1301,7 +1352,9 @@ class SonderViewModel(private val application: Application) : ViewModel() {
                 role = "model",
                 engineSource = finalSource,
                 modelLabel = persistedModelLabel,
-                text = textToSave
+                text = textToSave,
+                promptUsed = finalPromptUsed,
+                sentContextData = finalSentContextData
             )
             alreadySaved = true
             runCatching {
@@ -1338,6 +1391,8 @@ class SonderViewModel(private val application: Application) : ViewModel() {
                 finalSource = chunk.source
                 if (chunk.modelLabel.isNotBlank()) finalModelLabel = chunk.modelLabel
                 finalText = chunk.accumulatedText
+                if (chunk.promptUsed != null) finalPromptUsed = chunk.promptUsed
+                if (chunk.sentContextData != null) finalSentContextData = chunk.sentContextData
                 if (chunk.usedPromptId != null) usedPromptId = chunk.usedPromptId
                 if (chunk.resolvedFocus != null) resolvedFocus = chunk.resolvedFocus
                 _uiState.update {
@@ -1450,7 +1505,7 @@ class SonderViewModel(private val application: Application) : ViewModel() {
                 ) {
                     prefsRepository.resolveActiveCustomModelRequest()
                 } else null
-                val (source, summary) = aiEngine.summarizeDayJournal(
+                val outcome = aiEngine.summarizeDayJournal(
                     preference = state.preferences.aiEngineMode,
                     customModelRequest = customRequest,
                     dayContextPrompt = contextPrompt,
@@ -1461,12 +1516,21 @@ class SonderViewModel(private val application: Application) : ViewModel() {
                     aiAssistantName = state.preferences.resolvedAiName,
                     userName = state.preferences.effectiveAiUserName
                 )
-                repository.updateDailyAiSummary(dateKey, summary)
-                val simpleModel = AiModelLabelFormatter.simpleModelName(source, customRequest?.modelId)
+                val simpleModel = outcome.modelLabel.ifBlank {
+                    AiModelLabelFormatter.simpleModelName(outcome.source, customRequest?.modelId)
+                }
+                repository.updateDailyAiSummary(
+                    dateKey = dateKey,
+                    aiSummary = outcome.summary,
+                    promptUsed = outcome.promptUsed,
+                    sentContextData = outcome.sentContextData,
+                    engineSource = outcome.source.name,
+                    modelLabel = simpleModel
+                )
                 val sourceLabel = AiModelLabelFormatter.formatSpeakerLabel(
                     aiName = state.preferences.resolvedAiName,
                     modelLabel = simpleModel,
-                    engineSource = source
+                    engineSource = outcome.source
                 )
                 val verb = if (hadExistingTakeaway) "Updated" else "Saved"
                 showMessage("$verb day takeaway · $sourceLabel.")

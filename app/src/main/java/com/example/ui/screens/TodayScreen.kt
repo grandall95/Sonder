@@ -449,6 +449,11 @@ private fun BiweeklyDueBanner(
                     }
                 }
             }
+            Text(
+                text = androidx.compose.ui.res.stringResource(com.example.R.string.disclaimer_screening_short),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
