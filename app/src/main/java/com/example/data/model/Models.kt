@@ -930,6 +930,15 @@ sealed interface AppUpdateUiState {
     data class Error(val message: String, val channel: UpdateChannel) : AppUpdateUiState
 }
 
+sealed interface UpdateDownloadResult {
+    data class Success(
+        val localFilePath: String,
+        val sha256Verified: Boolean,
+        val computedSha256: String
+    ) : UpdateDownloadResult
+    data class Failure(val message: String) : UpdateDownloadResult
+}
+
 enum class CustomItemType {
     FEELING,
     FACTOR;

@@ -10,17 +10,10 @@ import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.IntentSenderRequest
 import androidx.core.content.FileProvider
 import com.example.data.model.AppUpdateInfo
+import com.example.data.model.AppUpdateUiState
 import com.example.data.model.UpdateChannel
-import com.google.android.play.core.appupdate.AppUpdateInfo as PlayAppUpdateInfo
-import com.google.android.play.core.appupdate.AppUpdateManager as PlayAppUpdateManager
-import com.google.android.play.core.appupdate.AppUpdateManagerFactory
-import com.google.android.play.core.appupdate.AppUpdateOptions
-import com.google.android.play.core.install.InstallStateUpdatedListener
-import com.google.android.play.core.install.model.AppUpdateType
-import com.google.android.play.core.install.model.InstallStatus
-import com.google.android.play.core.install.model.UpdateAvailability
+import com.example.data.model.UpdateDownloadResult
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -31,41 +24,19 @@ import java.io.FileOutputStream
 import java.security.MessageDigest
 import java.util.Locale
 import java.util.concurrent.TimeUnit
-import kotlin.coroutines.resume
 import kotlin.math.max
 
-const val GITHUB_RELEASES_URL = "https://github.com/grandall95/Sonder/releases"
+internal const val GITHUB_RELEASES_URL = "https://github.com/grandall95/Sonder/releases"
 private const val GITHUB_RELEASES_API_LIST = "https://api.github.com/repos/grandall95/Sonder/releases"
 private const val GITHUB_RELEASES_API_LATEST = "https://api.github.com/repos/grandall95/Sonder/releases/latest"
-private const val PLAY_STORE_PACKAGE = "com.android.vending"
 private const val MAX_JSON_BYTES = 2 * 1024 * 1024 // 2 MB cap for release metadata
 private const val MAX_APK_BYTES = 250L * 1024L * 1024L // 250 MB cap for APK download
 private const val UPDATES_CACHE_DIR = "updates"
+internal const val GITHUB_APK_PREFIX = "Sonder-v"
+internal const val GITHUB_APK_SUFFIX = "-github.apk"
 
 /**
- * Determines whether Sonder was installed from Google Play or an external source (GitHub / sideload / debug).
- */
-object InstallerDetector {
-    fun detectChannel(context: Context): UpdateChannel {
-        val installer = runCatching {
-            val pm = context.packageManager
-            val pkg = context.packageName
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                pm.getInstallSourceInfo(pkg).installingPackageName
-            } else {
-                @Suppress("DEPRECATION")
-                pm.getInstallerPackageName(pkg)
-            }
-        }.getOrNull()
-        return channelForInstaller(installer)
-    }
-
-    fun channelForInstaller(installerPackageName: String?): UpdateChannel =
-        if (installerPackageName == PLAY_STORE_PACKAGE) UpdateChannel.PLAY_STORE else UpdateChannel.GITHUB
-}
-
-/**
- * Lightweight Semantic Version parser and comparator for release tag checks (e.g. "v0.0.12", "0.0.13-beta.1").
+ * Lightweight Semantic Version parser and comparator for release tag checks (e.g. "v0.1.2", "0.1.3-beta.1").
  */
 object VersionComparator {
 
@@ -125,13 +96,9 @@ object VersionComparator {
     }
 }
 
-sealed interface GitHubDownloadResult {
-    data class Success(val apkFile: File, val sha256Verified: Boolean, val computedSha256: String) : GitHubDownloadResult
-    data class Failure(val message: String) : GitHubDownloadResult
-}
-
 /**
- * Native GitHub Releases update checker, HTTPS APK downloader, SHA-256 verifier, and installer launcher.
+ * GitHub Releases update checker, HTTPS APK downloader, SHA-256 verifier, and installer launcher.
+ * Lives exclusively in the `github` flavor source set.
  */
 object GitHubUpdateClient {
 
@@ -152,6 +119,11 @@ object GitHubUpdateClient {
         if (url.isNullOrBlank()) return false
         val parsed = runCatching { java.net.URI(url.trim()) }.getOrNull() ?: return false
         return parsed.scheme.equals("https", ignoreCase = true) && !parsed.host.isNullOrBlank()
+    }
+
+    fun isExpectedGithubApkAsset(fileName: String): Boolean {
+        val trimmed = fileName.trim()
+        return trimmed.startsWith(GITHUB_APK_PREFIX) && trimmed.endsWith(GITHUB_APK_SUFFIX)
     }
 
     fun sanitizeFileName(rawName: String): String {
@@ -178,7 +150,8 @@ object GitHubUpdateClient {
     }
 
     /**
-     * Parses a GitHub release JSON object into [AppUpdateInfo] if it contains a valid HTTPS APK asset.
+     * Parses a GitHub release JSON object into [AppUpdateInfo] if it contains a valid HTTPS
+     * asset matching `Sonder-v<VERSION_NAME>-<VERSION_CODE>-github.apk`.
      */
     fun parseReleaseObject(releaseObj: JSONObject): AppUpdateInfo? {
         if (releaseObj.optBoolean("draft", false)) return null
@@ -201,7 +174,9 @@ object GitHubUpdateClient {
             if (!isAllowedHttpsUrl(dlUrl)) continue
             val lower = name.lowercase(Locale.US)
             when {
-                lower.endsWith(".apk") -> apkAssets.add(asset)
+                lower.endsWith(".apk") -> {
+                    if (isExpectedGithubApkAsset(name)) apkAssets.add(asset)
+                }
                 lower.endsWith(".sha256") || lower.endsWith(".sha256sum") -> {
                     if (shaAssetUrl == null) shaAssetUrl = dlUrl
                 }
@@ -237,18 +212,11 @@ object GitHubUpdateClient {
     }
 
     internal fun pickPreferredApkAsset(apkAssets: List<JSONObject>): JSONObject? {
-        if (apkAssets.isEmpty()) return null
-        if (apkAssets.size == 1) return apkAssets.first()
-        val preferredOrder = listOf(
-            { name: String -> "universal" in name && "debug" !in name },
-            { name: String -> "arm64" in name && "debug" !in name },
-            { name: String -> "release" in name && "debug" !in name },
-            { name: String -> "debug" !in name }
-        )
-        for (matcher in preferredOrder) {
-            apkAssets.firstOrNull { matcher(it.optString("name").lowercase(Locale.US)) }?.let { return it }
-        }
-        return apkAssets.first()
+        val matching = apkAssets.filter { isExpectedGithubApkAsset(it.optString("name")) }
+        if (matching.isEmpty()) return null
+        if (matching.size == 1) return matching.first()
+        return matching.firstOrNull { "debug" !in it.optString("name").lowercase(Locale.US) }
+            ?: matching.first()
     }
 
     internal fun extractSha256FromText(text: String?): String? {
@@ -305,9 +273,9 @@ object GitHubUpdateClient {
         updateInfo: AppUpdateInfo,
         onProgress: (progressPercent: Int, downloadedBytes: Long, totalBytes: Long) -> Unit,
         isCancelled: () -> Boolean = { false }
-    ): GitHubDownloadResult = withContext(Dispatchers.IO) {
+    ): UpdateDownloadResult = withContext(Dispatchers.IO) {
         if (!isAllowedHttpsUrl(updateInfo.downloadUrl)) {
-            return@withContext GitHubDownloadResult.Failure("Update URL rejected: HTTPS is required.")
+            return@withContext UpdateDownloadResult.Failure("Update URL rejected: HTTPS is required.")
         }
 
         // Resolve expected SHA-256 if stored as a companion .sha256 asset URL
@@ -324,7 +292,7 @@ object GitHubUpdateClient {
         }
 
         val dir = updatesCacheDir(context)
-        val safeName = sanitizeFileName(updateInfo.assetFileName.ifBlank { "Sonder-${updateInfo.versionName}.apk" })
+        val safeName = sanitizeFileName(updateInfo.assetFileName.ifBlank { "Sonder-v${updateInfo.versionName}-github.apk" })
         val partFile = File(dir, "$safeName.part")
         val finalFile = File(dir, safeName)
         runCatching { partFile.delete() }
@@ -338,17 +306,17 @@ object GitHubUpdateClient {
 
             httpClient.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
-                    return@withContext GitHubDownloadResult.Failure("Download failed (HTTP ${response.code}).")
+                    return@withContext UpdateDownloadResult.Failure("Download failed (HTTP ${response.code}).")
                 }
                 val finalUrl = response.request.url.toString()
                 if (!isAllowedHttpsUrl(finalUrl)) {
-                    return@withContext GitHubDownloadResult.Failure("Redirect to insecure URL blocked.")
+                    return@withContext UpdateDownloadResult.Failure("Redirect to insecure URL blocked.")
                 }
                 val body = response.body
-                    ?: return@withContext GitHubDownloadResult.Failure("Empty response from server.")
+                    ?: return@withContext UpdateDownloadResult.Failure("Empty response from server.")
                 val contentLen = body.contentLength()
                 if (contentLen > MAX_APK_BYTES) {
-                    return@withContext GitHubDownloadResult.Failure("Update APK exceeds maximum allowed size.")
+                    return@withContext UpdateDownloadResult.Failure("Update APK exceeds maximum allowed size.")
                 }
                 val expectedTotal = if (contentLen > 0L) contentLen else updateInfo.assetSizeBytes
 
@@ -362,14 +330,14 @@ object GitHubUpdateClient {
                         while (true) {
                             if (isCancelled()) {
                                 partFile.delete()
-                                return@withContext GitHubDownloadResult.Failure("Download cancelled.")
+                                return@withContext UpdateDownloadResult.Failure("Download cancelled.")
                             }
                             val read = input.read(buffer)
                             if (read <= 0) break
                             totalRead += read
                             if (totalRead > MAX_APK_BYTES) {
                                 partFile.delete()
-                                return@withContext GitHubDownloadResult.Failure("Update APK exceeded safety size limit.")
+                                return@withContext UpdateDownloadResult.Failure("Update APK exceeded safety size limit.")
                             }
                             digest.update(buffer, 0, read)
                             output.write(buffer, 0, read)
@@ -388,7 +356,7 @@ object GitHubUpdateClient {
                 val computedHex = digest.digest().joinToString("") { "%02x".format(it) }
                 if (expectedSha256 != null && !computedHex.equals(expectedSha256, ignoreCase = true)) {
                     partFile.delete()
-                    return@withContext GitHubDownloadResult.Failure(
+                    return@withContext UpdateDownloadResult.Failure(
                         "SHA-256 checksum mismatch. Download discarded for your security."
                     )
                 }
@@ -399,15 +367,15 @@ object GitHubUpdateClient {
                     partFile.delete()
                 }
                 onProgress(100, totalRead, if (expectedTotal > 0L) expectedTotal else totalRead)
-                GitHubDownloadResult.Success(
-                    apkFile = finalFile,
+                UpdateDownloadResult.Success(
+                    localFilePath = finalFile.absolutePath,
                     sha256Verified = expectedSha256 != null,
                     computedSha256 = computedHex
                 )
             }
         } catch (e: Exception) {
             runCatching { partFile.delete() }
-            GitHubDownloadResult.Failure(e.localizedMessage ?: "Failed to download update.")
+            UpdateDownloadResult.Failure(e.localizedMessage ?: "Failed to download update.")
         }
     }
 
@@ -474,76 +442,64 @@ object GitHubUpdateClient {
 }
 
 /**
- * Wrapper around Google Play Core [PlayAppUpdateManager] supporting Flexible (default)
- * and Immediate (high priority ≥ 4 or staleness ≥ 7 days) update flows.
+ * GitHub flavor implementation of [AppUpdateManager].
+ * Exposes the exact same public API as the `play` flavor implementation.
  */
-class PlayStoreUpdateClient(context: Context) {
+class AppUpdateManager(context: Context) {
 
-    private val manager: PlayAppUpdateManager = AppUpdateManagerFactory.create(context.applicationContext)
-    private var lastPlayInfo: PlayAppUpdateInfo? = null
+    private val appContext = context.applicationContext
 
-    suspend fun checkForUpdate(): Result<PlayAppUpdateInfo> = suspendCancellableCoroutine { cont ->
-        manager.appUpdateInfo
-            .addOnSuccessListener { info ->
-                lastPlayInfo = info
-                if (cont.isActive) cont.resume(Result.success(info))
-            }
-            .addOnFailureListener { err ->
-                if (cont.isActive) cont.resume(Result.failure(err))
-            }
-    }
+    val channel: UpdateChannel = UpdateChannel.GITHUB
 
-    fun selectPreferredFlow(info: PlayAppUpdateInfo): Int? {
-        val priority = info.updatePriority()
-        val staleness = info.clientVersionStalenessDays() ?: 0
-        val preferImmediate = priority >= 4 || staleness >= 7
-        return when {
-            preferImmediate && info.isUpdateTypeAllowed(AppUpdateType.IMMEDIATE) -> AppUpdateType.IMMEDIATE
-            info.isUpdateTypeAllowed(AppUpdateType.FLEXIBLE) -> AppUpdateType.FLEXIBLE
-            info.isUpdateTypeAllowed(AppUpdateType.IMMEDIATE) -> AppUpdateType.IMMEDIATE
-            else -> null
+    fun registerListener(onStateChanged: (AppUpdateUiState) -> Unit) = Unit
+
+    fun unregisterListener() = Unit
+
+    suspend fun cleanupStaleDownloads() {
+        withContext(Dispatchers.IO) {
+            GitHubUpdateClient.cleanupStaleApks(appContext)
         }
     }
 
-    fun toDomainInfo(info: PlayAppUpdateInfo): AppUpdateInfo = AppUpdateInfo(
-        versionName = "Build ${info.availableVersionCode()}",
-        versionCode = info.availableVersionCode(),
-        releaseTitle = "Google Play Update Available",
-        playPriority = info.updatePriority(),
-        playStalenessDays = info.clientVersionStalenessDays() ?: 0,
-        htmlUrl = "https://play.google.com/store/apps/details?id=com.aistudio.sonder.kvnqmr",
-        channel = UpdateChannel.PLAY_STORE
+    suspend fun checkForUpdate(
+        currentVersionName: String,
+        includePreReleases: Boolean
+    ): Result<AppUpdateInfo?> = GitHubUpdateClient.checkForUpdate(
+        currentVersionName = currentVersionName,
+        includePreReleases = includePreReleases
     )
 
-    fun isUpdateAvailable(info: PlayAppUpdateInfo): Boolean =
-        info.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE ||
-            info.updateAvailability() == UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS
+    suspend fun checkPendingInstall(): AppUpdateInfo? = null
 
-    fun isFlexibleDownloaded(info: PlayAppUpdateInfo): Boolean =
-        info.installStatus() == InstallStatus.DOWNLOADED
-
-    fun startUpdateFlow(
+    fun startStoreUpdateFlow(
         activity: Activity,
-        launcher: ActivityResultLauncher<IntentSenderRequest>,
-        playInfo: PlayAppUpdateInfo? = lastPlayInfo
-    ): Boolean {
-        val info = playInfo ?: return false
-        val flowType = selectPreferredFlow(info) ?: return false
-        return runCatching {
-            val options = AppUpdateOptions.newBuilder(flowType).build()
-            manager.startUpdateFlowForResult(info, launcher, options)
-        }.getOrDefault(false)
-    }
+        launcher: ActivityResultLauncher<IntentSenderRequest>
+    ): Boolean = false
 
-    fun completeFlexibleUpdate() {
-        runCatching { manager.completeUpdate() }
-    }
+    fun completePendingUpdate() = Unit
 
-    fun registerListener(listener: InstallStateUpdatedListener) {
-        runCatching { manager.registerListener(listener) }
-    }
+    suspend fun downloadUpdate(
+        updateInfo: AppUpdateInfo,
+        onProgress: (progressPercent: Int, downloadedBytes: Long, totalBytes: Long) -> Unit,
+        isCancelled: () -> Boolean = { false }
+    ): UpdateDownloadResult = GitHubUpdateClient.downloadAndVerifyApk(
+        context = appContext,
+        updateInfo = updateInfo,
+        onProgress = onProgress,
+        isCancelled = isCancelled
+    )
 
-    fun unregisterListener(listener: InstallStateUpdatedListener) {
-        runCatching { manager.unregisterListener(listener) }
+    fun canInstallUpdates(context: Context): Boolean =
+        GitHubUpdateClient.canRequestPackageInstalls(context)
+
+    fun openInstallPermissionSettings(context: Context): Boolean =
+        GitHubUpdateClient.openUnknownAppSourcesSettings(context)
+
+    fun launchUpdateInstaller(context: Context, localApkPath: String): Result<Unit> =
+        GitHubUpdateClient.launchApkInstaller(context, File(localApkPath))
+
+    companion object {
+        fun canInstallUpdates(context: Context): Boolean =
+            GitHubUpdateClient.canRequestPackageInstalls(context)
     }
 }

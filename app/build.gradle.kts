@@ -13,8 +13,8 @@ android {
     applicationId = "com.aistudio.sonder.kvnqmr"
     minSdk = 26
     targetSdk = 37
-    versionCode = 18
-    versionName = "0.1.1"
+    versionCode = 19
+    versionName = "0.1.2"
 
     val gitBuildHash = providers.exec {
       commandLine("git", "rev-parse", "--short", "HEAD")
@@ -25,6 +25,16 @@ android {
     buildConfigField("String", "BUILD_HASH", "\"$gitBuildHash\"")
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+  }
+
+  flavorDimensions += "channel"
+  productFlavors {
+    create("github") {
+      dimension = "channel"
+    }
+    create("play") {
+      dimension = "channel"
+    }
   }
 
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,
@@ -97,8 +107,8 @@ dependencies {
   implementation(libs.androidx.documentfile)
   implementation(libs.androidx.work.runtime.ktx)
   implementation(libs.pdfbox.android)
-  implementation(libs.play.app.update)
-  implementation(libs.play.app.update.ktx)
+  "playImplementation"(libs.play.app.update)
+  "playImplementation"(libs.play.app.update.ktx)
   implementation(libs.androidx.lifecycle.runtime.compose)
   implementation(libs.androidx.lifecycle.runtime.ktx)
   implementation(libs.androidx.lifecycle.viewmodel.compose)
