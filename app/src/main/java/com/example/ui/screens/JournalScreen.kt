@@ -357,29 +357,18 @@ private fun JournalDaysArchiveView(
                     ) {
                         Text(
                             text = "Journal",
-                            style = MaterialTheme.typography.headlineLarge
+                            style = MaterialTheme.typography.headlineLarge,
+                            maxLines = 1,
+                            modifier = Modifier.padding(end = 12.dp)
                         )
-                        com.example.ui.theme.SonderStyledSubCard(
-                            shape = RoundedCornerShape(16.dp),
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .clickable(
-                                    onClickLabel = "Open AI Reflection Engine settings",
-                                    onClick = onOpenAiSettings
-                                )
-                                .testTag("journal_ai_status_pill")
-                        ) {
-                            Text(
-                                text = state.activeAiBadgeText,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (state.preferences.isAiEnabled) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                },
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                            )
-                        }
+                        com.example.ui.components.SonderAiStatusBadge(
+                            text = state.activeAiBadgeText,
+                            isAiEnabled = state.preferences.isAiEnabled,
+                            icon = com.example.ui.components.resolveActiveAiBadgeIcon(state),
+                            onClick = onOpenAiSettings,
+                            testTag = "journal_ai_status_pill",
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
                     }
                     Text(
                         text = if (dates.isEmpty()) {
