@@ -10,14 +10,21 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -113,7 +120,7 @@ internal fun ConversationalEntryEditor(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .imePadding(),
+            .windowInsetsPadding(WindowInsets.ime.exclude(WindowInsets.navigationBars)),
         contentAlignment = Alignment.TopCenter
     ) {
         Column(
@@ -125,6 +132,7 @@ internal fun ConversationalEntryEditor(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .statusBarsPadding()
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -388,7 +396,11 @@ internal fun ConversationalEntryEditor(
                     .fillMaxWidth()
                     .alpha(if (isAiEnabled) 1f else 0.55f)
             ) {
-                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+                Column(
+                    modifier = Modifier
+                        .navigationBarsPadding()
+                        .padding(horizontal = 16.dp, vertical = 10.dp)
+                ) {
                     Row(
                         verticalAlignment = Alignment.Bottom,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -504,10 +516,12 @@ internal fun OpenEndedEntryEditor(
 
     BackHandler(onBack = ::persistAndBack)
 
+    val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .imePadding(),
+            .windowInsetsPadding(WindowInsets.ime.exclude(WindowInsets.navigationBars)),
         contentAlignment = Alignment.TopCenter
     ) {
         Column(
@@ -519,6 +533,7 @@ internal fun OpenEndedEntryEditor(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .statusBarsPadding()
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -568,7 +583,12 @@ internal fun OpenEndedEntryEditor(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
+                contentPadding = PaddingValues(
+                    start = 20.dp,
+                    end = 20.dp,
+                    top = 10.dp,
+                    bottom = navBottom + 20.dp
+                ),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 item {
@@ -701,10 +721,12 @@ internal fun PromptBasedEntryEditor(
         promptResponses.map { it.promptId }.toSet()
     }
 
+    val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .imePadding(),
+            .windowInsetsPadding(WindowInsets.ime.exclude(WindowInsets.navigationBars)),
         contentAlignment = Alignment.TopCenter
     ) {
         Column(
@@ -716,6 +738,7 @@ internal fun PromptBasedEntryEditor(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .statusBarsPadding()
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -771,7 +794,12 @@ internal fun PromptBasedEntryEditor(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
+                contentPadding = PaddingValues(
+                    start = 20.dp,
+                    end = 20.dp,
+                    top = 10.dp,
+                    bottom = navBottom + 20.dp
+                ),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 item {

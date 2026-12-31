@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,16 +12,24 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -34,14 +43,13 @@ import androidx.compose.material.icons.outlined.OutlinedFlag
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.ListAlt
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -60,11 +68,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.example.data.markdown.MarkdownParser
+import com.example.data.model.AppUiStyle
 import com.example.data.model.JournalEntry
 import com.example.data.model.JournalStyle
 import com.example.data.model.MoodSmiley
@@ -72,6 +91,17 @@ import com.example.data.model.ReflectionFocus
 import com.example.ui.SonderUiState
 import com.example.ui.components.MarkdownText
 import com.example.ui.components.SmileyFaceBadge
+import com.example.ui.theme.GlassOpticalBackdropLayer
+import com.example.ui.theme.LocalAmbientBackdropState
+import com.example.ui.theme.LocalAppUiStyle
+import com.example.ui.theme.LocalGlassStyleConfig
+import com.example.ui.theme.LocalIsDarkTheme
+import com.example.ui.theme.LocalIsPowerSaveMode
+import com.example.ui.theme.LocalIsTrueBlackAmoled
+import com.example.ui.theme.LocalUiStyleMetrics
+import com.example.ui.theme.SonderGlassBackdropHost
+import com.example.ui.theme.rememberGlassRimBrush
+import com.example.ui.theme.rememberStyledModalContainerColor
 import java.text.SimpleDateFormat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.lazy.LazyListState
@@ -112,6 +142,7 @@ fun JournalScreen(
 
     val activeEntry = state.activeJournalEntry
     val selectedDateKey = state.selectedJournalDateKey
+    val isGlass = LocalAppUiStyle.current.isGlassStyle
 
     Box(modifier = modifier.fillMaxSize()) {
         // Always keep Archive mounted beneath Day Detail / Entry Editors so scroll offset is retained and visible on Predictive Back peek
@@ -129,23 +160,25 @@ fun JournalScreen(
                 enabled = activeEntry == null,
                 onBack = onOpenArchive
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.background)
-                ) {
-                    JournalDayDetailView(
-                        dateKey = selectedDateKey,
-                        state = state,
-                        listState = dayState,
-                        onBack = onOpenArchive,
-                        onOpenEntry = { entry -> onOpenEntry(entry.id, entry.dateKey) },
-                        onAddEntryForDate = { newEntryModalDateKey = selectedDateKey },
-                        onRequestDeleteEntry = { entry -> pendingDeleteEntry = entry },
-                        onGenerateDayTakeaway = { onGenerateDayTakeaway(selectedDateKey) },
-                        onOpenAiSettings = onOpenAiSettings,
-                        onShowMessage = onShowMessage
-                    )
+                SonderGlassBackdropHost(modifier = Modifier.fillMaxSize()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(if (isGlass) Color.Transparent else MaterialTheme.colorScheme.background)
+                    ) {
+                        JournalDayDetailView(
+                            dateKey = selectedDateKey,
+                            state = state,
+                            listState = dayState,
+                            onBack = onOpenArchive,
+                            onOpenEntry = { entry -> onOpenEntry(entry.id, entry.dateKey) },
+                            onAddEntryForDate = { newEntryModalDateKey = selectedDateKey },
+                            onRequestDeleteEntry = { entry -> pendingDeleteEntry = entry },
+                            onGenerateDayTakeaway = { onGenerateDayTakeaway(selectedDateKey) },
+                            onOpenAiSettings = onOpenAiSettings,
+                            onShowMessage = onShowMessage
+                        )
+                    }
                 }
             }
         }
@@ -155,39 +188,41 @@ fun JournalScreen(
                 enabled = false, // Editors manage draft-saving BackHandler directly
                 onBack = onCloseEntry
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.background)
-                ) {
-                    when (activeEntry.style) {
-                        JournalStyle.CONVERSATIONAL -> ConversationalEntryEditor(
-                            entry = activeEntry,
-                            state = state,
-                            onBack = onCloseEntry,
-                            onRequestDelete = { pendingDeleteEntry = activeEntry },
-                            onSelectReflectionFocus = onSelectReflectionFocus,
-                            onSendMessage = { text -> onSendMessage(activeEntry.id, activeEntry.dateKey, text) },
-                            onSaveManualNote = { text -> onSaveManualNote(activeEntry.id, activeEntry.dateKey, text) },
-                            onDownloadNano = onDownloadNano,
-                            onOpenCustomAiSetup = onOpenCustomAiSetup,
-                            onOpenAiSettings = onOpenAiSettings,
-                            onShowMessage = onShowMessage
-                        )
-                        JournalStyle.OPEN_ENDED -> OpenEndedEntryEditor(
-                            entry = activeEntry,
-                            todayKey = state.todayKey,
-                            onSave = onUpdateEntry,
-                            onBack = onCloseEntry,
-                            onRequestDelete = { pendingDeleteEntry = activeEntry }
-                        )
-                        JournalStyle.PROMPT_BASED -> PromptBasedEntryEditor(
-                            entry = activeEntry,
-                            state = state,
-                            onSave = onUpdateEntry,
-                            onBack = onCloseEntry,
-                            onRequestDelete = { pendingDeleteEntry = activeEntry }
-                        )
+                SonderGlassBackdropHost(modifier = Modifier.fillMaxSize()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(if (isGlass) Color.Transparent else MaterialTheme.colorScheme.background)
+                    ) {
+                        when (activeEntry.style) {
+                            JournalStyle.CONVERSATIONAL -> ConversationalEntryEditor(
+                                entry = activeEntry,
+                                state = state,
+                                onBack = onCloseEntry,
+                                onRequestDelete = { pendingDeleteEntry = activeEntry },
+                                onSelectReflectionFocus = onSelectReflectionFocus,
+                                onSendMessage = { text -> onSendMessage(activeEntry.id, activeEntry.dateKey, text) },
+                                onSaveManualNote = { text -> onSaveManualNote(activeEntry.id, activeEntry.dateKey, text) },
+                                onDownloadNano = onDownloadNano,
+                                onOpenCustomAiSetup = onOpenCustomAiSetup,
+                                onOpenAiSettings = onOpenAiSettings,
+                                onShowMessage = onShowMessage
+                            )
+                            JournalStyle.OPEN_ENDED -> OpenEndedEntryEditor(
+                                entry = activeEntry,
+                                todayKey = state.todayKey,
+                                onSave = onUpdateEntry,
+                                onBack = onCloseEntry,
+                                onRequestDelete = { pendingDeleteEntry = activeEntry }
+                            )
+                            JournalStyle.PROMPT_BASED -> PromptBasedEntryEditor(
+                                entry = activeEntry,
+                                state = state,
+                                onSave = onUpdateEntry,
+                                onBack = onCloseEntry,
+                                onRequestDelete = { pendingDeleteEntry = activeEntry }
+                            )
+                        }
                     }
                 }
             }
@@ -214,38 +249,65 @@ fun JournalScreen(
 
     // Delete Entry Confirmation Dialog
     pendingDeleteEntry?.let { target ->
-        AlertDialog(
+        val (modalColor, dialogBorder, cornerRadius, tonalElevation) = rememberJournalDialogChrome()
+        Dialog(
             onDismissRequest = { pendingDeleteEntry = null },
-            title = { Text("Delete Journal Entry?", style = MaterialTheme.typography.headlineSmall) },
-            text = {
-                Text(
-                    text = "Are you sure you want to permanently delete \"${target.title.ifBlank { target.style.label }}\"? This cannot be undone.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        val id = target.id
-                        pendingDeleteEntry = null
-                        onDeleteEntry(id)
-                    },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError
-                    ),
-                    modifier = Modifier.testTag("confirm_delete_journal_entry_button")
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Surface(
+                shape = RoundedCornerShape(cornerRadius),
+                color = modalColor,
+                tonalElevation = tonalElevation,
+                border = dialogBorder,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 520.dp)
+                    .padding(horizontal = 24.dp)
+                    .testTag("delete_journal_entry_dialog")
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 22.dp, vertical = 20.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Text("Delete")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingDeleteEntry = null }) {
-                    Text("Cancel")
+                    Text(
+                        text = "Delete Journal Entry?",
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = "Are you sure you want to permanently delete \"${target.title.ifBlank { target.style.label }}\"? This cannot be undone.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        TextButton(onClick = { pendingDeleteEntry = null }) {
+                            Text("Cancel")
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Button(
+                            onClick = {
+                                val id = target.id
+                                pendingDeleteEntry = null
+                                onDeleteEntry(id)
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.error,
+                                contentColor = MaterialTheme.colorScheme.onError
+                            ),
+                            modifier = Modifier.testTag("confirm_delete_journal_entry_button")
+                        ) {
+                            Text("Delete")
+                        }
+                    }
                 }
             }
-        )
+        }
     }
 }
 
@@ -269,13 +331,21 @@ private fun JournalDaysArchiveView(
         state.allCheckIns.groupBy { it.dateKey }
     }
 
+    val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
             state = listState,
             modifier = Modifier
                 .fillMaxSize()
                 .widthIn(max = 680.dp),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp, bottom = SonderFloatingNavBottomClearance + 72.dp),
+            contentPadding = PaddingValues(
+                start = 20.dp,
+                end = 20.dp,
+                top = statusTop + 20.dp,
+                bottom = navBottom + SonderFloatingNavBottomClearance + 72.dp
+            ),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
@@ -450,12 +520,12 @@ private fun JournalDaysArchiveView(
             }
         }
 
-        ExtendedFloatingActionButton(
+        JournalStyledExtendedFab(
+            label = "New Entry",
             onClick = onCreateNewEntry,
-            icon = { Icon(Icons.Default.Add, contentDescription = null) },
-            text = { Text("New Entry") },
             modifier = Modifier
                 .align(Alignment.BottomEnd)
+                .navigationBarsPadding()
                 .padding(end = 20.dp, bottom = SonderFloatingNavBottomClearance + 4.dp)
                 .testTag("journal_new_entry_fab")
         )
@@ -490,6 +560,8 @@ private fun JournalDayDetailView(
     val hasTakeaway = !dayDaily?.aiSummary.isNullOrBlank()
     val hasDayContent = dayEntries.isNotEmpty() || dayChecks.isNotEmpty() || dayDaily != null
     val timeFmt = remember { SimpleDateFormat("h:mm a", Locale.getDefault()) }
+    val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
@@ -497,7 +569,12 @@ private fun JournalDayDetailView(
             modifier = Modifier
                 .fillMaxSize()
                 .widthIn(max = 680.dp),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = SonderFloatingNavBottomClearance + 72.dp),
+            contentPadding = PaddingValues(
+                start = 20.dp,
+                end = 20.dp,
+                top = statusTop + 12.dp,
+                bottom = navBottom + SonderFloatingNavBottomClearance + 72.dp
+            ),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             // Top Header
@@ -809,15 +886,196 @@ private fun JournalDayDetailView(
             }
         }
 
-        ExtendedFloatingActionButton(
+        JournalStyledExtendedFab(
+            label = "Add Entry",
             onClick = onAddEntryForDate,
-            icon = { Icon(Icons.Default.Add, contentDescription = null) },
-            text = { Text("Add Entry") },
             modifier = Modifier
                 .align(Alignment.BottomEnd)
+                .navigationBarsPadding()
                 .padding(end = 20.dp, bottom = SonderFloatingNavBottomClearance + 4.dp)
                 .testTag("journal_day_add_entry_fab")
         )
+    }
+}
+
+private data class JournalDialogChrome(
+    val containerColor: Color,
+    val border: BorderStroke?,
+    val cornerRadius: androidx.compose.ui.unit.Dp,
+    val tonalElevation: androidx.compose.ui.unit.Dp
+)
+
+@Composable
+private fun rememberJournalDialogChrome(): JournalDialogChrome {
+    val activeStyle = LocalAppUiStyle.current
+    val glassConfig = LocalGlassStyleConfig.current.clamped()
+    val metrics = LocalUiStyleMetrics.current
+    val isDark = LocalIsDarkTheme.current
+    val modalColor = rememberStyledModalContainerColor()
+    val rimBrush = rememberGlassRimBrush(activeStyle, glassConfig, isDark)
+    val dialogBorder = when {
+        activeStyle.isGlassStyle -> BorderStroke(
+            width = if (activeStyle == AppUiStyle.LIQUID_GLASS) 1.25.dp else 1.dp,
+            brush = rimBrush
+        )
+        activeStyle == AppUiStyle.ONE_UI -> null
+        else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    }
+    return JournalDialogChrome(
+        containerColor = modalColor,
+        border = dialogBorder,
+        cornerRadius = metrics.cardCornerRadius,
+        tonalElevation = if (activeStyle.isGlassStyle) 0.dp else 6.dp
+    )
+}
+
+@Composable
+private fun JournalStyledExtendedFab(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val activeStyle = LocalAppUiStyle.current
+    val glassConfig = LocalGlassStyleConfig.current.clamped()
+    val scheme = MaterialTheme.colorScheme
+    val isDark = LocalIsDarkTheme.current
+    val trueBlack = LocalIsTrueBlackAmoled.current
+    val powerSave = LocalIsPowerSaveMode.current
+    val ambientBackdrop = LocalAmbientBackdropState.current
+
+    when (activeStyle) {
+        AppUiStyle.MATERIAL_3 -> {
+            val shape = RoundedCornerShape(16.dp)
+            Surface(
+                onClick = onClick,
+                shape = shape,
+                color = scheme.primaryContainer,
+                contentColor = scheme.onPrimaryContainer,
+                border = BorderStroke(1.dp, scheme.primary.copy(alpha = 0.22f)),
+                tonalElevation = 3.dp,
+                shadowElevation = if (trueBlack) 0.dp else 6.dp,
+                modifier = modifier.heightIn(min = 56.dp)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(20.dp))
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+
+        AppUiStyle.ONE_UI -> {
+            val pillShape = RoundedCornerShape(999.dp)
+            Surface(
+                onClick = onClick,
+                shape = pillShape,
+                color = if (trueBlack) scheme.primaryContainer.copy(alpha = 0.90f) else scheme.primaryContainer,
+                contentColor = scheme.onPrimaryContainer,
+                border = null,
+                tonalElevation = 0.dp,
+                shadowElevation = if (isDark) 0.dp else 2.dp,
+                modifier = modifier.heightIn(min = 56.dp)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 22.dp, vertical = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(20.dp))
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+
+        AppUiStyle.FROSTED_GLASS,
+        AppUiStyle.LIQUID_GLASS -> {
+            val isLiquid = activeStyle == AppUiStyle.LIQUID_GLASS
+            val pillCornerDp = 28.dp
+            val pillShape = RoundedCornerShape(999.dp)
+            val rimBrush = rememberGlassRimBrush(activeStyle, glassConfig, isDark)
+            var originInRoot by remember { mutableStateOf(Offset.Zero) }
+            var sizePx by remember { mutableStateOf(IntSize.Zero) }
+            val elevation = when {
+                trueBlack -> 0.dp
+                isLiquid -> if (isDark) 10.dp else 14.dp
+                else -> if (isDark) 6.dp else 10.dp
+            }
+            val fg = if (isDark) Color.White else scheme.onPrimaryContainer
+
+            Box(
+                modifier = modifier
+                    .heightIn(min = 56.dp)
+                    .shadow(
+                        elevation = elevation,
+                        shape = pillShape,
+                        clip = false,
+                        ambientColor = if (isDark) Color.Black.copy(alpha = 0.50f) else scheme.primary.copy(alpha = 0.22f),
+                        spotColor = if (isDark) Color.Black.copy(alpha = 0.55f) else Color.Black.copy(alpha = 0.16f)
+                    )
+                    .clip(pillShape)
+                    .onGloballyPositioned { coords ->
+                        originInRoot = coords.positionInRoot()
+                        sizePx = coords.size
+                    }
+                    .border(
+                        width = if (isLiquid) 1.2.dp else 1.dp,
+                        brush = rimBrush,
+                        shape = pillShape
+                    )
+                    .clickable(role = Role.Button, onClick = onClick),
+                contentAlignment = Alignment.Center
+            ) {
+                GlassOpticalBackdropLayer(
+                    backdropState = ambientBackdrop,
+                    style = activeStyle,
+                    config = glassConfig,
+                    cornerRadiusDp = pillCornerDp,
+                    elementOriginInRoot = originInRoot,
+                    elementSizePx = sizePx,
+                    isDark = isDark,
+                    trueBlack = trueBlack,
+                    powerSave = powerSave,
+                    accented = true,
+                    isFloatingNav = true,
+                    modifier = Modifier.matchParentSize()
+                )
+                Row(
+                    modifier = Modifier.padding(horizontal = 22.dp, vertical = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = null,
+                        tint = fg,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = fg,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -833,120 +1091,157 @@ private fun NewJournalEntryDialog(
 ) {
     var chosenDateKey by remember(initialDateKey) { mutableStateOf(initialDateKey) }
     var showDatePicker by remember { mutableStateOf(false) }
+    val (modalColor, dialogBorder, cornerRadius, tonalElevation) = rememberJournalDialogChrome()
+    val scrollState = rememberScrollState()
 
-    AlertDialog(
+    Dialog(
         onDismissRequest = onDismiss,
-        title = { Text("New Journal Entry", style = MaterialTheme.typography.headlineSmall) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                // Date picker row
-                com.example.ui.theme.SonderStyledSubCard(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { showDatePicker = true }
-                        .testTag("new_entry_date_picker_row")
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.CalendarMonth,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Entry Date",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                text = formatFriendlyDateKey(chosenDateKey, todayKey),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                        Text(
-                            text = "Change",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                }
-
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            shape = RoundedCornerShape(cornerRadius),
+            color = modalColor,
+            tonalElevation = tonalElevation,
+            border = dialogBorder,
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = 520.dp)
+                .padding(horizontal = 20.dp, vertical = 24.dp)
+                .testTag("new_journal_entry_dialog")
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 22.dp, vertical = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 Text(
-                    text = "Choose a journaling style",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    text = "New Journal Entry",
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
 
-                JournalStyle.entries.forEach { style ->
-                    val enabled = !style.requiresAi || isAiEnabled
-                    val icon = when (style) {
-                        JournalStyle.CONVERSATIONAL -> Icons.Outlined.ChatBubbleOutline
-                        JournalStyle.OPEN_ENDED -> Icons.Outlined.EditNote
-                        JournalStyle.PROMPT_BASED -> Icons.Outlined.ListAlt
-                    }
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 460.dp)
+                        .verticalScroll(scrollState),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    // Date picker row
                     com.example.ui.theme.SonderStyledSubCard(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .alpha(if (enabled) 1f else 0.55f)
-                            .clickable(enabled = enabled) {
-                                onSelectStyle(chosenDateKey, style)
-                            }
-                            .testTag("new_entry_style_${style.name.lowercase()}")
+                            .clickable { showDatePicker = true }
+                            .testTag("new_entry_date_picker_row")
                     ) {
                         Row(
-                            modifier = Modifier.padding(14.dp),
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Icon(
-                                imageVector = icon,
+                                imageVector = Icons.Outlined.CalendarMonth,
                                 contentDescription = null,
-                                tint = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(22.dp)
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(18.dp)
                             )
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = style.label,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                                Text(
-                                    text = if (!enabled) {
-                                        "Requires AI · Re-enable AI in Settings to use Conversational journaling"
-                                    } else {
-                                        style.subtitle
-                                    },
-                                    style = MaterialTheme.typography.bodySmall,
+                                    text = "Entry Date",
+                                    style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
+                                Text(
+                                    text = formatFriendlyDateKey(chosenDateKey, todayKey),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
                             }
+                            Text(
+                                text = "Change",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+
+                    Text(
+                        text = "Choose a journaling style",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    JournalStyle.entries.forEach { style ->
+                        val enabled = !style.requiresAi || isAiEnabled
+                        val icon = when (style) {
+                            JournalStyle.CONVERSATIONAL -> Icons.Outlined.ChatBubbleOutline
+                            JournalStyle.OPEN_ENDED -> Icons.Outlined.EditNote
+                            JournalStyle.PROMPT_BASED -> Icons.Outlined.ListAlt
+                        }
+                        com.example.ui.theme.SonderStyledSubCard(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .alpha(if (enabled) 1f else 0.55f)
+                                .clickable(enabled = enabled) {
+                                    onSelectStyle(chosenDateKey, style)
+                                }
+                                .testTag("new_entry_style_${style.name.lowercase()}")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Icon(
+                                    imageVector = icon,
+                                    contentDescription = null,
+                                    tint = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = style.label,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Text(
+                                        text = if (!enabled) {
+                                            "Requires AI · Re-enable AI in Settings to use Conversational journaling"
+                                        } else {
+                                            style.subtitle
+                                        },
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    if (!isAiEnabled) {
+                        TextButton(
+                            onClick = onOpenAiSettings,
+                            modifier = Modifier.align(Alignment.End)
+                        ) {
+                            Text("Open AI Settings")
                         }
                     }
                 }
 
-                if (!isAiEnabled) {
-                    TextButton(
-                        onClick = onOpenAiSettings,
-                        modifier = Modifier.align(Alignment.End)
-                    ) {
-                        Text("Open AI Settings")
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    TextButton(onClick = onDismiss) {
+                        Text("Cancel")
                     }
                 }
             }
-        },
-        confirmButton = {},
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel")
-            }
         }
-    )
+    }
 
     if (showDatePicker) {
         val initialMillis = runCatching {
@@ -955,8 +1250,11 @@ private fun NewJournalEntryDialog(
             LocalDate.now().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
         }
         val pickerState = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
+        val pickerColors = DatePickerDefaults.colors(containerColor = modalColor)
         DatePickerDialog(
             onDismissRequest = { showDatePicker = false },
+            shape = RoundedCornerShape(cornerRadius),
+            colors = pickerColors,
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -972,7 +1270,7 @@ private fun NewJournalEntryDialog(
                 TextButton(onClick = { showDatePicker = false }) { Text("Cancel") }
             }
         ) {
-            DatePicker(state = pickerState)
+            DatePicker(state = pickerState, colors = pickerColors)
         }
     }
 }

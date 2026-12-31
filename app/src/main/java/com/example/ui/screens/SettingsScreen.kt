@@ -41,6 +41,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.statusBars
 import com.example.BuildConfig
 import com.example.data.model.AppUpdateUiState
 import com.example.data.model.SettingsSection
@@ -59,6 +63,8 @@ fun SettingsScreen(
     val prefs = state.preferences
     val enabledReminderCount = prefs.activeReminderCount
     val metrics = LocalUiStyleMetrics.current
+    val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
@@ -69,8 +75,8 @@ fun SettingsScreen(
             contentPadding = PaddingValues(
                 start = 20.dp,
                 end = 20.dp,
-                top = if (metrics.useGenerousHeader) 28.dp else 20.dp,
-                bottom = SonderFloatingNavBottomClearance
+                top = statusTop + if (metrics.useGenerousHeader) 28.dp else 20.dp,
+                bottom = navBottom + SonderFloatingNavBottomClearance
             ),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {

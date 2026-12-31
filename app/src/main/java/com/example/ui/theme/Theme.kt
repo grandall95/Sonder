@@ -1,6 +1,9 @@
 package com.example.ui.theme
 
 import android.os.Build
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -9,15 +12,18 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import com.example.data.model.AppThemeMode
 import com.example.data.model.AppUiStyle
 import com.example.data.model.ColorPaletteTheme
 import com.example.data.model.GlassStyleConfig
 import com.example.data.model.HolidayThemeId
+import com.example.data.security.findActivity
 import java.time.LocalDate
 
 val LocalIsDarkTheme = staticCompositionLocalOf { false }
@@ -50,6 +56,29 @@ fun SonderTheme(
         AppThemeMode.SYSTEM -> systemDark
         AppThemeMode.LIGHT -> false
         AppThemeMode.DARK -> true
+    }
+
+    val view = LocalView.current
+    if (!view.isInEditMode) {
+        SideEffect {
+            val activity = context.findActivity() as? ComponentActivity ?: return@SideEffect
+            val barStyle = if (useDark) {
+                SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+            } else {
+                SystemBarStyle.light(
+                    android.graphics.Color.TRANSPARENT,
+                    android.graphics.Color.TRANSPARENT
+                )
+            }
+            activity.enableEdgeToEdge(
+                statusBarStyle = barStyle,
+                navigationBarStyle = barStyle
+            )
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                activity.window.isNavigationBarContrastEnforced = false
+                activity.window.isStatusBarContrastEnforced = false
+            }
+        }
     }
 
     val effectiveHoliday = remember(holidayThemesAutoEnabled, holidayThemeOverride) {
