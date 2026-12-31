@@ -505,9 +505,37 @@ enum class OnboardingStep(val title: String, val subtitle: String) {
     APPEARANCE("Appearance", "Choose your theme, color palette, and UI style."),
     AI_SETUP("AI Reflection Engine", "Keep AI off or configure Gemini Nano / BYOK."),
     REMINDERS("Reminders", "Set gentle check-in and screening reminders."),
-    AUTO_BACKUPS("Automated Backups", "Keep encrypted copies safely on your device."),
+    AUTO_BACKUPS("Backups & Exports", "Optionally configure local backups and scheduled reports."),
     APP_LOCK("App Lock & Privacy", "Protect your journal with biometrics or a passcode."),
     SUMMARY("All Set", "Review your preferences before starting.")
+}
+
+object AutoSetupValidation {
+    fun missingBackupRequirements(
+        settings: AutoBackupSettings,
+        hasSavedPassphrase: Boolean
+    ): List<String> = buildList {
+        if (!settings.hasFolderSelected) add("choose a backup folder")
+        if (settings.encrypted && !hasSavedPassphrase) add("set a backup passphrase")
+    }
+
+    fun isBackupReady(
+        settings: AutoBackupSettings,
+        hasSavedPassphrase: Boolean
+    ): Boolean = missingBackupRequirements(settings, hasSavedPassphrase).isEmpty()
+
+    fun missingExportRequirements(
+        settings: AutoExportSettings,
+        hasSavedPdfPassphrase: Boolean
+    ): List<String> = buildList {
+        if (!settings.hasFolderSelected) add("choose a destination folder")
+        if (settings.isPdfProtectionActive && !hasSavedPdfPassphrase) add("set a PDF passphrase")
+    }
+
+    fun isExportReady(
+        settings: AutoExportSettings,
+        hasSavedPdfPassphrase: Boolean
+    ): Boolean = missingExportRequirements(settings, hasSavedPdfPassphrase).isEmpty()
 }
 
 object OnboardingEligibility {
@@ -1546,7 +1574,7 @@ enum class ScreeningReminderFrequency(val label: String, val shortDescription: S
 }
 
 data class ScreeningReminderSchedule(
-    val enabled: Boolean = true,
+    val enabled: Boolean = false,
     val hour: Int = 10,
     val minute: Int = 0,
     val startDateIso: String = LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE),
@@ -1657,7 +1685,8 @@ data class UserPreferences(
     val journalAutoExportSettings: AutoExportSettings = AutoExportSettings(),
     val screeningsAutoExportSettings: AutoExportSettings = AutoExportSettings(),
     val lastSeenReleaseNotesVersionCode: Int = 0,
-    val onboardingCompleted: Boolean = false
+    val onboardingCompleted: Boolean = false,
+    val notificationPermissionRequested: Boolean = false
 ) {
     fun autoExportSettingsFor(contentType: ExportContentType): AutoExportSettings = when (contentType) {
         ExportContentType.JOURNAL_AND_MOODS -> journalAutoExportSettings

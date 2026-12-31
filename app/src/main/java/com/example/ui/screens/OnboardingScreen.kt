@@ -5,6 +5,7 @@ import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -40,14 +41,19 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Key
@@ -85,6 +91,7 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -113,13 +120,20 @@ import com.example.data.model.AppThemeMode
 import com.example.data.model.AppUiStyle
 import com.example.data.model.AutoBackupFrequency
 import com.example.data.model.AutoBackupSettings
+import com.example.data.model.AutoExportFrequency
+import com.example.data.model.AutoExportSettings
+import com.example.data.model.AutoSetupValidation
 import com.example.data.model.ColorPaletteTheme
 import com.example.data.model.CustomAiProvider
 import com.example.data.model.CustomProviderConfig
+import com.example.data.model.ExportContentType
+import com.example.data.model.ExportFormat
+import com.example.data.model.ExportPresetRange
 import com.example.data.model.OnboardingStep
 import com.example.data.model.PersonalizationFormatter
 import com.example.data.model.ScreeningReminderSchedule
 import com.example.data.model.TemperatureReminderItem
+import com.example.data.reminder.NotificationPermissionStatus
 import com.example.ui.SonderUiState
 import com.example.ui.components.SonderMotion
 import com.example.ui.components.rememberReducedMotionEnabled
@@ -172,7 +186,14 @@ fun OnboardingScreen(
     currentStepIndex: Int? = null,
     onStepIndexChange: ((Int) -> Unit)? = null,
     onToggleAmoledOverride: (Boolean) -> Unit = {},
-    onRefreshNano: () -> Unit = {}
+    onRefreshNano: () -> Unit = {},
+    onRequestNotificationEnable: (onGranted: () -> Unit) -> Unit = { onGranted -> onGranted() },
+    onOpenNotificationSettings: () -> Unit = {},
+    onUpdateAutoExportSettings: (ExportContentType, AutoExportSettings) -> Unit = { _, _ -> },
+    onPickAutoExportFolder: (ExportContentType) -> Unit = {},
+    onUseSameAutoExportFolder: (ExportContentType, String, String) -> Unit = { _, _, _ -> },
+    onSaveDefaultPdfPassphrase: (String) -> Unit = {},
+    onCopyBackupPassphraseToPdf: () -> Unit = {}
 ) {
     val steps = OnboardingStep.entries
     var localStepIndex by rememberSaveable { mutableIntStateOf(0) }
@@ -186,7 +207,64 @@ fun OnboardingScreen(
     val isGlass = LocalAppUiStyle.current.isGlassStyle
 
     var showBackupPassphraseDialog by remember { mutableStateOf(false) }
+    var showPdfPassphraseDialog by remember { mutableStateOf(false) }
     var pinSetupTargetMethod by remember { mutableStateOf<AppLockMethod?>(null) }
+
+    // Hoisted "intent to enable" flags for Step 6 so toggling ON guides prerequisite setup
+    // and blocks Continue until complete (or turned back OFF).
+    val prefs = state.preferences
+    var wantsBackupEnabled by rememberSaveable { mutableStateOf(prefs.autoBackupSettings.enabled) }
+    var wantsJournalExportEnabled by rememberSaveable { mutableStateOf(prefs.journalAutoExportSettings.enabled) }
+    var wantsScreeningsExportEnabled by rememberSaveable { mutableStateOf(prefs.screeningsAutoExportSettings.enabled) }
+
+    LaunchedEffect(wantsBackupEnabled, prefs.autoBackupSettings, prefs.hasSavedBackupPassphrase) {
+        if (wantsBackupEnabled && !prefs.autoBackupSettings.enabled &&
+            AutoSetupValidation.isBackupReady(prefs.autoBackupSettings, prefs.hasSavedBackupPassphrase)
+        ) {
+            onUpdateAutoBackupSettings(prefs.autoBackupSettings.copy(enabled = true))
+        }
+    }
+    LaunchedEffect(wantsJournalExportEnabled, prefs.journalAutoExportSettings, prefs.hasSavedPdfPassphrase) {
+        if (wantsJournalExportEnabled && !prefs.journalAutoExportSettings.enabled &&
+            AutoSetupValidation.isExportReady(prefs.journalAutoExportSettings, prefs.hasSavedPdfPassphrase)
+        ) {
+            onUpdateAutoExportSettings(
+                ExportContentType.JOURNAL_AND_MOODS,
+                prefs.journalAutoExportSettings.copy(enabled = true)
+            )
+        }
+    }
+    LaunchedEffect(wantsScreeningsExportEnabled, prefs.screeningsAutoExportSettings, prefs.hasSavedPdfPassphrase) {
+        if (wantsScreeningsExportEnabled && !prefs.screeningsAutoExportSettings.enabled &&
+            AutoSetupValidation.isExportReady(prefs.screeningsAutoExportSettings, prefs.hasSavedPdfPassphrase)
+        ) {
+            onUpdateAutoExportSettings(
+                ExportContentType.SCREENINGS_ONLY,
+                prefs.screeningsAutoExportSettings.copy(enabled = true)
+            )
+        }
+    }
+
+    val backupMissing = if (wantsBackupEnabled) {
+        AutoSetupValidation.missingBackupRequirements(prefs.autoBackupSettings, prefs.hasSavedBackupPassphrase)
+    } else emptyList()
+    val journalMissing = if (wantsJournalExportEnabled) {
+        AutoSetupValidation.missingExportRequirements(prefs.journalAutoExportSettings, prefs.hasSavedPdfPassphrase)
+    } else emptyList()
+    val screeningsMissing = if (wantsScreeningsExportEnabled) {
+        AutoSetupValidation.missingExportRequirements(prefs.screeningsAutoExportSettings, prefs.hasSavedPdfPassphrase)
+    } else emptyList()
+
+    val step6MissingHint = when {
+        backupMissing.isNotEmpty() ->
+            "Finish Automated Backups setup (${backupMissing.joinToString(", ")}) or turn it off to continue."
+        journalMissing.isNotEmpty() ->
+            "Finish Journal & Moods export setup (${journalMissing.joinToString(", ")}) or turn it off to continue."
+        screeningsMissing.isNotEmpty() ->
+            "Finish PHQ-9 & GAD-7 export setup (${screeningsMissing.joinToString(", ")}) or turn it off to continue."
+        else -> null
+    }
+    val blockStep6Continue = currentStep == OnboardingStep.AUTO_BACKUPS && step6MissingHint != null
 
     BackHandler {
         if (stepIndex > 0) {
@@ -253,62 +331,79 @@ fun OnboardingScreen(
                     color = if (isGlass) Color.Transparent else MaterialTheme.colorScheme.background,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Row(
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .windowInsetsPadding(WindowInsets.systemBars)
                             .imePadding()
-                            .padding(horizontal = 20.dp, vertical = 14.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                            .padding(horizontal = 20.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        if (stepIndex > 0) {
-                            OutlinedButton(
-                                onClick = { setStepIndex(stepIndex - 1) },
+                        if (blockStep6Continue && step6MissingHint != null) {
+                            Text(
+                                text = step6MissingHint,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.error,
+                                maxLines = 2,
                                 modifier = Modifier
-                                    .weight(0.4f)
+                                    .fillMaxWidth()
+                                    .testTag("onboarding_step6_missing_hint")
+                            )
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            if (stepIndex > 0) {
+                                OutlinedButton(
+                                    onClick = { setStepIndex(stepIndex - 1) },
+                                    modifier = Modifier
+                                        .weight(0.4f)
+                                        .height(52.dp)
+                                        .testTag("onboarding_back_button")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text("Back")
+                                }
+                            }
+                            Button(
+                                enabled = !blockStep6Continue,
+                                onClick = {
+                                    if (stepIndex < steps.lastIndex) {
+                                        setStepIndex(stepIndex + 1)
+                                    } else {
+                                        onFinish()
+                                    }
+                                },
+                                modifier = Modifier
+                                    .weight(if (stepIndex > 0) 0.6f else 1f)
                                     .height(52.dp)
-                                    .testTag("onboarding_back_button")
+                                    .testTag("onboarding_next_finish_button")
                             ) {
+                                Text(
+                                    when {
+                                        stepIndex < steps.lastIndex -> "Continue"
+                                        isRerun -> "Done"
+                                        else -> "Get Started"
+                                    }
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
                                 Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                    imageVector = if (stepIndex < steps.lastIndex) {
+                                        Icons.AutoMirrored.Filled.ArrowForward
+                                    } else {
+                                        Icons.Filled.Check
+                                    },
                                     contentDescription = null,
                                     modifier = Modifier.size(18.dp)
                                 )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Back")
                             }
-                        }
-                        Button(
-                            onClick = {
-                                if (stepIndex < steps.lastIndex) {
-                                    setStepIndex(stepIndex + 1)
-                                } else {
-                                    onFinish()
-                                }
-                            },
-                            modifier = Modifier
-                                .weight(if (stepIndex > 0) 0.6f else 1f)
-                                .height(52.dp)
-                                .testTag("onboarding_next_finish_button")
-                        ) {
-                            Text(
-                                when {
-                                    stepIndex < steps.lastIndex -> "Continue"
-                                    isRerun -> "Done"
-                                    else -> "Get Started"
-                                }
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Icon(
-                                imageVector = if (stepIndex < steps.lastIndex) {
-                                    Icons.AutoMirrored.Filled.ArrowForward
-                                } else {
-                                    Icons.Filled.Check
-                                },
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
-                            )
                         }
                     }
                 }
@@ -399,15 +494,27 @@ fun OnboardingScreen(
                                     onUpdateTempReminder = onUpdateTempReminder,
                                     onUpdateEveningReminder = onUpdateEveningReminder,
                                     onUpdateScreeningReminder = onUpdateScreeningReminder,
-                                    onRequestNotificationPermission = onRequestNotificationPermission
+                                    onRequestNotificationEnable = onRequestNotificationEnable,
+                                    onOpenNotificationSettings = onOpenNotificationSettings
                                 )
                             }
                             OnboardingStep.AUTO_BACKUPS -> item {
                                 AutoBackupsStepContent(
                                     state = state,
+                                    wantsBackupEnabled = wantsBackupEnabled,
+                                    onWantsBackupEnabledChange = { wantsBackupEnabled = it },
+                                    wantsJournalExportEnabled = wantsJournalExportEnabled,
+                                    onWantsJournalExportEnabledChange = { wantsJournalExportEnabled = it },
+                                    wantsScreeningsExportEnabled = wantsScreeningsExportEnabled,
+                                    onWantsScreeningsExportEnabledChange = { wantsScreeningsExportEnabled = it },
                                     onUpdateAutoBackupSettings = onUpdateAutoBackupSettings,
                                     onPickAutoBackupFolder = onPickAutoBackupFolder,
-                                    onRequestSetPassphrase = { showBackupPassphraseDialog = true }
+                                    onRequestSetBackupPassphrase = { showBackupPassphraseDialog = true },
+                                    onUpdateAutoExportSettings = onUpdateAutoExportSettings,
+                                    onPickAutoExportFolder = onPickAutoExportFolder,
+                                    onUseSameAutoExportFolder = onUseSameAutoExportFolder,
+                                    onRequestSetPdfPassphrase = { showPdfPassphraseDialog = true },
+                                    onCopyBackupPassphraseToPdf = onCopyBackupPassphraseToPdf
                                 )
                             }
                             OnboardingStep.APP_LOCK -> item {
@@ -443,6 +550,20 @@ fun OnboardingScreen(
                 onSaveDefaultBackupPassphrase(passphrase)
             },
             onDismiss = { showBackupPassphraseDialog = false }
+        )
+    }
+
+    if (showPdfPassphraseDialog) {
+        VaultPassphraseDialog(
+            title = "Set Saved PDF Passphrase",
+            subtitle = "Used to AES-256 password-protect automated PDF reports (at least 8 characters).",
+            confirmLabel = "Save Passphrase",
+            requireConfirmation = true,
+            onConfirm = { passphrase ->
+                showPdfPassphraseDialog = false
+                onSaveDefaultPdfPassphrase(passphrase)
+            },
+            onDismiss = { showPdfPassphraseDialog = false }
         )
     }
 
@@ -537,7 +658,7 @@ private fun WelcomeStepContent(isRerun: Boolean) {
                     "Theme, color palette, and UI style",
                     "AI opt-in / opt-out (Gemini Nano or BYOK API keys)",
                     "Check-in & screening reminders",
-                    "Automated backups & optional App Lock"
+                    "Automated backups, exports & optional App Lock"
                 ).forEach { line ->
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1243,10 +1364,13 @@ private fun RemindersStepContent(
     onUpdateTempReminder: (TemperatureReminderItem) -> Unit,
     onUpdateEveningReminder: (enabled: Boolean, hour: Int, minute: Int) -> Unit,
     onUpdateScreeningReminder: (ScreeningReminderSchedule) -> Unit,
-    onRequestNotificationPermission: () -> Unit
+    onRequestNotificationEnable: (onGranted: () -> Unit) -> Unit,
+    onOpenNotificationSettings: () -> Unit
 ) {
     val prefs = state.preferences
     val primaryTemp = prefs.tempReminders.firstOrNull()
+    val notificationsDenied =
+        state.notificationPermissionStatus == NotificationPermissionStatus.DENIED_OR_DISABLED
     var editingTimeTarget by remember { mutableStateOf<String?>(null) }
 
     fun formatTime(hour: Int, minute: Int): String {
@@ -1260,100 +1384,108 @@ private fun RemindersStepContent(
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (primaryTemp != null) {
-            SonderStyledCard(modifier = Modifier.fillMaxWidth()) {
+        if (notificationsDenied) {
+            SonderStyledSubCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onOpenNotificationSettings() }
+                    .testTag("onboarding_notifications_denied_banner")
+            ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    modifier = Modifier.padding(14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clickable { editingTimeTarget = "temp" }
-                            .padding(end = 10.dp)
-                    ) {
-                        Text("Temperature Check-In", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                        Text(
-                            text = "Daily at ${formatTime(primaryTemp.hour, primaryTemp.minute)} (tap to change)",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                    Switch(
-                        checked = primaryTemp.enabled,
-                        onCheckedChange = { enabled ->
-                            if (enabled) onRequestNotificationPermission()
-                            onToggleTempReminder(primaryTemp.id, enabled)
+                    Icon(
+                        imageVector = Icons.Outlined.ErrorOutline,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Text(
+                        text = "Notifications are turned off in Android Settings · Tap to enable.",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+        }
+
+        if (primaryTemp != null) {
+            OnboardingReminderCard(
+                title = "Temperature Check-In",
+                subtitle = "Daily at ${formatTime(primaryTemp.hour, primaryTemp.minute)} (tap to change)",
+                checked = primaryTemp.enabled,
+                enabled = !notificationsDenied,
+                switchTestTag = "onboarding_temp_reminder_switch",
+                onRowClick = {
+                    if (notificationsDenied) onOpenNotificationSettings()
+                    else editingTimeTarget = "temp"
+                },
+                onDisabledSwitchClick = onOpenNotificationSettings,
+                onCheckedChange = { enabled ->
+                    if (enabled) {
+                        onRequestNotificationEnable {
+                            onToggleTempReminder(primaryTemp.id, true)
                         }
-                    )
+                    } else {
+                        onToggleTempReminder(primaryTemp.id, false)
+                    }
                 }
-            }
+            )
         }
 
-        SonderStyledCard(modifier = Modifier.fillMaxWidth()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clickable { editingTimeTarget = "evening" }
-                        .padding(end = 10.dp)
-                ) {
-                    Text("End-of-Day Reflection", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                    Text(
-                        text = "Daily at ${formatTime(prefs.eveningReminderHour, prefs.eveningReminderMinute)} (tap to change)",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-                Switch(
-                    checked = prefs.eveningReminderEnabled,
-                    onCheckedChange = { enabled ->
-                        if (enabled) onRequestNotificationPermission()
-                        onUpdateEveningReminder(enabled, prefs.eveningReminderHour, prefs.eveningReminderMinute)
+        OnboardingReminderCard(
+            title = "End-of-Day Reflection",
+            subtitle = "Daily at ${formatTime(prefs.eveningReminderHour, prefs.eveningReminderMinute)} (tap to change)",
+            checked = prefs.eveningReminderEnabled,
+            enabled = !notificationsDenied,
+            switchTestTag = "onboarding_evening_reminder_switch",
+            onRowClick = {
+                if (notificationsDenied) onOpenNotificationSettings()
+                else editingTimeTarget = "evening"
+            },
+            onDisabledSwitchClick = onOpenNotificationSettings,
+            onCheckedChange = { enabled ->
+                if (enabled) {
+                    onRequestNotificationEnable {
+                        onUpdateEveningReminder(true, prefs.eveningReminderHour, prefs.eveningReminderMinute)
                     }
-                )
+                } else {
+                    onUpdateEveningReminder(false, prefs.eveningReminderHour, prefs.eveningReminderMinute)
+                }
             }
-        }
+        )
 
-        SonderStyledCard(modifier = Modifier.fillMaxWidth()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clickable { editingTimeTarget = "screening" }
-                        .padding(end = 10.dp)
-                ) {
-                    Text("PHQ-9 & GAD-7 Check-Ins", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                    Text(
-                        text = "${prefs.screeningReminder.frequencyDisplayLabel()} at ${formatTime(prefs.screeningReminder.hour, prefs.screeningReminder.minute)}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-                Switch(
-                    checked = prefs.screeningReminder.enabled,
-                    onCheckedChange = { enabled ->
-                        if (enabled) onRequestNotificationPermission()
-                        onUpdateScreeningReminder(prefs.screeningReminder.copy(enabled = enabled))
+        OnboardingReminderCard(
+            title = "PHQ-9 & GAD-7 Check-Ins",
+            subtitle = "${prefs.screeningReminder.frequencyDisplayLabel()} at ${formatTime(prefs.screeningReminder.hour, prefs.screeningReminder.minute)}",
+            checked = prefs.screeningReminder.enabled,
+            enabled = !notificationsDenied,
+            switchTestTag = "onboarding_screening_reminder_switch",
+            onRowClick = {
+                if (notificationsDenied) onOpenNotificationSettings()
+                else editingTimeTarget = "screening"
+            },
+            onDisabledSwitchClick = onOpenNotificationSettings,
+            onCheckedChange = { enabled ->
+                if (enabled) {
+                    onRequestNotificationEnable {
+                        onUpdateScreeningReminder(prefs.screeningReminder.copy(enabled = true))
                     }
-                )
+                } else {
+                    onUpdateScreeningReminder(prefs.screeningReminder.copy(enabled = false))
+                }
             }
-        }
+        )
 
         Text(
             text = "You can add multiple reminders, custom weekday schedules, and custom sounds later in Settings → Reminders.",
@@ -1394,19 +1526,107 @@ private fun RemindersStepContent(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun OnboardingReminderCard(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    enabled: Boolean,
+    switchTestTag: String,
+    onRowClick: () -> Unit,
+    onDisabledSwitchClick: () -> Unit,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    SonderStyledCard(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .alpha(if (enabled) 1f else 0.48f)
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable(onClick = onRowClick)
+                    .padding(end = 10.dp)
+            ) {
+                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                Text(
+                    text = if (enabled) subtitle else "Notifications off · Tap to open Android Settings",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Box {
+                Switch(
+                    checked = checked,
+                    enabled = enabled,
+                    onCheckedChange = onCheckedChange,
+                    modifier = Modifier.testTag(switchTestTag)
+                )
+                if (!enabled) {
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .clickable(onClick = onDisabledSwitchClick)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun AutoBackupsStepContent(
     state: SonderUiState,
+    wantsBackupEnabled: Boolean,
+    onWantsBackupEnabledChange: (Boolean) -> Unit,
+    wantsJournalExportEnabled: Boolean,
+    onWantsJournalExportEnabledChange: (Boolean) -> Unit,
+    wantsScreeningsExportEnabled: Boolean,
+    onWantsScreeningsExportEnabledChange: (Boolean) -> Unit,
     onUpdateAutoBackupSettings: (AutoBackupSettings) -> Unit,
     onPickAutoBackupFolder: () -> Unit,
-    onRequestSetPassphrase: () -> Unit
+    onRequestSetBackupPassphrase: () -> Unit,
+    onUpdateAutoExportSettings: (ExportContentType, AutoExportSettings) -> Unit,
+    onPickAutoExportFolder: (ExportContentType) -> Unit,
+    onUseSameAutoExportFolder: (ExportContentType, String, String) -> Unit,
+    onRequestSetPdfPassphrase: () -> Unit,
+    onCopyBackupPassphraseToPdf: () -> Unit
 ) {
-    val auto = state.preferences.autoBackupSettings
-    val hasPassphrase = state.preferences.hasSavedBackupPassphrase
+    val prefs = state.preferences
+    val auto = prefs.autoBackupSettings
+    val hasBackupPassphrase = prefs.hasSavedBackupPassphrase
+    val hasPdfPassphrase = prefs.hasSavedPdfPassphrase
+    val journalCfg = prefs.journalAutoExportSettings
+    val screeningsCfg = prefs.screeningsAutoExportSettings
+
+    var backupExpanded by rememberSaveable { mutableStateOf(true) }
+    var journalExpanded by rememberSaveable { mutableStateOf(wantsJournalExportEnabled || journalCfg.enabled) }
+    var screeningsExpanded by rememberSaveable { mutableStateOf(wantsScreeningsExportEnabled || screeningsCfg.enabled) }
+
+    val backupMissing = if (wantsBackupEnabled) {
+        AutoSetupValidation.missingBackupRequirements(auto, hasBackupPassphrase)
+    } else emptyList()
+
+    fun applyBackupUpdate(candidate: AutoBackupSettings) {
+        val effective = if (wantsBackupEnabled && AutoSetupValidation.isBackupReady(candidate, hasBackupPassphrase)) {
+            candidate.copy(enabled = true)
+        } else {
+            candidate.copy(enabled = false)
+        }
+        onUpdateAutoBackupSettings(effective)
+    }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SonderStyledCard(modifier = Modifier.fillMaxWidth()) {
+        // Card 1: Automated Backups (.sonderbackup)
+        SonderStyledCard(
+            accented = wantsBackupEnabled || auto.enabled,
+            modifier = Modifier.fillMaxWidth()
+        ) {
             Column(
                 modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -1417,92 +1637,512 @@ private fun AutoBackupsStepContent(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Row(
-                        modifier = Modifier.weight(1f).padding(end = 10.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable { backupExpanded = !backupExpanded }
+                            .padding(end = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Icon(Icons.Outlined.Backup, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                        Column {
-                            Text("Enable Automated Backups", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        Icon(
+                            imageVector = Icons.Outlined.Backup,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Saves local .sonderbackup copies to a folder you pick.",
+                                text = "Automated Backups",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = when {
+                                    backupMissing.isNotEmpty() -> "Setup needed: ${backupMissing.joinToString(", ")}"
+                                    auto.enabled -> auto.summaryLabel()
+                                    else -> "Local .sonderbackup copies (optional)"
+                                },
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = if (backupMissing.isNotEmpty()) {
+                                    MaterialTheme.colorScheme.error
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                }
                             )
                         }
+                        Icon(
+                            imageVector = if (backupExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                            contentDescription = if (backupExpanded) "Collapse" else "Expand",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                     Switch(
-                        checked = auto.enabled,
-                        onCheckedChange = { enabled ->
-                            onUpdateAutoBackupSettings(auto.copy(enabled = enabled))
-                        }
+                        checked = wantsBackupEnabled || auto.enabled,
+                        onCheckedChange = { enable ->
+                            onWantsBackupEnabledChange(enable)
+                            if (enable) {
+                                backupExpanded = true
+                                if (AutoSetupValidation.isBackupReady(auto, hasBackupPassphrase)) {
+                                    onUpdateAutoBackupSettings(auto.copy(enabled = true))
+                                }
+                            } else {
+                                onUpdateAutoBackupSettings(auto.copy(enabled = false))
+                            }
+                        },
+                        modifier = Modifier.testTag("onboarding_auto_backup_switch")
                     )
                 }
 
-                if (auto.enabled) {
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    OutlinedButton(onClick = onPickAutoBackupFolder, modifier = Modifier.fillMaxWidth()) {
-                        Icon(Icons.Outlined.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            if (auto.hasFolderSelected) {
-                                "Folder: ${auto.folderDisplayName.ifBlank { "Selected" }}"
-                            } else {
-                                "Choose Backup Folder"
-                            }
-                        )
-                    }
+                AnimatedVisibility(visible = backupExpanded) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-                    Text("Frequency", style = MaterialTheme.typography.labelLarge)
-                    val freqs = listOf(AutoBackupFrequency.DAILY, AutoBackupFrequency.WEEKLY, AutoBackupFrequency.MONTHLY)
-                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                        freqs.forEachIndexed { idx, freq ->
-                            SegmentedButton(
-                                selected = auto.frequency == freq,
-                                onClick = { onUpdateAutoBackupSettings(auto.copy(frequency = freq)) },
-                                shape = SegmentedButtonDefaults.itemShape(idx, freqs.size),
-                                label = { Text(freq.label) }
-                            )
-                        }
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
-                            Text("Encrypt backups (AES-256)", style = MaterialTheme.typography.labelLarge)
+                        OutlinedButton(
+                            onClick = onPickAutoBackupFolder,
+                            border = if (wantsBackupEnabled && !auto.hasFolderSelected) {
+                                BorderStroke(1.dp, MaterialTheme.colorScheme.error)
+                            } else null,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("onboarding_auto_backup_folder_button")
+                        ) {
+                            Icon(Icons.Outlined.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = if (hasPassphrase) "Saved passphrase configured." else "Set a passphrase to protect encrypted backups.",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                if (auto.hasFolderSelected) {
+                                    "Folder: ${auto.folderDisplayName.ifBlank { "Selected" }}"
+                                } else {
+                                    "Choose Backup Folder"
+                                }
                             )
                         }
-                        Switch(
-                            checked = auto.encrypted,
-                            onCheckedChange = { enc ->
-                                onUpdateAutoBackupSettings(auto.copy(encrypted = enc))
-                            }
-                        )
-                    }
 
-                    if (auto.encrypted) {
-                        OutlinedButton(onClick = onRequestSetPassphrase, modifier = Modifier.fillMaxWidth()) {
-                            Icon(Icons.Outlined.Lock, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(if (hasPassphrase) "Update Saved Passphrase" else "Set Backup Passphrase")
+                        Text("Frequency", style = MaterialTheme.typography.labelLarge)
+                        val freqs = listOf(AutoBackupFrequency.DAILY, AutoBackupFrequency.WEEKLY, AutoBackupFrequency.MONTHLY)
+                        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                            freqs.forEachIndexed { idx, freq ->
+                                SegmentedButton(
+                                    selected = auto.frequency == freq,
+                                    onClick = { applyBackupUpdate(auto.copy(frequency = freq)) },
+                                    shape = SegmentedButtonDefaults.itemShape(idx, freqs.size),
+                                    label = { Text(freq.label, maxLines = 1) }
+                                )
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                                Text("Encrypt backups (AES-256)", style = MaterialTheme.typography.labelLarge)
+                                Text(
+                                    text = if (hasBackupPassphrase) {
+                                        "Saved passphrase configured."
+                                    } else {
+                                        "Set a passphrase before enabling encrypted backups."
+                                    },
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (wantsBackupEnabled && auto.encrypted && !hasBackupPassphrase) {
+                                        MaterialTheme.colorScheme.error
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    }
+                                )
+                            }
+                            Switch(
+                                checked = auto.encrypted,
+                                onCheckedChange = { enc ->
+                                    applyBackupUpdate(auto.copy(encrypted = enc))
+                                },
+                                modifier = Modifier.testTag("onboarding_auto_backup_encrypt_switch")
+                            )
+                        }
+
+                        if (auto.encrypted) {
+                            OutlinedButton(
+                                onClick = onRequestSetBackupPassphrase,
+                                border = if (wantsBackupEnabled && !hasBackupPassphrase) {
+                                    BorderStroke(1.dp, MaterialTheme.colorScheme.error)
+                                } else null,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("onboarding_auto_backup_passphrase_button")
+                            ) {
+                                Icon(Icons.Outlined.Lock, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(if (hasBackupPassphrase) "Update Saved Passphrase" else "Set Backup Passphrase")
+                            }
                         }
                     }
                 }
             }
         }
 
+        // Card 2: Automated Export — Journal & Moods
+        val journalFolderShortcuts = buildList {
+            if (auto.hasFolderSelected && auto.folderUriString != journalCfg.folderUriString) {
+                add(Triple("Use Backup Folder", auto.folderUriString, auto.folderDisplayName))
+            }
+            if (screeningsCfg.hasFolderSelected &&
+                screeningsCfg.folderUriString != journalCfg.folderUriString &&
+                screeningsCfg.folderUriString != auto.folderUriString
+            ) {
+                add(Triple("Use PHQ-9 & GAD-7 Folder", screeningsCfg.folderUriString, screeningsCfg.folderDisplayName))
+            }
+        }
+        OnboardingAutoExportCard(
+            title = "Automated Export: Journal & Moods",
+            defaultSubtitle = "Scheduled PDF or Markdown journal reports",
+            contentType = ExportContentType.JOURNAL_AND_MOODS,
+            settings = journalCfg,
+            wantsEnabled = wantsJournalExportEnabled,
+            expanded = journalExpanded,
+            onToggleExpanded = { journalExpanded = !journalExpanded },
+            hasSavedBackupPassphrase = hasBackupPassphrase,
+            hasSavedPdfPassphrase = hasPdfPassphrase,
+            folderShortcuts = journalFolderShortcuts,
+            onWantsEnabledChange = { enable ->
+                onWantsJournalExportEnabledChange(enable)
+                if (enable) {
+                    journalExpanded = true
+                    if (AutoSetupValidation.isExportReady(journalCfg, hasPdfPassphrase)) {
+                        onUpdateAutoExportSettings(
+                            ExportContentType.JOURNAL_AND_MOODS,
+                            journalCfg.copy(enabled = true)
+                        )
+                    }
+                } else {
+                    onUpdateAutoExportSettings(
+                        ExportContentType.JOURNAL_AND_MOODS,
+                        journalCfg.copy(enabled = false)
+                    )
+                }
+            },
+            onUpdateSettings = { candidate ->
+                val effective = if (wantsJournalExportEnabled &&
+                    AutoSetupValidation.isExportReady(candidate, hasPdfPassphrase)
+                ) {
+                    candidate.copy(enabled = true)
+                } else {
+                    candidate.copy(enabled = false)
+                }
+                onUpdateAutoExportSettings(ExportContentType.JOURNAL_AND_MOODS, effective)
+            },
+            onPickFolder = { onPickAutoExportFolder(ExportContentType.JOURNAL_AND_MOODS) },
+            onUseShortcutFolder = { uri, name ->
+                onUseSameAutoExportFolder(ExportContentType.JOURNAL_AND_MOODS, uri, name)
+            },
+            onRequestSetPdfPassphrase = onRequestSetPdfPassphrase,
+            onCopyBackupPassphraseToPdf = onCopyBackupPassphraseToPdf
+        )
+
+        // Card 3: Automated Export — PHQ-9 & GAD-7
+        val screeningsFolderShortcuts = buildList {
+            if (auto.hasFolderSelected && auto.folderUriString != screeningsCfg.folderUriString) {
+                add(Triple("Use Backup Folder", auto.folderUriString, auto.folderDisplayName))
+            }
+            if (journalCfg.hasFolderSelected &&
+                journalCfg.folderUriString != screeningsCfg.folderUriString &&
+                journalCfg.folderUriString != auto.folderUriString
+            ) {
+                add(Triple("Use Journal Folder", journalCfg.folderUriString, journalCfg.folderDisplayName))
+            }
+        }
+        OnboardingAutoExportCard(
+            title = "Automated Export: PHQ-9 & GAD-7",
+            defaultSubtitle = "Scheduled PDF or Markdown screening reports",
+            contentType = ExportContentType.SCREENINGS_ONLY,
+            settings = screeningsCfg,
+            wantsEnabled = wantsScreeningsExportEnabled,
+            expanded = screeningsExpanded,
+            onToggleExpanded = { screeningsExpanded = !screeningsExpanded },
+            hasSavedBackupPassphrase = hasBackupPassphrase,
+            hasSavedPdfPassphrase = hasPdfPassphrase,
+            folderShortcuts = screeningsFolderShortcuts,
+            onWantsEnabledChange = { enable ->
+                onWantsScreeningsExportEnabledChange(enable)
+                if (enable) {
+                    screeningsExpanded = true
+                    if (AutoSetupValidation.isExportReady(screeningsCfg, hasPdfPassphrase)) {
+                        onUpdateAutoExportSettings(
+                            ExportContentType.SCREENINGS_ONLY,
+                            screeningsCfg.copy(enabled = true)
+                        )
+                    }
+                } else {
+                    onUpdateAutoExportSettings(
+                        ExportContentType.SCREENINGS_ONLY,
+                        screeningsCfg.copy(enabled = false)
+                    )
+                }
+            },
+            onUpdateSettings = { candidate ->
+                val effective = if (wantsScreeningsExportEnabled &&
+                    AutoSetupValidation.isExportReady(candidate, hasPdfPassphrase)
+                ) {
+                    candidate.copy(enabled = true)
+                } else {
+                    candidate.copy(enabled = false)
+                }
+                onUpdateAutoExportSettings(ExportContentType.SCREENINGS_ONLY, effective)
+            },
+            onPickFolder = { onPickAutoExportFolder(ExportContentType.SCREENINGS_ONLY) },
+            onUseShortcutFolder = { uri, name ->
+                onUseSameAutoExportFolder(ExportContentType.SCREENINGS_ONLY, uri, name)
+            },
+            onRequestSetPdfPassphrase = onRequestSetPdfPassphrase,
+            onCopyBackupPassphraseToPdf = onCopyBackupPassphraseToPdf
+        )
+
         Text(
-            text = "All backups stay strictly where you choose. You can also create manual backups or configure retention in Settings → Backup & Restore.",
+            text = "All backups and exports stay strictly in folders you choose. Fine-tune retention or run manual exports anytime in Settings.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+private fun OnboardingAutoExportCard(
+    title: String,
+    defaultSubtitle: String,
+    contentType: ExportContentType,
+    settings: AutoExportSettings,
+    wantsEnabled: Boolean,
+    expanded: Boolean,
+    onToggleExpanded: () -> Unit,
+    hasSavedBackupPassphrase: Boolean,
+    hasSavedPdfPassphrase: Boolean,
+    folderShortcuts: List<Triple<String, String, String>>,
+    onWantsEnabledChange: (Boolean) -> Unit,
+    onUpdateSettings: (AutoExportSettings) -> Unit,
+    onPickFolder: () -> Unit,
+    onUseShortcutFolder: (uriString: String, displayName: String) -> Unit,
+    onRequestSetPdfPassphrase: () -> Unit,
+    onCopyBackupPassphraseToPdf: () -> Unit
+) {
+    val tagPrefix = "onboarding_auto_export_${contentType.name.lowercase()}"
+    val missing = if (wantsEnabled) {
+        AutoSetupValidation.missingExportRequirements(settings, hasSavedPdfPassphrase)
+    } else emptyList()
+
+    SonderStyledCard(
+        accented = wantsEnabled || settings.enabled,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable { onToggleExpanded() }
+                        .padding(end = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Description,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = when {
+                                missing.isNotEmpty() -> "Setup needed: ${missing.joinToString(", ")}"
+                                settings.enabled -> settings.summaryLabel()
+                                else -> defaultSubtitle
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (missing.isNotEmpty()) {
+                                MaterialTheme.colorScheme.error
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            }
+                        )
+                    }
+                    Icon(
+                        imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                        contentDescription = if (expanded) "Collapse" else "Expand",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(
+                    checked = wantsEnabled || settings.enabled,
+                    onCheckedChange = onWantsEnabledChange,
+                    modifier = Modifier.testTag("${tagPrefix}_switch")
+                )
+            }
+
+            AnimatedVisibility(visible = expanded) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                    OutlinedButton(
+                        onClick = onPickFolder,
+                        border = if (wantsEnabled && !settings.hasFolderSelected) {
+                            BorderStroke(1.dp, MaterialTheme.colorScheme.error)
+                        } else null,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("${tagPrefix}_folder_button")
+                    ) {
+                        Icon(Icons.Outlined.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            if (settings.hasFolderSelected) {
+                                "Folder: ${settings.folderDisplayName.ifBlank { "Selected" }}"
+                            } else {
+                                "Choose Export Folder"
+                            }
+                        )
+                    }
+
+                    if (folderShortcuts.isNotEmpty()) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            folderShortcuts.forEach { (label, uri, name) ->
+                                FilterChip(
+                                    selected = false,
+                                    onClick = { onUseShortcutFolder(uri, name) },
+                                    label = { Text(label, maxLines = 1) }
+                                )
+                            }
+                        }
+                    }
+
+                    Text("Format", style = MaterialTheme.typography.labelLarge)
+                    val formats = listOf(ExportFormat.PDF, ExportFormat.MARKDOWN)
+                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                        formats.forEachIndexed { idx, fmt ->
+                            SegmentedButton(
+                                selected = settings.format == fmt,
+                                onClick = { onUpdateSettings(settings.copy(format = fmt)) },
+                                shape = SegmentedButtonDefaults.itemShape(idx, formats.size),
+                                label = { Text(fmt.extension.uppercase(), maxLines = 1) }
+                            )
+                        }
+                    }
+
+                    Text("Frequency", style = MaterialTheme.typography.labelLarge)
+                    val freqs = listOf(
+                        AutoExportFrequency.DAILY,
+                        AutoExportFrequency.WEEKLY,
+                        AutoExportFrequency.BI_WEEKLY,
+                        AutoExportFrequency.MONTHLY
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        freqs.forEach { freq ->
+                            FilterChip(
+                                selected = settings.frequency == freq,
+                                onClick = { onUpdateSettings(settings.copy(frequency = freq)) },
+                                label = { Text(freq.label, maxLines = 1) }
+                            )
+                        }
+                    }
+
+                    Text("Date Window", style = MaterialTheme.typography.labelLarge)
+                    val windows = listOf(
+                        ExportPresetRange.LAST_7_DAYS,
+                        ExportPresetRange.LAST_14_DAYS,
+                        ExportPresetRange.LAST_30_DAYS,
+                        ExportPresetRange.ALL_TIME
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        windows.forEach { window ->
+                            FilterChip(
+                                selected = settings.dateWindowPreset == window,
+                                onClick = { onUpdateSettings(settings.copy(dateWindowPreset = window)) },
+                                label = { Text(window.label, maxLines = 1) }
+                            )
+                        }
+                    }
+
+                    if (settings.format == ExportFormat.PDF) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                                Text("Password-Protect PDF (AES-256)", style = MaterialTheme.typography.labelLarge)
+                                Text(
+                                    text = if (hasSavedPdfPassphrase) {
+                                        "Saved PDF passphrase configured."
+                                    } else {
+                                        "Requires a saved PDF passphrase (8+ characters)."
+                                    },
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (wantsEnabled && settings.isPdfProtectionActive && !hasSavedPdfPassphrase) {
+                                        MaterialTheme.colorScheme.error
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    }
+                                )
+                            }
+                            Switch(
+                                checked = settings.passwordProtectPdf,
+                                onCheckedChange = { protect ->
+                                    onUpdateSettings(settings.copy(passwordProtectPdf = protect))
+                                },
+                                modifier = Modifier.testTag("${tagPrefix}_protect_switch")
+                            )
+                        }
+
+                        if (settings.passwordProtectPdf) {
+                            OutlinedButton(
+                                onClick = onRequestSetPdfPassphrase,
+                                border = if (wantsEnabled && !hasSavedPdfPassphrase) {
+                                    BorderStroke(1.dp, MaterialTheme.colorScheme.error)
+                                } else null,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("${tagPrefix}_passphrase_button")
+                            ) {
+                                Icon(Icons.Outlined.Lock, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    if (hasSavedPdfPassphrase) "Update Saved PDF Passphrase"
+                                    else "Set PDF Passphrase"
+                                )
+                            }
+                            if (hasSavedBackupPassphrase && !hasSavedPdfPassphrase) {
+                                TextButton(
+                                    onClick = onCopyBackupPassphraseToPdf,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("${tagPrefix}_use_backup_passphrase_button")
+                                ) {
+                                    Text("Use Backup Passphrase")
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -1626,6 +2266,8 @@ private fun SummaryStepContent(state: SonderUiState) {
                 SummaryRow("AI Engine", state.activeAiBadgeText)
                 SummaryRow("Active Reminders", "${prefs.activeReminderCount} enabled")
                 SummaryRow("Automated Backups", prefs.autoBackupSettings.summaryLabel())
+                SummaryRow("Journal & Moods Export", prefs.journalAutoExportSettings.summaryLabel())
+                SummaryRow("PHQ-9 & GAD-7 Export", prefs.screeningsAutoExportSettings.summaryLabel())
                 SummaryRow("App Lock", prefs.appLockMethod.label)
             }
         }

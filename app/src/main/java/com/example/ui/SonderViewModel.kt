@@ -81,6 +81,8 @@ import com.example.data.model.TemperatureReminderItem
 import com.example.data.model.TrendInsight
 import com.example.data.model.UserPreferences
 import com.example.data.model.WellnessAssessment
+import com.example.data.reminder.NotificationPermissionHelper
+import com.example.data.reminder.NotificationPermissionStatus
 import com.example.data.reminder.NotificationSoundManager
 import com.example.data.reminder.ReminderScheduler
 import com.example.data.security.DeviceAuthCapability
@@ -179,6 +181,8 @@ data class SonderUiState(
     val isOnboardingVisible: Boolean = false,
     val isOnboardingRerun: Boolean = false,
     val hasEvaluatedOnboarding: Boolean = false,
+    // Notification Permission State
+    val notificationPermissionStatus: NotificationPermissionStatus = NotificationPermissionStatus.GRANTED,
     val snackbarMessage: String? = null
 ) {
     val todayCheckIns: List<TemperatureCheck>
@@ -462,6 +466,7 @@ class SonderViewModel(private val application: Application) : ViewModel() {
         observeOfflineMemory()
         loadBundledCatalog()
         refreshNanoStatus()
+        refreshNotificationPermissionStatus()
         playUpdateClient?.registerListener(playInstallStateListener)
         viewModelScope.launch(Dispatchers.IO) {
             GitHubUpdateClient.cleanupStaleApks(application)
@@ -491,6 +496,10 @@ class SonderViewModel(private val application: Application) : ViewModel() {
                         )
                     }
                 }
+                val notifStatus = NotificationPermissionHelper.checkStatus(
+                    context = application,
+                    hasRequestedBefore = prefs.notificationPermissionRequested
+                )
                 _uiState.update { prev ->
                     val shouldLockInitially = !prev.hasEvaluatedInitialLock && prefs.isAppLockEnabled
                     val nextJournalCount = prev.allJournalEntries.size
@@ -511,6 +520,7 @@ class SonderViewModel(private val application: Application) : ViewModel() {
                         allAssessments = assessments,
                         customItems = customs,
                         preferences = prefs,
+                        notificationPermissionStatus = notifStatus,
                         isLocked = if (!prev.hasEvaluatedInitialLock) shouldLockInitially else prev.isLocked,
                         hasEvaluatedInitialLock = true,
                         isOnboardingVisible = shouldShowOnboarding,
@@ -591,6 +601,24 @@ class SonderViewModel(private val application: Application) : ViewModel() {
     fun refreshDeviceAuthCapability() {
         _uiState.update {
             it.copy(deviceAuthCapability = DeviceSecurityHelper.inspectCapability(application))
+        }
+    }
+
+    fun refreshNotificationPermissionStatus(hasRequestedOverride: Boolean? = null) {
+        _uiState.update { prev ->
+            val requested = hasRequestedOverride ?: prev.preferences.notificationPermissionRequested
+            prev.copy(
+                notificationPermissionStatus = NotificationPermissionHelper.checkStatus(
+                    context = application,
+                    hasRequestedBefore = requested
+                )
+            )
+        }
+    }
+
+    fun markNotificationPermissionRequested() {
+        viewModelScope.launch {
+            prefsRepository.setNotificationPermissionRequested(true)
         }
     }
 
