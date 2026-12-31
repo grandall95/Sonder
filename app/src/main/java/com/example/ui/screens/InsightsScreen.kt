@@ -317,21 +317,14 @@ private fun AiTrendInsightCard(
                             MaterialTheme.colorScheme.onSurfaceVariant
                         }
                     )
-                    Text(
+                    Spacer(modifier = Modifier.height(4.dp))
+                    com.example.ui.components.SonderAiStatusBadge(
                         text = state.activeTrendInsightBadgeText,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (aiEnabled) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .clickable(
-                                onClickLabel = "Open AI Reflection Engine settings",
-                                onClick = onOpenAiSettings
-                            )
-                            .testTag("insights_ai_status_link")
+                        isAiEnabled = aiEnabled,
+                        icon = com.example.ui.components.resolveInsightAiBadgeIcon(state),
+                        onClick = onOpenAiSettings,
+                        testTag = "insights_ai_status_link",
+                        maxLines = if (aiEnabled) 1 else 2
                     )
                 }
                 val currentInsight = state.trendInsight

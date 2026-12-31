@@ -116,56 +116,27 @@ fun TodayScreen(
             // Minimalist Editorial Header + AI Engine Status Pill
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                        itemVerticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
                             text = dateHeader.uppercase(Locale.getDefault()),
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(end = 12.dp)
                         )
-                        com.example.ui.theme.SonderStyledSubCard(
-                            shape = RoundedCornerShape(20.dp),
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .clickable(
-                                    onClickLabel = "Open AI Reflection Engine settings",
-                                    onClick = onOpenAiSettings
-                                )
-                                .testTag("today_ai_status_pill")
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Icon(
-                                    imageVector = when {
-                                        !state.preferences.isAiEnabled -> Icons.Outlined.Block
-                                        state.preferences.aiEngineMode == AiEngineMode.CUSTOM_BYOK -> Icons.Outlined.AutoAwesome
-                                        else -> Icons.Outlined.Devices
-                                    },
-                                    contentDescription = "AI Engine Status",
-                                    tint = if (state.preferences.isAiEnabled) {
-                                        MaterialTheme.colorScheme.primary
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                    },
-                                    modifier = Modifier.size(14.dp)
-                                )
-                                Text(
-                                    text = state.activeAiBadgeText,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = if (state.preferences.isAiEnabled) {
-                                        MaterialTheme.colorScheme.onSurface
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                    }
-                                )
-                            }
-                        }
+                        com.example.ui.components.SonderAiStatusBadge(
+                            text = state.activeAiBadgeText,
+                            isAiEnabled = state.preferences.isAiEnabled,
+                            icon = com.example.ui.components.resolveActiveAiBadgeIcon(state),
+                            onClick = onOpenAiSettings,
+                            testTag = "today_ai_status_pill"
+                        )
                     }
 
                     Text(

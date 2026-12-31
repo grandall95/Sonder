@@ -153,12 +153,15 @@ internal fun ConversationalEntryEditor(
                         Text(
                             text = entry.title.ifBlank { "Guided Reflection" },
                             style = MaterialTheme.typography.titleLarge,
-                            maxLines = 1
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                         )
                         Text(
                             text = "${formatFriendlyDateKey(entry.dateKey, state.todayKey)} · ${state.activeConversationSpeakerLabel}",
                             style = MaterialTheme.typography.labelSmall,
                             color = if (isAiEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
                                 .clickable(
