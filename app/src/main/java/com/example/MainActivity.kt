@@ -78,6 +78,8 @@ import com.example.data.model.ExportDateFilter
 import com.example.data.model.ExportFormat
 import com.example.data.model.ReminderCategory
 import com.example.data.model.SettingsSection
+import com.example.data.reminder.NotificationPermissionHelper
+import com.example.data.reminder.NotificationPermissionStatus
 import com.example.data.reminder.ReminderScheduler
 import com.example.data.security.DeviceSecurityHelper
 import com.example.data.security.findActivity
@@ -215,6 +217,7 @@ private fun SonderAppRoot(
     var pendingAutoExportFolderType by remember { mutableStateOf<ExportContentType?>(null) }
     var pendingSoundImportCategory by remember { mutableStateOf<ReminderCategory?>(null) }
     var lockScreenAuthError by remember { mutableStateOf<String?>(null) }
+    var pendingReminderEnableAction by remember { mutableStateOf<(() -> Unit)?>(null) }
     var onboardingStepIndex by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
 
     // Persistent scroll states across tab switches and overlay push/pop (retains exact scroll offset)
@@ -277,6 +280,7 @@ private fun SonderAppRoot(
                 }
                 Lifecycle.Event.ON_RESUME -> {
                     viewModel.refreshDeviceAuthCapability()
+                    viewModel.refreshNotificationPermissionStatus()
                     viewModel.onAppResumedForUpdates()
                 }
                 else -> Unit
@@ -439,8 +443,14 @@ private fun SonderAppRoot(
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
-        if (!granted) {
-            viewModel.showMessage("Notification permission denied. Enable it in system settings to receive reminders.")
+        val pendingAction = pendingReminderEnableAction
+        pendingReminderEnableAction = null
+        if (granted) {
+            viewModel.refreshNotificationPermissionStatus(hasRequestedOverride = true)
+            pendingAction?.invoke()
+        } else {
+            viewModel.refreshNotificationPermissionStatus(hasRequestedOverride = true)
+            viewModel.showMessage("Notifications denied. Tap a reminder toggle to open Android Settings and enable them.")
         }
     }
 
@@ -451,7 +461,33 @@ private fun SonderAppRoot(
                 Manifest.permission.POST_NOTIFICATIONS
             ) == PackageManager.PERMISSION_GRANTED
             if (!granted) {
+                viewModel.markNotificationPermissionRequested()
                 notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+    }
+
+    fun requestNotificationPermissionAndThen(onGranted: () -> Unit) {
+        val status = NotificationPermissionHelper.checkStatus(
+            context = context,
+            hasRequestedBefore = state.preferences.notificationPermissionRequested
+        )
+        when (status) {
+            NotificationPermissionStatus.GRANTED -> {
+                onGranted()
+            }
+            NotificationPermissionStatus.NOT_YET_REQUESTED -> {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    pendingReminderEnableAction = onGranted
+                    viewModel.markNotificationPermissionRequested()
+                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } else {
+                    onGranted()
+                }
+            }
+            NotificationPermissionStatus.DENIED_OR_DISABLED -> {
+                viewModel.refreshNotificationPermissionStatus()
+                NotificationPermissionHelper.openNotificationSettings(context)
             }
         }
     }
@@ -767,31 +803,55 @@ private fun SonderAppRoot(
                     SettingsSection.REMINDERS -> RemindersSettingsScreen(
                         state = state,
                         onAddTempReminder = { hour, minute, label, sched ->
-                            requestNotificationPermissionIfNeeded()
-                            viewModel.addTempReminder(hour, minute, label, sched)
+                            requestNotificationPermissionAndThen {
+                                viewModel.addTempReminder(hour, minute, label, sched)
+                            }
                         },
                         onUpdateTempReminder = { item ->
-                            if (item.enabled) requestNotificationPermissionIfNeeded()
-                            viewModel.updateTempReminder(item)
+                            if (item.enabled) {
+                                requestNotificationPermissionAndThen {
+                                    viewModel.updateTempReminder(item)
+                                }
+                            } else {
+                                viewModel.updateTempReminder(item)
+                            }
                         },
                         onToggleTempReminder = { id, enabled ->
-                            if (enabled) requestNotificationPermissionIfNeeded()
-                            viewModel.toggleTempReminder(id, enabled)
+                            if (enabled) {
+                                requestNotificationPermissionAndThen {
+                                    viewModel.toggleTempReminder(id, true)
+                                }
+                            } else {
+                                viewModel.toggleTempReminder(id, false)
+                            }
                         },
                         onDeleteTempReminder = viewModel::deleteTempReminder,
                         onUpdateEveningReminder = { enabled, hour, minute, sched ->
-                            if (enabled) requestNotificationPermissionIfNeeded()
-                            viewModel.updateEveningReminder(enabled, hour, minute, sched)
+                            if (enabled) {
+                                requestNotificationPermissionAndThen {
+                                    viewModel.updateEveningReminder(true, hour, minute, sched)
+                                }
+                            } else {
+                                viewModel.updateEveningReminder(false, hour, minute, sched)
+                            }
                         },
                         onUpdateScreeningReminder = { schedule ->
-                            if (schedule.enabled) requestNotificationPermissionIfNeeded()
-                            viewModel.updateScreeningReminder(schedule)
+                            if (schedule.enabled) {
+                                requestNotificationPermissionAndThen {
+                                    viewModel.updateScreeningReminder(schedule)
+                                }
+                            } else {
+                                viewModel.updateScreeningReminder(schedule)
+                            }
                         },
                         onSelectDefaultSound = viewModel::setDefaultNotificationSound,
                         onSelectCategorySoundOverride = viewModel::setCategoryNotificationSoundOverride,
                         onPickCustomAudio = { categoryOrNull ->
                             pendingSoundImportCategory = categoryOrNull
                             pickCustomSoundLauncher.launch(arrayOf("audio/*"))
+                        },
+                        onOpenNotificationSettings = {
+                            NotificationPermissionHelper.openNotificationSettings(context)
                         },
                         onBack = goBack
                     )
@@ -1191,11 +1251,25 @@ private fun SonderAppRoot(
                         viewModel.updateScreeningReminder(schedule)
                     },
                     onRequestNotificationPermission = ::requestNotificationPermissionIfNeeded,
+                    onRequestNotificationEnable = { onGranted ->
+                        requestNotificationPermissionAndThen(onGranted)
+                    },
+                    onOpenNotificationSettings = {
+                        NotificationPermissionHelper.openNotificationSettings(context)
+                    },
                     onUpdateAutoBackupSettings = viewModel::updateAutoBackupSettings,
                     onPickAutoBackupFolder = {
                         pickAutoBackupFolderLauncher.launch(null)
                     },
                     onSaveDefaultBackupPassphrase = viewModel::saveDefaultBackupPassphrase,
+                    onUpdateAutoExportSettings = viewModel::updateAutoExportSettings,
+                    onPickAutoExportFolder = { contentType ->
+                        pendingAutoExportFolderType = contentType
+                        pickAutoExportFolderLauncher.launch(null)
+                    },
+                    onUseSameAutoExportFolder = viewModel::setAutoExportFolder,
+                    onSaveDefaultPdfPassphrase = viewModel::saveDefaultPdfPassphrase,
+                    onCopyBackupPassphraseToPdf = viewModel::copyBackupPassphraseToPdf,
                     onSelectAppLockMethod = viewModel::setAppLockMethod,
                     onSetPin = viewModel::setPin,
                     onDisableAppLock = viewModel::disableAppLock,

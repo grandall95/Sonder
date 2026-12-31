@@ -1,9 +1,14 @@
 package com.example
 
 import com.example.data.ai.AiReportFormatter
+import com.example.data.model.AutoBackupSettings
+import com.example.data.model.AutoExportSettings
+import com.example.data.model.AutoSetupValidation
+import com.example.data.model.ExportFormat
 import com.example.data.model.OnboardingEligibility
 import com.example.data.model.OnboardingStep
 import com.example.data.model.ReleaseNotesRegistry
+import com.example.data.model.ScreeningReminderSchedule
 import com.example.data.model.UserPreferences
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -148,5 +153,63 @@ class SonderV010UnitTest {
         assertTrue(com.example.data.ai.NanoAvailability.Downloading(1024L).isSelectable)
         assertFalse(com.example.data.ai.NanoAvailability.Checking.isSelectable)
         assertFalse(com.example.data.ai.NanoAvailability.Unavailable("Not supported").isSelectable)
+    }
+
+    @Test
+    fun screeningReminderDefaultsOffOnFreshInstall() {
+        assertFalse(ScreeningReminderSchedule().enabled)
+        assertFalse(UserPreferences().screeningReminder.enabled)
+        assertFalse(UserPreferences().notificationPermissionRequested)
+        assertEquals(0, UserPreferences().activeReminderCount)
+    }
+
+    @Test
+    fun autoBackupValidationChecksFolderAndPassphrase() {
+        val emptyEncrypted = AutoBackupSettings(folderUriString = "", encrypted = true)
+        assertFalse(AutoSetupValidation.isBackupReady(emptyEncrypted, hasSavedPassphrase = false))
+        assertEquals(
+            listOf("choose a backup folder", "set a backup passphrase"),
+            AutoSetupValidation.missingBackupRequirements(emptyEncrypted, hasSavedPassphrase = false)
+        )
+
+        val folderOnlyEncrypted = emptyEncrypted.copy(folderUriString = "content://tree/backup")
+        assertFalse(AutoSetupValidation.isBackupReady(folderOnlyEncrypted, hasSavedPassphrase = false))
+        assertEquals(
+            listOf("set a backup passphrase"),
+            AutoSetupValidation.missingBackupRequirements(folderOnlyEncrypted, hasSavedPassphrase = false)
+        )
+        assertTrue(AutoSetupValidation.isBackupReady(folderOnlyEncrypted, hasSavedPassphrase = true))
+
+        val folderOnlyUnencrypted = folderOnlyEncrypted.copy(encrypted = false)
+        assertTrue(AutoSetupValidation.isBackupReady(folderOnlyUnencrypted, hasSavedPassphrase = false))
+        assertTrue(AutoSetupValidation.missingBackupRequirements(folderOnlyUnencrypted, hasSavedPassphrase = false).isEmpty())
+    }
+
+    @Test
+    fun autoExportValidationChecksFolderFormatAndPdfPassphrase() {
+        val mdNoFolder = AutoExportSettings(format = ExportFormat.MARKDOWN, folderUriString = "")
+        assertFalse(AutoSetupValidation.isExportReady(mdNoFolder, hasSavedPdfPassphrase = false))
+        assertEquals(
+            listOf("choose a destination folder"),
+            AutoSetupValidation.missingExportRequirements(mdNoFolder, hasSavedPdfPassphrase = false)
+        )
+
+        val mdReady = mdNoFolder.copy(folderUriString = "content://tree/exports", passwordProtectPdf = true)
+        assertTrue(AutoSetupValidation.isExportReady(mdReady, hasSavedPdfPassphrase = false))
+
+        val pdfUnprotected = AutoExportSettings(
+            format = ExportFormat.PDF,
+            passwordProtectPdf = false,
+            folderUriString = "content://tree/exports"
+        )
+        assertTrue(AutoSetupValidation.isExportReady(pdfUnprotected, hasSavedPdfPassphrase = false))
+
+        val pdfProtected = pdfUnprotected.copy(passwordProtectPdf = true)
+        assertFalse(AutoSetupValidation.isExportReady(pdfProtected, hasSavedPdfPassphrase = false))
+        assertEquals(
+            listOf("set a PDF passphrase"),
+            AutoSetupValidation.missingExportRequirements(pdfProtected, hasSavedPdfPassphrase = false)
+        )
+        assertTrue(AutoSetupValidation.isExportReady(pdfProtected, hasSavedPdfPassphrase = true))
     }
 }

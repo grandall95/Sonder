@@ -141,6 +141,7 @@ import com.example.data.model.ReminderCategory
 import com.example.data.model.ScreeningReminderFrequency
 import com.example.data.model.ScreeningReminderSchedule
 import com.example.data.model.TemperatureReminderItem
+import com.example.data.reminder.NotificationPermissionStatus
 import com.example.ui.SonderUiState
 import com.example.ui.components.PinSetupDialog
 import com.example.ui.components.PinVerifyDialog
@@ -2118,10 +2119,13 @@ fun RemindersSettingsScreen(
     onSelectDefaultSound: (NotificationSoundSelection) -> Unit,
     onSelectCategorySoundOverride: (ReminderCategory, NotificationSoundSelection?) -> Unit,
     onPickCustomAudio: (ReminderCategory?) -> Unit,
+    onOpenNotificationSettings: () -> Unit = {},
     onBack: () -> Unit
 ) {
     val prefs = state.preferences
     val schedule = prefs.screeningReminder
+    val notificationsDenied =
+        state.notificationPermissionStatus == NotificationPermissionStatus.DENIED_OR_DISABLED
 
     var showAddTempDialog by remember { mutableStateOf(false) }
     var editingTempReminder by remember { mutableStateOf<TemperatureReminderItem?>(null) }
@@ -2140,6 +2144,43 @@ fun RemindersSettingsScreen(
         subtitle = "Dynamic check-in schedules & custom sounds",
         onBack = onBack
     ) {
+        if (notificationsDenied) {
+            item(key = "notifications_denied_banner") {
+                SonderStyledSubCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onOpenNotificationSettings() }
+                        .testTag("reminders_notifications_denied_banner")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(14.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.ErrorOutline,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Text(
+                            text = "Notifications are turned off in Android Settings · Tap to enable.",
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+            }
+        }
+
         // Card 1: Multiple Emotional Temperature Check Reminders
         item {
             SettingsSectionCard(title = "Emotional Temperature Checks") {
@@ -2176,7 +2217,11 @@ fun RemindersSettingsScreen(
                                 Column(
                                     modifier = Modifier
                                         .weight(1f)
-                                        .clickable { editingTempReminder = item }
+                                        .alpha(if (notificationsDenied) 0.48f else 1f)
+                                        .clickable {
+                                            if (notificationsDenied) onOpenNotificationSettings()
+                                            else editingTempReminder = item
+                                        }
                                         .padding(vertical = 6.dp)
                                 ) {
                                     Row(
@@ -2186,7 +2231,7 @@ fun RemindersSettingsScreen(
                                         Icon(
                                             imageVector = Icons.Outlined.Thermostat,
                                             contentDescription = null,
-                                            tint = if (item.enabled) {
+                                            tint = if (item.enabled && !notificationsDenied) {
                                                 MaterialTheme.colorScheme.primary
                                             } else {
                                                 MaterialTheme.colorScheme.onSurfaceVariant
@@ -2197,7 +2242,7 @@ fun RemindersSettingsScreen(
                                             text = formatReminderTime(item.hour, item.minute),
                                             style = MaterialTheme.typography.titleMedium,
                                             fontWeight = FontWeight.SemiBold,
-                                            color = if (item.enabled) {
+                                            color = if (item.enabled && !notificationsDenied) {
                                                 MaterialTheme.colorScheme.onSurface
                                             } else {
                                                 MaterialTheme.colorScheme.onSurfaceVariant
@@ -2206,7 +2251,9 @@ fun RemindersSettingsScreen(
                                     }
                                     val schedLabel = item.schedule.summaryLabel(item.hour, item.minute)
                                     Text(
-                                        text = if (item.label.isNotBlank()) {
+                                        text = if (notificationsDenied) {
+                                            "$schedLabel · Notifications off · Tap to open Settings"
+                                        } else if (item.label.isNotBlank()) {
                                             "${item.label} · $schedLabel · Tap to edit"
                                         } else {
                                             "$schedLabel · Tap to edit schedule or label"
@@ -2215,11 +2262,21 @@ fun RemindersSettingsScreen(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
-                                Switch(
-                                    checked = item.enabled,
-                                    onCheckedChange = { enabled -> onToggleTempReminder(item.id, enabled) },
-                                    modifier = Modifier.testTag("temp_reminder_switch_${item.id}")
-                                )
+                                Box(modifier = Modifier.alpha(if (notificationsDenied) 0.48f else 1f)) {
+                                    Switch(
+                                        checked = item.enabled,
+                                        enabled = !notificationsDenied,
+                                        onCheckedChange = { enabled -> onToggleTempReminder(item.id, enabled) },
+                                        modifier = Modifier.testTag("temp_reminder_switch_${item.id}")
+                                    )
+                                    if (notificationsDenied) {
+                                        Box(
+                                            modifier = Modifier
+                                                .matchParentSize()
+                                                .clickable { onOpenNotificationSettings() }
+                                        )
+                                    }
+                                }
                                 IconButton(
                                     onClick = { onDeleteTempReminder(item.id) },
                                     modifier = Modifier.testTag("temp_reminder_delete_${item.id}")
@@ -2259,6 +2316,8 @@ fun RemindersSettingsScreen(
                     title = "Evening Check-In",
                     subtitle = "$eveningSchedSummary · Default ${formatReminderTime(prefs.eveningReminderHour, prefs.eveningReminderMinute)}",
                     checked = prefs.eveningReminderEnabled,
+                    enabled = !notificationsDenied,
+                    onDisabledClick = onOpenNotificationSettings,
                     onCheckedChange = { enabled ->
                         onUpdateEveningReminder(
                             enabled,
@@ -2313,7 +2372,12 @@ fun RemindersSettingsScreen(
         item {
             SettingsSectionCard(title = "PHQ-9 & GAD-7 Check-Ins") {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .alpha(if (notificationsDenied) 0.48f else 1f)
+                        .let { mod ->
+                            if (notificationsDenied) mod.clickable { onOpenNotificationSettings() } else mod
+                        },
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -2328,18 +2392,32 @@ fun RemindersSettingsScreen(
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            text = "Combined reminder for your PHQ-9 & GAD-7 check-ins.",
+                            text = if (notificationsDenied) {
+                                "Notifications are off · Tap to open Android Settings."
+                            } else {
+                                "Combined reminder for your PHQ-9 & GAD-7 check-ins."
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    Switch(
-                        checked = schedule.enabled,
-                        onCheckedChange = { enabled ->
-                            onUpdateScreeningReminder(schedule.copy(enabled = enabled))
-                        },
-                        modifier = Modifier.testTag("screening_reminder_switch")
-                    )
+                    Box {
+                        Switch(
+                            checked = schedule.enabled,
+                            enabled = !notificationsDenied,
+                            onCheckedChange = { enabled ->
+                                onUpdateScreeningReminder(schedule.copy(enabled = enabled))
+                            },
+                            modifier = Modifier.testTag("screening_reminder_switch")
+                        )
+                        if (notificationsDenied) {
+                            Box(
+                                modifier = Modifier
+                                    .matchParentSize()
+                                    .clickable { onOpenNotificationSettings() }
+                            )
+                        }
+                    }
                 }
 
                 // Live Next Check-In Banner
@@ -3000,17 +3078,21 @@ private fun ReminderToggleRow(
     subtitle: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
-    onEditTime: () -> Unit
+    onEditTime: () -> Unit,
+    enabled: Boolean = true,
+    onDisabledClick: (() -> Unit)? = null
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .alpha(if (enabled) 1f else 0.48f),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(
             modifier = Modifier
                 .weight(1f)
-                .clickable(onClick = onEditTime)
+                .clickable(onClick = { if (enabled) onEditTime() else onDisabledClick?.invoke() })
                 .padding(vertical = 4.dp)
         ) {
             Row(
@@ -3021,17 +3103,38 @@ private fun ReminderToggleRow(
                     Icons.Outlined.Notifications,
                     contentDescription = null,
                     modifier = Modifier.size(16.dp),
-                    tint = MaterialTheme.colorScheme.primary
+                    tint = if (enabled) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    }
                 )
                 Text(title, style = MaterialTheme.typography.titleSmall)
             }
             Text(
-                text = "$subtitle · Tap to change time",
+                text = if (enabled) {
+                    "$subtitle · Tap to change time"
+                } else {
+                    "Notifications off · Tap to open Android Settings"
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        Box {
+            Switch(
+                checked = checked,
+                enabled = enabled,
+                onCheckedChange = onCheckedChange
+            )
+            if (!enabled && onDisabledClick != null) {
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .clickable { onDisabledClick() }
+                )
+            }
+        }
     }
 }
 

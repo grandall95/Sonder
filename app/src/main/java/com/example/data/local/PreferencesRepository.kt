@@ -165,6 +165,7 @@ class PreferencesRepository(private val context: Context) {
 
         // v0.1.0 Onboarding
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
+        val NOTIFICATION_PERMISSION_REQUESTED = booleanPreferencesKey("notification_permission_requested")
 
         fun providerTuningJson(provider: CustomAiProvider) =
             stringPreferencesKey("byok_tuning_json_${provider.name.lowercase()}")
@@ -225,7 +226,7 @@ class PreferencesRepository(private val context: Context) {
         // Resolve combined PHQ-9 & GAD-7 schedule, migrating from legacy biweekly toggle if needed
         val screeningEnabled = prefs[Keys.SCREENING_REMINDER_ENABLED]
             ?: prefs[Keys.BIWEEKLY_REMINDER_ENABLED]
-            ?: true
+            ?: false
         val screeningStartDate = prefs[Keys.SCREENING_REMINDER_START_DATE]
             ?.takeIf { it.isNotBlank() }
             ?: LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE)
@@ -331,7 +332,8 @@ class PreferencesRepository(private val context: Context) {
             journalAutoExportSettings = readAutoExportSettings(ExportContentType.JOURNAL_AND_MOODS),
             screeningsAutoExportSettings = readAutoExportSettings(ExportContentType.SCREENINGS_ONLY),
             lastSeenReleaseNotesVersionCode = prefs[Keys.LAST_SEEN_RELEASE_NOTES_VERSION_CODE] ?: 0,
-            onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: false
+            onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: false,
+            notificationPermissionRequested = prefs[Keys.NOTIFICATION_PERMISSION_REQUESTED] ?: false
         )
     }
 
@@ -491,6 +493,10 @@ class PreferencesRepository(private val context: Context) {
 
     suspend fun setOnboardingCompleted(completed: Boolean) {
         context.sonderDataStore.edit { it[Keys.ONBOARDING_COMPLETED] = completed }
+    }
+
+    suspend fun setNotificationPermissionRequested(requested: Boolean) {
+        context.sonderDataStore.edit { it[Keys.NOTIFICATION_PERMISSION_REQUESTED] = requested }
     }
 
     suspend fun setActiveCustomProvider(provider: CustomAiProvider) {
