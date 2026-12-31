@@ -41,9 +41,13 @@ jobs:
           META=app/build/outputs/apk/github/release/output-metadata.json
           VN=$(jq -r '.elements[0].versionName' "$META")
           VC=$(jq -r '.elements[0].versionCode' "$META")
+          APK=$(find app/build/outputs/apk/github -name '*.apk' | head -1)
+          AAB=$(find app/build/outputs/bundle -name '*.aab' | head -1)
+          echo "APK source: $APK"
+          echo "AAB source: $AAB"
           mkdir -p dist
-          cp app/build/outputs/apk/github/release/app-github-release.apk "dist/Sonder-v${VN}-${VC}-github.apk"
-          cp app/build/outputs/bundle/play/release/app-play-release.aab "dist/Sonder-v${VN}-${VC}-play.aab"
+          cp "$APK" "dist/Sonder-v${VN}-${VC}-github.apk"
+          cp "$AAB" "dist/Sonder-v${VN}-${VC}-play.aab"
           ls -la dist
 
       - name: Upload artifacts
