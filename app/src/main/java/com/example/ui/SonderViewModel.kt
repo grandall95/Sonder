@@ -67,12 +67,8 @@ import com.example.data.model.OfflineMemoryState
 import com.example.data.model.OnboardingEligibility
 import com.example.data.model.ReflectionFocus
 import com.example.data.model.UpdateChannel
-import com.example.data.update.GitHubDownloadResult
-import com.example.data.update.GitHubUpdateClient
-import com.example.data.update.InstallerDetector
-import com.example.data.update.PlayStoreUpdateClient
-import com.google.android.play.core.install.InstallStateUpdatedListener
-import com.google.android.play.core.install.model.InstallStatus
+import com.example.data.model.UpdateDownloadResult
+import com.example.data.update.AppUpdateManager
 import com.example.data.model.ReminderCategory
 import com.example.data.model.ResolvedCustomModelRequest
 import com.example.data.model.ScreeningReminderSchedule
@@ -396,57 +392,12 @@ class SonderViewModel(private val application: Application) : ViewModel() {
     private val repository = SonderRepository(application)
     private val prefsRepository = PreferencesRepository(application)
     private val aiEngine = WellnessAiEngine()
-    private val updateChannel: UpdateChannel = InstallerDetector.detectChannel(application)
-    private val playUpdateClient: PlayStoreUpdateClient? =
-        if (updateChannel == UpdateChannel.PLAY_STORE) runCatching { PlayStoreUpdateClient(application) }.getOrNull() else null
+    private val appUpdateManager = AppUpdateManager(application)
+    private val updateChannel: UpdateChannel = appUpdateManager.channel
     private var hasSyncedInitialReminders = false
     private var hasRunAutoUpdateCheckThisSession = false
-    private var githubDownloadJob: Job? = null
-    private val githubDownloadCancelled = AtomicBoolean(false)
-
-    private val playInstallStateListener = InstallStateUpdatedListener { state ->
-        if (state.installStatus() == InstallStatus.DOWNLOADED) {
-            val currentInfo = when (val cur = _uiState.value.appUpdateState) {
-                is AppUpdateUiState.UpdateAvailable -> cur.info
-                is AppUpdateUiState.Downloading -> cur.info
-                else -> AppUpdateInfo(
-                    versionName = "New version",
-                    channel = UpdateChannel.PLAY_STORE
-                )
-            }
-            _uiState.update {
-                it.copy(
-                    appUpdateState = AppUpdateUiState.ReadyToInstall(
-                        info = currentInfo,
-                        isPlayFlexibleDownloaded = true
-                    )
-                )
-            }
-            showMessage("Update downloaded. Tap Restart in About to finish installing.")
-        } else if (state.installStatus() == InstallStatus.DOWNLOADING) {
-            val total = state.totalBytesToDownload().coerceAtLeast(0L)
-            val downloaded = state.bytesDownloaded().coerceAtLeast(0L)
-            val pct = if (total > 0L) ((downloaded * 100L) / total).toInt().coerceIn(0, 99) else 0
-            val currentInfo = when (val cur = _uiState.value.appUpdateState) {
-                is AppUpdateUiState.UpdateAvailable -> cur.info
-                is AppUpdateUiState.Downloading -> cur.info
-                else -> AppUpdateInfo(
-                    versionName = "New version",
-                    channel = UpdateChannel.PLAY_STORE
-                )
-            }
-            _uiState.update {
-                it.copy(
-                    appUpdateState = AppUpdateUiState.Downloading(
-                        info = currentInfo,
-                        progressPercent = pct,
-                        downloadedBytes = downloaded,
-                        totalBytes = total
-                    )
-                )
-            }
-        }
-    }
+    private var updateDownloadJob: Job? = null
+    private val updateDownloadCancelled = AtomicBoolean(false)
 
     private val _uiState = MutableStateFlow(
         SonderUiState(
@@ -467,9 +418,14 @@ class SonderViewModel(private val application: Application) : ViewModel() {
         loadBundledCatalog()
         refreshNanoStatus()
         refreshNotificationPermissionStatus()
-        playUpdateClient?.registerListener(playInstallStateListener)
+        appUpdateManager.registerListener { nextState ->
+            _uiState.update { it.copy(appUpdateState = nextState) }
+            if (nextState is AppUpdateUiState.ReadyToInstall && nextState.isPlayFlexibleDownloaded) {
+                showMessage("Update downloaded. Tap Restart in About to finish installing.")
+            }
+        }
         viewModelScope.launch(Dispatchers.IO) {
-            GitHubUpdateClient.cleanupStaleApks(application)
+            appUpdateManager.cleanupStaleDownloads()
         }
     }
 
@@ -1878,73 +1834,47 @@ class SonderViewModel(private val application: Application) : ViewModel() {
         _uiState.update { it.copy(appUpdateState = AppUpdateUiState.Checking) }
         viewModelScope.launch {
             val now = System.currentTimeMillis()
-            if (updateChannel == UpdateChannel.PLAY_STORE && playUpdateClient != null) {
-                playUpdateClient.checkForUpdate()
-                    .onSuccess { playInfo ->
-                        prefsRepository.setLastUpdateCheckAtMillis(now)
-                        when {
-                            playUpdateClient.isFlexibleDownloaded(playInfo) -> {
-                                _uiState.update {
-                                    it.copy(
-                                        appUpdateState = AppUpdateUiState.ReadyToInstall(
-                                            info = playUpdateClient.toDomainInfo(playInfo),
-                                            isPlayFlexibleDownloaded = true
-                                        )
-                                    )
-                                }
-                            }
-                            playUpdateClient.isUpdateAvailable(playInfo) -> {
-                                val domainInfo = playUpdateClient.toDomainInfo(playInfo)
-                                _uiState.update { it.copy(appUpdateState = AppUpdateUiState.UpdateAvailable(domainInfo)) }
-                                showMessage("A newer version of Sonder is available on Google Play.")
-                            }
-                            else -> {
-                                _uiState.update {
-                                    it.copy(appUpdateState = AppUpdateUiState.UpToDate(now, UpdateChannel.PLAY_STORE))
-                                }
-                                if (manual) showMessage("You're on the newest version of Sonder.")
-                            }
-                        }
-                    }
-                    .onFailure { err ->
+            val includePre = _uiState.value.preferences.includePreReleaseUpdates
+            appUpdateManager.checkForUpdate(
+                currentVersionName = BuildConfig.VERSION_NAME,
+                includePreReleases = includePre
+            ).onSuccess { updateInfo ->
+                prefsRepository.setLastUpdateCheckAtMillis(now)
+                val pendingInstall = appUpdateManager.checkPendingInstall()
+                when {
+                    pendingInstall != null -> {
                         _uiState.update {
                             it.copy(
-                                appUpdateState = AppUpdateUiState.Error(
-                                    message = if (manual) {
-                                        err.localizedMessage ?: "Couldn't check Google Play for updates right now."
-                                    } else {
-                                        "Background update check unavailable."
-                                    },
-                                    channel = UpdateChannel.PLAY_STORE
+                                appUpdateState = AppUpdateUiState.ReadyToInstall(
+                                    info = pendingInstall,
+                                    isPlayFlexibleDownloaded = true
                                 )
                             )
                         }
                     }
-            } else {
-                val includePre = _uiState.value.preferences.includePreReleaseUpdates
-                GitHubUpdateClient.checkForUpdate(
-                    currentVersionName = BuildConfig.VERSION_NAME,
-                    includePreReleases = includePre
-                ).onSuccess { updateInfo ->
-                    prefsRepository.setLastUpdateCheckAtMillis(now)
-                    if (updateInfo != null) {
+                    updateInfo != null -> {
                         _uiState.update { it.copy(appUpdateState = AppUpdateUiState.UpdateAvailable(updateInfo)) }
-                        showMessage("Sonder v${updateInfo.versionName} is available on GitHub.")
-                    } else {
+                        showMessage("A newer version of Sonder is available via ${updateChannel.label}.")
+                    }
+                    else -> {
                         _uiState.update {
-                            it.copy(appUpdateState = AppUpdateUiState.UpToDate(now, UpdateChannel.GITHUB))
+                            it.copy(appUpdateState = AppUpdateUiState.UpToDate(now, updateChannel))
                         }
                         if (manual) showMessage("You're on the newest version (v${BuildConfig.VERSION_NAME}).")
                     }
-                }.onFailure { err ->
-                    _uiState.update {
-                        it.copy(
-                            appUpdateState = AppUpdateUiState.Error(
-                                message = err.localizedMessage ?: "Couldn't reach GitHub Releases right now.",
-                                channel = UpdateChannel.GITHUB
-                            )
+                }
+            }.onFailure { err ->
+                _uiState.update {
+                    it.copy(
+                        appUpdateState = AppUpdateUiState.Error(
+                            message = if (manual) {
+                                err.localizedMessage ?: "Couldn't check ${updateChannel.label} for updates right now."
+                            } else {
+                                "Background update check unavailable."
+                            },
+                            channel = updateChannel
                         )
-                    }
+                    )
                 }
             }
         }
@@ -1954,37 +1884,33 @@ class SonderViewModel(private val application: Application) : ViewModel() {
         activity: Activity,
         launcher: ActivityResultLauncher<IntentSenderRequest>
     ) {
-        val started = playUpdateClient?.startUpdateFlow(activity, launcher) == true
+        val started = appUpdateManager.startStoreUpdateFlow(activity, launcher)
         if (!started) {
-            showMessage("Unable to launch Google Play update flow. Open the Play Store listing instead.")
+            showMessage("Unable to launch store update flow. Open the store listing instead.")
         }
     }
 
     fun completePlayFlexibleUpdate() {
-        playUpdateClient?.completeFlexibleUpdate()
+        appUpdateManager.completePendingUpdate()
     }
 
     fun onAppResumedForUpdates() {
-        if (updateChannel != UpdateChannel.PLAY_STORE || playUpdateClient == null) return
         viewModelScope.launch {
-            playUpdateClient.checkForUpdate().onSuccess { playInfo ->
-                if (playUpdateClient.isFlexibleDownloaded(playInfo)) {
-                    _uiState.update {
-                        it.copy(
-                            appUpdateState = AppUpdateUiState.ReadyToInstall(
-                                info = playUpdateClient.toDomainInfo(playInfo),
-                                isPlayFlexibleDownloaded = true
-                            )
-                        )
-                    }
-                }
+            val pendingInfo = appUpdateManager.checkPendingInstall() ?: return@launch
+            _uiState.update {
+                it.copy(
+                    appUpdateState = AppUpdateUiState.ReadyToInstall(
+                        info = pendingInfo,
+                        isPlayFlexibleDownloaded = true
+                    )
+                )
             }
         }
     }
 
     fun downloadGitHubUpdate(info: AppUpdateInfo) {
-        if (githubDownloadJob?.isActive == true) return
-        githubDownloadCancelled.set(false)
+        if (updateDownloadJob?.isActive == true) return
+        updateDownloadCancelled.set(false)
         _uiState.update {
             it.copy(
                 appUpdateState = AppUpdateUiState.Downloading(
@@ -1995,10 +1921,9 @@ class SonderViewModel(private val application: Application) : ViewModel() {
                 )
             )
         }
-        githubDownloadJob = viewModelScope.launch {
+        updateDownloadJob = viewModelScope.launch {
             when (
-                val result = GitHubUpdateClient.downloadAndVerifyApk(
-                    context = application,
+                val result = appUpdateManager.downloadUpdate(
                     updateInfo = info,
                     onProgress = { pct, downloaded, total ->
                         _uiState.update {
@@ -2012,15 +1937,15 @@ class SonderViewModel(private val application: Application) : ViewModel() {
                             )
                         }
                     },
-                    isCancelled = { githubDownloadCancelled.get() }
+                    isCancelled = { updateDownloadCancelled.get() }
                 )
             ) {
-                is GitHubDownloadResult.Success -> {
+                is UpdateDownloadResult.Success -> {
                     _uiState.update {
                         it.copy(
                             appUpdateState = AppUpdateUiState.ReadyToInstall(
                                 info = info,
-                                localApkPath = result.apkFile.absolutePath,
+                                localApkPath = result.localFilePath,
                                 sha256Verified = result.sha256Verified
                             )
                         )
@@ -2030,15 +1955,15 @@ class SonderViewModel(private val application: Application) : ViewModel() {
                         else "Update downloaded and ready to install."
                     )
                 }
-                is GitHubDownloadResult.Failure -> {
+                is UpdateDownloadResult.Failure -> {
                     _uiState.update {
-                        if (githubDownloadCancelled.get()) {
+                        if (updateDownloadCancelled.get()) {
                             it.copy(appUpdateState = AppUpdateUiState.UpdateAvailable(info))
                         } else {
                             it.copy(
                                 appUpdateState = AppUpdateUiState.Error(
                                     message = result.message,
-                                    channel = UpdateChannel.GITHUB
+                                    channel = updateChannel
                                 )
                             )
                         }
@@ -2049,20 +1974,20 @@ class SonderViewModel(private val application: Application) : ViewModel() {
     }
 
     fun cancelGitHubDownload() {
-        githubDownloadCancelled.set(true)
-        githubDownloadJob?.cancel()
+        updateDownloadCancelled.set(true)
+        updateDownloadJob?.cancel()
     }
 
     fun installDownloadedApk(context: Context, localApkPath: String) {
-        if (!GitHubUpdateClient.canRequestPackageInstalls(context)) {
-            val opened = GitHubUpdateClient.openUnknownAppSourcesSettings(context)
+        if (!appUpdateManager.canInstallUpdates(context)) {
+            val opened = appUpdateManager.openInstallPermissionSettings(context)
             showMessage(
                 if (opened) "Allow Sonder to install updates, then return and tap Install."
                 else "Enable \"Install unknown apps\" for Sonder in Android settings to install this update."
             )
             return
         }
-        GitHubUpdateClient.launchApkInstaller(context, File(localApkPath))
+        appUpdateManager.launchUpdateInstaller(context, localApkPath)
             .onFailure { err ->
                 showMessage(err.localizedMessage ?: "Couldn't open Android installer.")
             }
@@ -2456,9 +2381,9 @@ class SonderViewModel(private val application: Application) : ViewModel() {
     }
 
     override fun onCleared() {
-        githubDownloadCancelled.set(true)
-        githubDownloadJob?.cancel()
-        playUpdateClient?.unregisterListener(playInstallStateListener)
+        updateDownloadCancelled.set(true)
+        updateDownloadJob?.cancel()
+        appUpdateManager.unregisterListener()
         aiEngine.close()
         super.onCleared()
     }

@@ -58,13 +58,12 @@ import com.example.BuildConfig
 import com.example.data.model.AppUpdateInfo
 import com.example.data.model.AppUpdateUiState
 import com.example.data.model.UpdateChannel
-import com.example.data.update.GITHUB_RELEASES_URL
-import com.example.data.update.GitHubUpdateClient
 import com.example.ui.components.ReleaseNotesDialog
 import java.text.DateFormat
 import java.util.Date
 
 private const val DEVELOPER_WEBSITE_URL = "https://www.gagerandall.page/"
+private const val GITHUB_RELEASES_URL = "https://github.com/grandall95/Sonder/releases"
 
 private data class OpenSourceCredit(
     val name: String,
@@ -96,7 +95,7 @@ private val openSourceCredits = listOf(
     OpenSourceCredit(
         name = "Square OkHttp",
         license = "Apache License 2.0",
-        description = "Modern HTTPS client used for optional BYOK AI providers and native GitHub release checks."
+        description = "Modern HTTPS client used for optional BYOK AI providers and app network requests."
     ),
     OpenSourceCredit(
         name = "Google ML Kit GenAI Prompt API",
@@ -314,32 +313,11 @@ fun AboutScreen(
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
-                                    if (updateChannel == UpdateChannel.PLAY_STORE) {
-                                        Button(
-                                            onClick = onStartPlayUpdate,
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .testTag("about_start_play_update_button")
-                                        ) {
-                                            Icon(Icons.Outlined.SystemUpdate, contentDescription = null, modifier = Modifier.size(18.dp))
-                                            Spacer(modifier = Modifier.width(8.dp))
-                                            Text("Update via Google Play")
-                                        }
-                                    } else {
-                                        val sizeLabel = if (info.assetSizeBytes > 0L) {
-                                            " (%.1f MB)".format(info.assetSizeBytes / (1024f * 1024f))
-                                        } else ""
-                                        Button(
-                                            onClick = { onDownloadGitHubUpdate(info) },
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .testTag("about_download_github_update_button")
-                                        ) {
-                                            Icon(Icons.Outlined.Download, contentDescription = null, modifier = Modifier.size(18.dp))
-                                            Spacer(modifier = Modifier.width(8.dp))
-                                            Text("Download & Update v${info.versionName}$sizeLabel")
-                                        }
-                                    }
+                                    ChannelUpdateAvailableAction(
+                                        info = info,
+                                        onStartPlayUpdate = onStartPlayUpdate,
+                                        onDownloadGitHubUpdate = onDownloadGitHubUpdate
+                                    )
                                 }
                             }
                             is AppUpdateUiState.Downloading -> {
@@ -353,67 +331,18 @@ fun AboutScreen(
                                         progress = { updateState.progressPercent / 100f },
                                         modifier = Modifier.fillMaxWidth()
                                     )
-                                    if (updateChannel == UpdateChannel.GITHUB) {
-                                        TextButton(onClick = onCancelGitHubDownload) {
-                                            Text("Cancel download")
-                                        }
-                                    }
+                                    ChannelDownloadingCancelAction(
+                                        onCancelGitHubDownload = onCancelGitHubDownload
+                                    )
                                 }
                             }
                             is AppUpdateUiState.ReadyToInstall -> {
                                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    if (updateState.isPlayFlexibleDownloaded) {
-                                        Text(
-                                            text = "Google Play finished downloading the update. Restart Sonder to complete installation.",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                        Button(
-                                            onClick = onCompletePlayFlexibleUpdate,
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .testTag("about_complete_play_update_button")
-                                        ) {
-                                            Text("Restart & Install Update")
-                                        }
-                                    } else if (updateState.localApkPath != null) {
-                                        val canInstall = GitHubUpdateClient.canRequestPackageInstalls(context)
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Outlined.VerifiedUser,
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.primary,
-                                                modifier = Modifier.size(16.dp)
-                                            )
-                                            Text(
-                                                text = if (updateState.sha256Verified) {
-                                                    "SHA-256 verified · Ready to install v${updateState.info.versionName}"
-                                                } else {
-                                                    "Ready to install v${updateState.info.versionName}"
-                                                },
-                                                style = MaterialTheme.typography.bodySmall,
-                                                fontWeight = FontWeight.Medium
-                                            )
-                                        }
-                                        if (!canInstall) {
-                                            Text(
-                                                text = "Permission required: allow Sonder to install updates from Android Settings.",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        }
-                                        Button(
-                                            onClick = { onInstallDownloadedApk(updateState.localApkPath) },
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .testTag("about_install_github_apk_button")
-                                        ) {
-                                            Text(if (canInstall) "Install Update" else "Allow & Install Update")
-                                        }
-                                    }
+                                    ChannelReadyToInstallContent(
+                                        updateState = updateState,
+                                        onCompletePlayFlexibleUpdate = onCompletePlayFlexibleUpdate,
+                                        onInstallDownloadedApk = onInstallDownloadedApk
+                                    )
                                 }
                             }
                             is AppUpdateUiState.Error -> {
@@ -436,31 +365,10 @@ fun AboutScreen(
                             }
                         }
 
-                        if (updateChannel == UpdateChannel.GITHUB) {
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                                    Text(
-                                        text = "Include pre-releases",
-                                        style = MaterialTheme.typography.labelLarge
-                                    )
-                                    Text(
-                                        text = "Receive beta/RC builds published on GitHub Releases.",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                Switch(
-                                    checked = includePreReleases,
-                                    onCheckedChange = onToggleIncludePreReleases,
-                                    modifier = Modifier.testTag("about_include_prereleases_switch")
-                                )
-                            }
-                        }
+                        ChannelUpdateOptions(
+                            includePreReleases = includePreReleases,
+                            onToggleIncludePreReleases = onToggleIncludePreReleases
+                        )
 
                         OutlinedButton(
                             onClick = onCheckForUpdates,

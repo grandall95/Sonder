@@ -9,7 +9,7 @@ class SonderV011BetaUnitTest {
 
     @Test
     fun releaseNotesV011AreCurrentAndPlayNotesWithinLimit() {
-        val latest = ReleaseNotesRegistry.allVersions.first()
+        val latest = ReleaseNotesRegistry.currentVersion("0.1.1")
         assertEquals("0.1.1", latest.versionName)
         assertEquals(18, latest.versionCode)
         assertTrue(latest.summary.isNotBlank())

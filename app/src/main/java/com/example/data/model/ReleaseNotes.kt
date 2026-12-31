@@ -102,6 +102,43 @@ object ReleaseNotesRegistry {
 
     val allVersions: List<ReleaseNotesEntry> = listOf(
         ReleaseNotesEntry(
+            versionName = "0.1.2",
+            versionCode = 19,
+            summary = "Splits Sonder into dedicated GitHub Releases and Google Play distribution channels under the same app identity, isolating self-update code and install permissions exclusively to the GitHub flavor.",
+            sections = listOf(
+                ReleaseNoteSection(
+                    title = "Distribution & Security",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "Two-Channel Flavor Split (github / play)",
+                            tag = "Architecture",
+                            description = "Introduced channel product flavors (github and play) sharing the same application ID. The GitHub Releases APK updater and in-app install permission now live exclusively in the github flavor, while the play flavor uses Google Play Core in-app updates only."
+                        ),
+                        ReleaseNoteItem(
+                            title = "Channel-Specific Update Controls",
+                            tag = "Improvement",
+                            description = "Moved GitHub-only update controls (pre-release toggle, direct APK download, SHA-256 verification badge, and install permission prompt) into the github flavor while keeping tappable Google Play and GitHub Releases fallback links on the About screen in both flavors."
+                        ),
+                        ReleaseNoteItem(
+                            title = "Strict GitHub Release Asset Matching",
+                            tag = "Security",
+                            description = "Updated the GitHub updater to strictly select release assets matching Sonder-v<VERSION_NAME>-<VERSION_CODE>-github.apk (prefix \"Sonder-v\", suffix \"-github.apk\") while preserving SHA-256 verification before install."
+                        )
+                    )
+                ),
+                ReleaseNoteSection(
+                    title = "Maintenance",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "Version Increment & Guardrails",
+                            tag = "Maintenance",
+                            description = "Updated version to 0.1.2 (versionCode 19), scoped Google Play Core update dependencies to the play flavor, and added BUILDING.md documenting flavor isolation and GitHub Actions release builds."
+                        )
+                    )
+                )
+            )
+        ),
+        ReleaseNotesEntry(
             versionName = "0.1.1",
             versionCode = 18,
             summary = "Polishes the Beta visual experience with three fixes: full UI Style & appearance consistency for the Journal New Entry / Add Entry buttons and dialogs, restored ambient backdrops and theme backgrounds across Journal Day Detail and all three journal editors, and a true edge-to-edge layout removing static rectangular bars at the top and bottom of every screen.",
