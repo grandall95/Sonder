@@ -29,24 +29,32 @@ jobs:
       - name: Decode keystore
         run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/my-upload-key.jks"
 
-      - name: Build release APK and AAB
+      - name: Build flavored release APK and AAB
         env:
           KEYSTORE_PATH: ${{ runner.temp }}/my-upload-key.jks
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: ./gradlew assembleRelease bundleRelease
+        run: ./gradlew assembleGithubRelease bundlePlayRelease
+
+      - name: Rename outputs
+        run: |
+          META=app/build/outputs/apk/github/release/output-metadata.json
+          VN=$(jq -r '.elements[0].versionName' "$META")
+          VC=$(jq -r '.elements[0].versionCode' "$META")
+          mkdir -p dist
+          cp app/build/outputs/apk/github/release/app-github-release.apk "dist/Sonder-v${VN}-${VC}-github.apk"
+          cp app/build/outputs/bundle/play/release/app-play-release.aab "dist/Sonder-v${VN}-${VC}-play.aab"
+          ls -la dist
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
           name: sonder-release-${{ github.ref_name }}
-          path: |
-            app/build/outputs/apk/release/*.apk
-            app/build/outputs/bundle/release/*.aab
+          path: dist/*
           if-no-files-found: error
 
       - name: Attach APK to the release
         if: github.event_name == 'release'
         uses: softprops/action-gh-release@v2
         with:
-          files: app/build/outputs/apk/release/*.apk
+          files: dist/*-github.apk
