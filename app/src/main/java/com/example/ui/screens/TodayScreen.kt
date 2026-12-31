@@ -57,6 +57,10 @@ import com.example.ui.components.MarkdownText
 import com.example.ui.components.SmileyFaceBadge
 import com.example.ui.theme.LocalActiveHolidayTheme
 import androidx.compose.material.icons.outlined.Celebration
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import com.example.ui.components.SonderFloatingNavBottomClearance
@@ -81,6 +85,8 @@ fun TodayScreen(
     modifier: Modifier = Modifier
 ) {
     val metrics = LocalUiStyleMetrics.current
+    val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val greeting = remember {
         when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
             in 5..11 -> "Good morning"
@@ -102,8 +108,8 @@ fun TodayScreen(
             contentPadding = PaddingValues(
                 start = 20.dp,
                 end = 20.dp,
-                top = if (metrics.useGenerousHeader) 28.dp else 20.dp,
-                bottom = SonderFloatingNavBottomClearance
+                top = statusTop + if (metrics.useGenerousHeader) 28.dp else 20.dp,
+                bottom = navBottom + SonderFloatingNavBottomClearance
             ),
             verticalArrangement = Arrangement.spacedBy(metrics.sectionSpacing)
         ) {

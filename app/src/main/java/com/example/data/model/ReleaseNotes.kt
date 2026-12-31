@@ -25,6 +25,13 @@ data class ReleaseNotesEntry(
  */
 object ReleaseNotesRegistry {
 
+    const val GOOGLE_PLAY_V011_BETA_NOTES: String =
+        "What's New in Sonder 0.1.1 (Beta):\n" +
+            "• Journal New Entry Styling: New Entry / Add Entry buttons, New Entry dialog, Date Picker & Delete dialog now match Material 3, OneUI, Frosted & Liquid Glass.\n" +
+            "• Journal Background Fix: Fixed black backgrounds in Day Detail & journal editors so your UI style, palette & ambient glow stay intact.\n" +
+            "• Fluid Edge-to-Edge: Removed static top/bottom system bar strips, synced icon contrast & fixed Onboarding insets.\n" +
+            "• Version 0.1.1 (18)."
+
     const val GOOGLE_PLAY_V010_BETA_NOTES: String =
         "What's New in Sonder 0.1.0 (Beta):\n" +
             "• First-Install Onboarding: 8-step setup for personalization, theme, UI style, AI (Off/Nano/BYOK keys), reminders, backups & App Lock. Re-run anytime in About.\n" +
@@ -94,6 +101,43 @@ object ReleaseNotesRegistry {
             "• Release Notes: First-launch popup, About section row, and tappable Settings footer."
 
     val allVersions: List<ReleaseNotesEntry> = listOf(
+        ReleaseNotesEntry(
+            versionName = "0.1.1",
+            versionCode = 18,
+            summary = "Polishes the Beta visual experience with three fixes: full UI Style & appearance consistency for the Journal New Entry / Add Entry buttons and dialogs, restored ambient backdrops and theme backgrounds across Journal Day Detail and all three journal editors, and a true edge-to-edge layout removing static rectangular bars at the top and bottom of every screen.",
+            sections = listOf(
+                ReleaseNoteSection(
+                    title = "Visual Fixes",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "Journal New Entry UI Style Consistency",
+                            tag = "Fix",
+                            description = "Rebuilt the Journal New Entry and Add Entry floating action buttons and updated the New Entry dialog, nested Date Picker, and Delete Entry confirmation dialog to fully reflect and retain your active UI Style and appearance settings across Material 3, OneUI, Frosted Glass, and Liquid Glass (including Light, Dark, True Black AMOLED, palettes, Holiday Themes, and Battery Saver)."
+                        ),
+                        ReleaseNoteItem(
+                            title = "Journal Day Detail & Editor Background Fix",
+                            tag = "Fix",
+                            description = "Fixed an issue where opening a day with entries or creating a new journal entry showed a flat black background instead of your active UI Style and appearance settings. Day Detail and all three editors (Conversational, Open-Ended, and Prompt-Based) now share Sonder's backdrop host so Glass ambient meshes and Material 3 / OneUI theme backgrounds stay seamless—while preventing Archive bleed-through during Predictive Back."
+                        ),
+                        ReleaseNoteItem(
+                            title = "Fluid Edge-to-Edge System Bars & Insets",
+                            tag = "Fix",
+                            description = "Removed the static rectangular strips at the very top and bottom of the screen by configuring fully transparent edge-to-edge system bars, disabling OS contrast scrims, dynamically syncing status/navigation bar icon contrast to Sonder's in-app Light/Dark theme, and letting scrolling content flow fluidly behind both bars across tabs, overlays, and journal editors. Also fixed double system-bar padding in Onboarding and added navigation-bar/IME insets to overlay snackbars."
+                        )
+                    )
+                ),
+                ReleaseNoteSection(
+                    title = "Maintenance",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "Version Increment",
+                            tag = "Maintenance",
+                            description = "Updated version to 0.1.1 (versionCode 18). No new external dependencies were added."
+                        )
+                    )
+                )
+            )
+        ),
         ReleaseNotesEntry(
             versionName = "0.1.0",
             versionCode = 17,

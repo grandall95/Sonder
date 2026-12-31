@@ -57,6 +57,10 @@ import com.example.ui.components.FrequencyBarList
 import com.example.ui.components.MarkdownText
 import com.example.ui.components.MoodAndTemperatureChart
 import java.time.LocalDate
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import com.example.ui.components.SonderFloatingNavBottomClearance
@@ -77,6 +81,8 @@ fun InsightsScreen(
     modifier: Modifier = Modifier
 ) {
     val metrics = LocalUiStyleMetrics.current
+    val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val cutoffKey = remember(state.trendWindowDays) {
         LocalDate.now().minusDays((state.trendWindowDays - 1).toLong())
             .format(DateTimeFormatter.ISO_LOCAL_DATE)
@@ -138,8 +144,8 @@ fun InsightsScreen(
             contentPadding = PaddingValues(
                 start = 20.dp,
                 end = 20.dp,
-                top = if (metrics.useGenerousHeader) 28.dp else 20.dp,
-                bottom = SonderFloatingNavBottomClearance
+                top = statusTop + if (metrics.useGenerousHeader) 28.dp else 20.dp,
+                bottom = navBottom + SonderFloatingNavBottomClearance
             ),
             verticalArrangement = Arrangement.spacedBy(metrics.sectionSpacing)
         ) {

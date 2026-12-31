@@ -9,9 +9,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -92,6 +95,7 @@ fun AssessmentScreen(
 
     SonderGlassBackdropHost(modifier = Modifier.fillMaxSize()) {
         Scaffold(
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
             containerColor = if (isGlass) Color.Transparent else MaterialTheme.colorScheme.background,
             contentColor = MaterialTheme.colorScheme.onBackground,
             topBar = {
@@ -132,10 +136,11 @@ fun AssessmentScreen(
                 )
             }
         ) { innerPadding ->
+        val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
+                .padding(top = innerPadding.calculateTopPadding()),
             contentAlignment = Alignment.TopCenter
         ) {
             val result = completedResult
@@ -143,6 +148,7 @@ fun AssessmentScreen(
                 AssessmentResultView(
                     assessment = result,
                     previous = previousAssessment,
+                    navBottomPadding = navBottom,
                     onOpenResources = onOpenResources,
                     onDone = onDone
                 )
@@ -151,7 +157,12 @@ fun AssessmentScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .widthIn(max = 680.dp),
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
+                    contentPadding = PaddingValues(
+                        start = 20.dp,
+                        end = 20.dp,
+                        top = 14.dp,
+                        bottom = navBottom + 20.dp
+                    ),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     item {
@@ -322,6 +333,7 @@ private fun QuestionCard(
 private fun AssessmentResultView(
     assessment: WellnessAssessment,
     previous: WellnessAssessment?,
+    navBottomPadding: androidx.compose.ui.unit.Dp,
     onOpenResources: () -> Unit,
     onDone: () -> Unit
 ) {
@@ -334,7 +346,12 @@ private fun AssessmentResultView(
         modifier = Modifier
             .fillMaxSize()
             .widthIn(max = 680.dp),
-        contentPadding = PaddingValues(20.dp),
+        contentPadding = PaddingValues(
+            start = 20.dp,
+            end = 20.dp,
+            top = 20.dp,
+            bottom = navBottomPadding + 20.dp
+        ),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
