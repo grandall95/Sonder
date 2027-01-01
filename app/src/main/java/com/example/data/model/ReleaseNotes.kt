@@ -25,7 +25,7 @@ data class ReleaseNotesEntry(
  */
 object ReleaseNotesRegistry {
 
-    const val GOOGLE_PLAY_V013_NOTES: String = ChannelReleaseNotes.GOOGLE_PLAY_V013_NOTES
+    const val GOOGLE_PLAY_V013_BETA_NOTES: String = ChannelReleaseNotes.GOOGLE_PLAY_V013_BETA_NOTES
 
     const val GOOGLE_PLAY_V011_BETA_NOTES: String =
         "What's New in Sonder 0.1.1 (Beta):\n" +

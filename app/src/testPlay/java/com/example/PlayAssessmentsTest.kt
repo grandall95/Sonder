@@ -55,15 +55,17 @@ class PlayAssessmentsTest {
                 LocalPatternSnapshot(
                     rangeLabel = "Last 7 Days",
                     totalCheckIns = 0,
-                    totalDailyLogs = 0,
+                    totalDailyEntries = 0,
                     averageMood = null,
                     averageTemp = null,
-                    highIntensityCount = 0,
-                    topFeelings = emptyList(),
                     moodLifters = emptyList(),
                     energyDrains = emptyList(),
+                    topFeelings = emptyList(),
+                    topFactors = emptyList(),
                     mixedEmotionPairs = emptyList(),
                     timeOfDayInsight = null,
+                    highIntensityCount = 0,
+                    lowEnergyCount = 0,
                     latestPhq9 = null,
                     previousPhq9 = null,
                     latestGad7 = null,
@@ -98,7 +100,7 @@ class PlayAssessmentsTest {
     fun playReleaseNotesContainZeroClinicalScreeningTerms() {
         val forbidden = Regex("phq|gad|assessment|screening|questionnaire", RegexOption.IGNORE_CASE)
         val playStrings = buildList {
-            add(ReleaseNotesRegistry.GOOGLE_PLAY_V013_NOTES)
+            add(ReleaseNotesRegistry.GOOGLE_PLAY_V013_BETA_NOTES)
             add(ReleaseNotesRegistry.GOOGLE_PLAY_V011_BETA_NOTES)
             add(ReleaseNotesRegistry.GOOGLE_PLAY_V010_BETA_NOTES)
             add(ReleaseNotesRegistry.GOOGLE_PLAY_V016_NOTES)

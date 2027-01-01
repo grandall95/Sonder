@@ -66,7 +66,7 @@ data class LocalPatternSnapshot(
         if (!timeOfDayInsight.isNullOrBlank()) {
             appendLine("- Time-of-day rhythm: $timeOfDayInsight")
         }
-        val assessmentLines = com.example.data.assessments.Assessments.buildSnapshotPromptLines(this)
+        val assessmentLines = com.example.data.assessments.Assessments.buildSnapshotPromptLines(this@LocalPatternSnapshot)
         if (assessmentLines.isNotBlank()) {
             append(assessmentLines)
         }

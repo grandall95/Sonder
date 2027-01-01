@@ -1,7 +1,7 @@
 package com.example.data.model
 
 internal object ChannelReleaseNotes {
-    const val GOOGLE_PLAY_V013_NOTES: String =
+    const val GOOGLE_PLAY_V013_BETA_NOTES: String =
         "What's New in Sonder 0.1.3 (Beta):\n" +
             "• Channel Split: Moved PHQ-9 & GAD-7 check-ins strictly to the GitHub Releases build. The Google Play build now focuses purely on journaling and mood tracking.\n" +
             "• GitHub Unchanged: Full check-ins, reminders, exports, and history remain intact on GitHub Releases.\n" +

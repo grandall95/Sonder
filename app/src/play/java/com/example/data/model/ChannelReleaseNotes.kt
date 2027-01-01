@@ -1,7 +1,7 @@
 package com.example.data.model
 
 internal object ChannelReleaseNotes {
-    const val GOOGLE_PLAY_V013_NOTES: String =
+    const val GOOGLE_PLAY_V013_BETA_NOTES: String =
         "What's New in Sonder 0.1.3 (Beta):\n" +
             "• Focused Google Play Build: Streamlined Sonder on Google Play to focus purely on daily mood check-ins, journaling, charts, AI reflections, and crisis resources.\n" +
             "• Channel Split: Features outside journaling and mood tracking now live solely in the separate GitHub Releases edition.\n" +

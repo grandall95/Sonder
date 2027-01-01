@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.example.R
 import com.example.data.model.AssessmentType
+import com.example.data.model.AutoBackupSettings
 import com.example.data.model.AutoExportSettings
 import com.example.data.model.ExportContentType
 import com.example.data.model.ScreeningReminderSchedule
@@ -97,7 +98,7 @@ internal fun ChannelOnboardingScreeningExportCard(
 internal fun channelOnboardingJournalShortcut(
     journalCfg: AutoExportSettings,
     screeningsCfg: AutoExportSettings,
-    auto: AutoExportSettings
+    auto: AutoBackupSettings
 ): Triple<String, String, String>? = null
 
 @Composable

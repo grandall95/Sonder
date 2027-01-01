@@ -2804,7 +2804,7 @@ private fun ReminderToggleRow(
     }
 }
 
-private fun formatReminderTime(hour: Int, minute: Int): String {
+internal fun formatReminderTime(hour: Int, minute: Int): String {
     val amPm = if (hour < 12) "AM" else "PM"
     val h12 = when {
         hour == 0 -> 12
