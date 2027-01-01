@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="play_store_assets/app_icon_512x512.png" width="120" alt="Sonder app icon">
+  <img src="repo_assets/app_icon_512x512.png" width="120" alt="Sonder app icon">
 </p>
 
 <h1 align="center">Sonder</h1>
@@ -7,7 +7,16 @@
 <p align="center"><em>Your space to feel, reflect, and grow.</em></p>
 
 <p align="center">
-  <img src="play_store_assets/feature_graphic_1024x500.png" alt="Sonder feature graphic">
+  <a href="https://github.com/grandall95/Sonder/releases"><img src="https://img.shields.io/github/v/release/grandall95/Sonder?include_prereleases&label=latest%20release" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPLv3-blue" alt="License: GPLv3"></a>
+</p>
+
+<p align="center">
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/grandall95/Sonder"><img src="repo_assets/badge_obtainium.png" height="48" alt="Add to Obtainium"></a>
+</p>
+
+<p align="center">
+  <img src="repo_assets/feature_graphic_1024x500.png" alt="Sonder feature graphic">
 </p>
 
 Sonder is a clean, minimalist, **offline-first mood tracker and reflection journal** for Android. Human emotions are rarely just one word. You can feel grateful and exhausted, hopeful and restless, or calm yet unsettled all in the same afternoon. Sonder is designed to honor that complexity without clutter, accounts, or distractions.
@@ -29,11 +38,18 @@ Sonder is a clean, minimalist, **offline-first mood tracker and reflection journ
 
 ## Screenshots
 
-See [`play_store_assets/screenshots/`](play_store_assets/screenshots/).
+<p align="center">
+  <img src="repo_assets/Screenshot_20270101_082752_Sonder.png" width="180" alt="Sonder screenshot">
+  <img src="repo_assets/Screenshot_20270101_082835_Sonder.png" width="180" alt="Sonder screenshot">
+  <img src="repo_assets/Screenshot_20270101_082850_Sonder.png" width="180" alt="Sonder screenshot">
+  <img src="repo_assets/Screenshot_20270101_082855_Sonder.png" width="180" alt="Sonder screenshot">
+</p>
+
+More in the [`repo_assets/`](repo_assets/) folder.
 
 ## Download
 
-Grab the latest APK from [**GitHub Releases**](https://github.com/grandall95/Sonder/releases). Release files are named:
+Grab the latest APK from [**GitHub Releases**](https://github.com/grandall95/Sonder/releases), or tap the **Add to Obtainium** button above to install and auto-update through [Obtainium](https://github.com/ImranR98/Obtainium). Release files are named:
 
 ```
 Sonder-v[VERSION]-[BUILD]-[CHANNEL].apk
