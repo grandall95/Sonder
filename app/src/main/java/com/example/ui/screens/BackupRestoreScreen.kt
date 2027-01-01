@@ -122,7 +122,7 @@ fun BackupRestoreScreen(
         item {
             SettingsSectionCard(title = "What's on This Device") {
                 Text(
-                    text = "A Sonder backup captures all your temperature checks, end-of-day reflections, AI journal conversations, PHQ-9 & GAD-7 screenings, custom feelings/factors, themes, reminders, and AI model settings.",
+                    text = com.example.data.assessments.Assessments.backupDescriptionText(),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -136,7 +136,11 @@ fun BackupRestoreScreen(
                             style = MaterialTheme.typography.labelLarge
                         )
                         Text(
-                            text = "${state.allDailyEntries.size} daily log(s) · ${state.allAssessments.size} PHQ-9/GAD-7 screening(s) · ${state.customItems.size} custom item(s)",
+                            text = com.example.data.assessments.Assessments.backupLocalCountSummary(
+                                dailyCount = state.allDailyEntries.size,
+                                assessmentsCount = state.allAssessments.size,
+                                customCount = state.customItems.size
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -441,7 +445,7 @@ fun BackupRestoreScreen(
         item {
             SettingsSectionCard(title = "Restore from Backup") {
                 Text(
-                    text = "Move effortlessly to a new device by selecting a .sonderbackup file (or legacy .sonderkeys file). Restores your preferences, check-ins, journals, screenings, custom items, and API keys if included.",
+                    text = com.example.data.assessments.Assessments.backupRestoreDescriptionText(),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

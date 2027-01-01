@@ -66,20 +66,16 @@ data class LocalPatternSnapshot(
         if (!timeOfDayInsight.isNullOrBlank()) {
             appendLine("- Time-of-day rhythm: $timeOfDayInsight")
         }
-        latestPhq9?.let { phq ->
-            val delta = previousPhq9?.let { " (delta ${phq.totalScore - it.totalScore})" }.orEmpty()
-            appendLine("- Latest PHQ-9: ${phq.totalScore}/27 (${phq.severityBand})$delta")
-        }
-        latestGad7?.let { gad ->
-            val delta = previousGad7?.let { " (delta ${gad.totalScore - it.totalScore})" }.orEmpty()
-            appendLine("- Latest GAD-7: ${gad.totalScore}/21 (${gad.severityBand})$delta")
+        val assessmentLines = com.example.data.assessments.Assessments.buildSnapshotPromptLines(this@LocalPatternSnapshot)
+        if (assessmentLines.isNotBlank()) {
+            append(assessmentLines)
         }
     }.trim()
 }
 
 /**
  * Pure on-device statistical engine that extracts real mood-to-factor correlations,
- * time-of-day rhythms, mixed-emotion co-occurrences, and screening deltas from Room data.
+ * time-of-day rhythms, and mixed-emotion co-occurrences from Room data.
  */
 object LocalPatternAnalyzer {
 

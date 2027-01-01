@@ -65,7 +65,7 @@ import java.util.Date
 private const val DEVELOPER_WEBSITE_URL = "https://www.gagerandall.page/"
 private const val GITHUB_RELEASES_URL = "https://github.com/grandall95/Sonder/releases"
 
-private data class OpenSourceCredit(
+internal data class OpenSourceCredit(
     val name: String,
     val license: String,
     val description: String
@@ -106,13 +106,8 @@ private val openSourceCredits = listOf(
         name = "Fraunces & Plus Jakarta Sans",
         license = "SIL Open Font License 1.1",
         description = "Open-source serif display and humanist sans-serif typography bundled locally."
-    ),
-    OpenSourceCredit(
-        name = "PHQ-9 & GAD-7 Screening Instruments",
-        license = "Public Domain",
-        description = "Developed by Drs. Robert L. Spitzer, Janet B.W. Williams, Kurt Kroenke, and colleagues. Used for personal self-reflection only."
     )
-)
+) + com.example.data.assessments.Assessments.extraCredits()
 
 @Composable
 fun AboutScreen(

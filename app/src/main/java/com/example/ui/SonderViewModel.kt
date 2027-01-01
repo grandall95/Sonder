@@ -301,16 +301,20 @@ data class SonderUiState(
         }
 
     val isPhq9Due: Boolean
-        get() = (daysSinceLastPhq9 == null) || (daysSinceLastPhq9!! >= 14)
+        get() = com.example.data.assessments.Assessments.isAvailable &&
+            ((daysSinceLastPhq9 == null) || (daysSinceLastPhq9!! >= 14))
 
     val isGad7Due: Boolean
-        get() = (daysSinceLastGad7 == null) || (daysSinceLastGad7!! >= 14)
+        get() = com.example.data.assessments.Assessments.isAvailable &&
+            ((daysSinceLastGad7 == null) || (daysSinceLastGad7!! >= 14))
 
     val configuredApiKeyCount: Int
         get() = preferences.customProviders.values.count { it.hasApiKey }
 
     val totalSavedRecordCount: Int
-        get() = allCheckIns.size + allDailyEntries.size + allJournalEntries.size + allAssessments.size + customItems.size
+        get() = allCheckIns.size + allDailyEntries.size + allJournalEntries.size +
+            com.example.data.assessments.Assessments.totalRecordCountAdjustment(allAssessments.size) +
+            customItems.size
 
     val activeCustomBadgeText: String
         get() {
@@ -459,7 +463,9 @@ class SonderViewModel(private val application: Application) : ViewModel() {
                 _uiState.update { prev ->
                     val shouldLockInitially = !prev.hasEvaluatedInitialLock && prefs.isAppLockEnabled
                     val nextJournalCount = prev.allJournalEntries.size
-                    val totalExistingRecords = checkIns.size + entries.size + assessments.size + nextJournalCount
+                    val totalExistingRecords = checkIns.size + entries.size +
+                        com.example.data.assessments.Assessments.totalRecordCountAdjustment(assessments.size) +
+                        nextJournalCount
                     val shouldShowOnboarding = if (!prev.hasEvaluatedOnboarding) {
                         OnboardingEligibility.shouldAutoShow(
                             onboardingCompleted = prefs.onboardingCompleted,
@@ -1293,7 +1299,7 @@ class SonderViewModel(private val application: Application) : ViewModel() {
         val recentPattern = LocalPatternAnalyzer.analyze(
             checkIns = state.allCheckIns.filter { it.dateKey >= cutoff14 },
             dailyEntries = state.allDailyEntries.filter { it.dateKey >= cutoff14 },
-            assessments = state.allAssessments.take(4),
+            assessments = if (com.example.data.assessments.Assessments.isAvailable) state.allAssessments.take(4) else emptyList(),
             rangeLabel = "Last 14 Days"
         )
         val offlineMemory = prefsRepository.getOfflineMemory()
@@ -1672,7 +1678,7 @@ class SonderViewModel(private val application: Application) : ViewModel() {
         }
     }
 
-    // --- Assessments (PHQ-9 & GAD-7) ---
+    // --- Assessments ---
 
     fun saveAssessment(
         type: AssessmentType,
@@ -1680,6 +1686,7 @@ class SonderViewModel(private val application: Application) : ViewModel() {
         difficultyAnswer: Int?,
         onSaved: (WellnessAssessment) -> Unit
     ) {
+        if (!com.example.data.assessments.Assessments.isAvailable) return
         viewModelScope.launch {
             val saved = repository.saveAssessment(
                 type = type,
@@ -1707,9 +1714,14 @@ class SonderViewModel(private val application: Application) : ViewModel() {
         val cutoffKey = LocalDate.now().minusDays((days - 1).toLong()).format(DateTimeFormatter.ISO_LOCAL_DATE)
         val windowCheckIns = state.allCheckIns.filter { it.dateKey >= cutoffKey }
         val windowEntries = state.allDailyEntries.filter { it.dateKey >= cutoffKey }
+        val assessmentsForAnalysis = if (com.example.data.assessments.Assessments.isAvailable) {
+            state.allAssessments
+        } else {
+            emptyList()
+        }
 
-        if (windowCheckIns.isEmpty() && windowEntries.isEmpty() && state.allAssessments.isEmpty()) {
-            showMessage("Log a check-in or screening first so Sonder can analyze your trends.")
+        if (windowCheckIns.isEmpty() && windowEntries.isEmpty() && assessmentsForAnalysis.isEmpty()) {
+            showMessage(com.example.data.assessments.Assessments.emptyTrendMessage())
             return
         }
 
@@ -1734,7 +1746,7 @@ class SonderViewModel(private val application: Application) : ViewModel() {
                     customModelRequest = customRequest,
                     checkIns = windowCheckIns,
                     dailyEntries = windowEntries,
-                    assessments = state.allAssessments.take(6),
+                    assessments = assessmentsForAnalysis.take(6),
                     rangeLabel = "Last $days Days",
                     offlineMemory = memory,
                     aiAssistantName = state.preferences.resolvedAiName,
@@ -2151,6 +2163,7 @@ class SonderViewModel(private val application: Application) : ViewModel() {
     }
 
     fun updateScreeningReminder(schedule: ScreeningReminderSchedule, showToast: Boolean = true) {
+        if (!com.example.data.assessments.Assessments.isAvailable) return
         viewModelScope.launch {
             val soundSettings = _uiState.value.preferences.notificationSoundSettings
             prefsRepository.saveScreeningReminder(schedule)
@@ -2162,9 +2175,9 @@ class SonderViewModel(private val application: Application) : ViewModel() {
             if (showToast) {
                 showMessage(
                     if (schedule.enabled) {
-                        "PHQ-9 & GAD-7 reminder updated · Next: ${schedule.formattedNextCheckIn()}"
+                        com.example.data.assessments.Assessments.screeningReminderUpdatedMessage(schedule.formattedNextCheckIn())
                     } else {
-                        "PHQ-9 & GAD-7 reminder paused."
+                        com.example.data.assessments.Assessments.screeningReminderPausedMessage()
                     }
                 )
             }
@@ -2320,7 +2333,7 @@ class SonderViewModel(private val application: Application) : ViewModel() {
         }
     }
 
-    // --- Export (Separated Journal & Moods vs. PHQ-9 & GAD-7; Local Save & Share; Optional AES-256 PDF Protection) ---
+    // --- Export (Local Save & Share; Optional AES-256 PDF Protection) ---
 
     suspend fun prepareExportFile(
         filter: ExportDateFilter,

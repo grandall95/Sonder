@@ -253,7 +253,7 @@ fun OnboardingScreen(
     val journalMissing = if (wantsJournalExportEnabled) {
         AutoSetupValidation.missingExportRequirements(prefs.journalAutoExportSettings, prefs.hasSavedPdfPassphrase)
     } else emptyList()
-    val screeningsMissing = if (wantsScreeningsExportEnabled) {
+    val screeningsMissing = if (com.example.data.assessments.Assessments.isAvailable && wantsScreeningsExportEnabled) {
         AutoSetupValidation.missingExportRequirements(prefs.screeningsAutoExportSettings, prefs.hasSavedPdfPassphrase)
     } else emptyList()
 
@@ -263,7 +263,7 @@ fun OnboardingScreen(
         journalMissing.isNotEmpty() ->
             "Finish Journal & Moods export setup (${journalMissing.joinToString(", ")}) or turn it off to continue."
         screeningsMissing.isNotEmpty() ->
-            "Finish PHQ-9 & GAD-7 export setup (${screeningsMissing.joinToString(", ")}) or turn it off to continue."
+            com.example.data.assessments.Assessments.onboardingMissingExportMessage(screeningsMissing)
         else -> null
     }
     val blockStep6Continue = currentStep == OnboardingStep.AUTO_BACKUPS && step6MissingHint != null
@@ -615,7 +615,7 @@ private fun WelcomeStepContent(isRerun: Boolean) {
                     text = if (isRerun) {
                         "Your current preferences are prefilled throughout this guide. Adjust anything you like—changes apply immediately, and you can close anytime."
                     } else {
-                        "Your emotional check-ins, journals, and PHQ-9/GAD-7 screenings live privately on your device with zero cloud sign-in or telemetry."
+                        com.example.data.assessments.Assessments.onboardingWelcomePrivacyText()
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -636,8 +636,7 @@ private fun WelcomeStepContent(isRerun: Boolean) {
                     modifier = Modifier.size(18.dp)
                 )
                 Text(
-                    text = stringResource(R.string.disclaimer_app_general) + " " +
-                        stringResource(R.string.disclaimer_screening_short),
+                    text = channelOnboardingWelcomeDisclaimerText(),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -658,7 +657,7 @@ private fun WelcomeStepContent(isRerun: Boolean) {
                     "Personalization (optional name & AI companion name)",
                     "Theme, color palette, and UI style",
                     "AI opt-in / opt-out (Gemini Nano or BYOK API keys)",
-                    "Check-in & screening reminders",
+                    com.example.data.assessments.Assessments.onboardingChecklistReminderLabel(),
                     "Automated backups, exports & optional App Lock"
                 ).forEach { line ->
                     Row(
@@ -1055,7 +1054,7 @@ private fun AiSetupStepContent(
         // AI Off Option
         AiChoiceCard(
             title = "Keep AI Off (Default)",
-            subtitle = "100% manual & offline. Open-Ended, Prompt-Based journaling, check-ins, charts, and screenings work fully without AI.",
+            subtitle = com.example.data.assessments.Assessments.onboardingAiOffSubtitle(),
             icon = Icons.Outlined.Block,
             selected = prefs.aiEngineMode == AiEngineMode.OFF,
             onClick = { onSelectAiMode(AiEngineMode.OFF) }
@@ -1466,26 +1465,14 @@ private fun RemindersStepContent(
             }
         )
 
-        OnboardingReminderCard(
-            title = "PHQ-9 & GAD-7 Check-Ins",
-            subtitle = "${prefs.screeningReminder.frequencyDisplayLabel()} at ${formatTime(prefs.screeningReminder.hour, prefs.screeningReminder.minute)}",
-            checked = prefs.screeningReminder.enabled,
-            enabled = !notificationsDenied,
-            switchTestTag = "onboarding_screening_reminder_switch",
-            onRowClick = {
-                if (notificationsDenied) onOpenNotificationSettings()
-                else editingTimeTarget = "screening"
-            },
-            onDisabledSwitchClick = onOpenNotificationSettings,
-            onCheckedChange = { enabled ->
-                if (enabled) {
-                    onRequestNotificationEnable {
-                        onUpdateScreeningReminder(prefs.screeningReminder.copy(enabled = true))
-                    }
-                } else {
-                    onUpdateScreeningReminder(prefs.screeningReminder.copy(enabled = false))
-                }
-            }
+        ChannelOnboardingScreeningReminderRow(
+            prefs = prefs,
+            notificationsDenied = notificationsDenied,
+            formattedTime = formatTime(prefs.screeningReminder.hour, prefs.screeningReminder.minute),
+            onOpenNotificationSettings = onOpenNotificationSettings,
+            onEditTime = { editingTimeTarget = "screening" },
+            onRequestNotificationEnable = onRequestNotificationEnable,
+            onUpdateScreeningReminder = onUpdateScreeningReminder
         )
 
         Text(
@@ -1528,7 +1515,7 @@ private fun RemindersStepContent(
 }
 
 @Composable
-private fun OnboardingReminderCard(
+internal fun OnboardingReminderCard(
     title: String,
     subtitle: String,
     checked: Boolean,
@@ -1785,12 +1772,7 @@ private fun AutoBackupsStepContent(
             if (auto.hasFolderSelected && auto.folderUriString != journalCfg.folderUriString) {
                 add(Triple("Use Backup Folder", auto.folderUriString, auto.folderDisplayName))
             }
-            if (screeningsCfg.hasFolderSelected &&
-                screeningsCfg.folderUriString != journalCfg.folderUriString &&
-                screeningsCfg.folderUriString != auto.folderUriString
-            ) {
-                add(Triple("Use PHQ-9 & GAD-7 Folder", screeningsCfg.folderUriString, screeningsCfg.folderDisplayName))
-            }
+            channelOnboardingJournalShortcut(journalCfg, screeningsCfg, auto)?.let { add(it) }
         }
         OnboardingAutoExportCard(
             title = "Automated Export: Journal & Moods",
@@ -1838,60 +1820,15 @@ private fun AutoBackupsStepContent(
             onCopyBackupPassphraseToPdf = onCopyBackupPassphraseToPdf
         )
 
-        // Card 3: Automated Export — PHQ-9 & GAD-7
-        val screeningsFolderShortcuts = buildList {
-            if (auto.hasFolderSelected && auto.folderUriString != screeningsCfg.folderUriString) {
-                add(Triple("Use Backup Folder", auto.folderUriString, auto.folderDisplayName))
-            }
-            if (journalCfg.hasFolderSelected &&
-                journalCfg.folderUriString != screeningsCfg.folderUriString &&
-                journalCfg.folderUriString != auto.folderUriString
-            ) {
-                add(Triple("Use Journal Folder", journalCfg.folderUriString, journalCfg.folderDisplayName))
-            }
-        }
-        OnboardingAutoExportCard(
-            title = "Automated Export: PHQ-9 & GAD-7",
-            defaultSubtitle = "Scheduled PDF or Markdown screening reports",
-            contentType = ExportContentType.SCREENINGS_ONLY,
-            settings = screeningsCfg,
-            wantsEnabled = wantsScreeningsExportEnabled,
-            expanded = screeningsExpanded,
-            onToggleExpanded = { screeningsExpanded = !screeningsExpanded },
-            hasSavedBackupPassphrase = hasBackupPassphrase,
-            hasSavedPdfPassphrase = hasPdfPassphrase,
-            folderShortcuts = screeningsFolderShortcuts,
-            onWantsEnabledChange = { enable ->
-                onWantsScreeningsExportEnabledChange(enable)
-                if (enable) {
-                    screeningsExpanded = true
-                    if (AutoSetupValidation.isExportReady(screeningsCfg, hasPdfPassphrase)) {
-                        onUpdateAutoExportSettings(
-                            ExportContentType.SCREENINGS_ONLY,
-                            screeningsCfg.copy(enabled = true)
-                        )
-                    }
-                } else {
-                    onUpdateAutoExportSettings(
-                        ExportContentType.SCREENINGS_ONLY,
-                        screeningsCfg.copy(enabled = false)
-                    )
-                }
-            },
-            onUpdateSettings = { candidate ->
-                val effective = if (wantsScreeningsExportEnabled &&
-                    AutoSetupValidation.isExportReady(candidate, hasPdfPassphrase)
-                ) {
-                    candidate.copy(enabled = true)
-                } else {
-                    candidate.copy(enabled = false)
-                }
-                onUpdateAutoExportSettings(ExportContentType.SCREENINGS_ONLY, effective)
-            },
-            onPickFolder = { onPickAutoExportFolder(ExportContentType.SCREENINGS_ONLY) },
-            onUseShortcutFolder = { uri, name ->
-                onUseSameAutoExportFolder(ExportContentType.SCREENINGS_ONLY, uri, name)
-            },
+        ChannelOnboardingScreeningExportCard(
+            prefs = prefs,
+            wantsScreeningsExportEnabled = wantsScreeningsExportEnabled,
+            onWantsScreeningsExportEnabledChange = onWantsScreeningsExportEnabledChange,
+            hasBackupPassphrase = hasBackupPassphrase,
+            hasPdfPassphrase = hasPdfPassphrase,
+            onUpdateAutoExportSettings = onUpdateAutoExportSettings,
+            onPickAutoExportFolder = onPickAutoExportFolder,
+            onUseSameAutoExportFolder = onUseSameAutoExportFolder,
             onRequestSetPdfPassphrase = onRequestSetPdfPassphrase,
             onCopyBackupPassphraseToPdf = onCopyBackupPassphraseToPdf
         )
@@ -1906,7 +1843,7 @@ private fun AutoBackupsStepContent(
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-private fun OnboardingAutoExportCard(
+internal fun OnboardingAutoExportCard(
     title: String,
     defaultSubtitle: String,
     contentType: ExportContentType,
@@ -2268,7 +2205,7 @@ private fun SummaryStepContent(state: SonderUiState) {
                 SummaryRow("Active Reminders", "${prefs.activeReminderCount} enabled")
                 SummaryRow("Automated Backups", prefs.autoBackupSettings.summaryLabel())
                 SummaryRow("Journal & Moods Export", prefs.journalAutoExportSettings.summaryLabel())
-                SummaryRow("PHQ-9 & GAD-7 Export", prefs.screeningsAutoExportSettings.summaryLabel())
+                ChannelOnboardingSummaryScreeningRow(prefs)
                 SummaryRow("App Lock", prefs.appLockMethod.label)
             }
         }
@@ -2291,7 +2228,7 @@ private fun SummaryStepContent(state: SonderUiState) {
 }
 
 @Composable
-private fun SummaryRow(label: String, value: String) {
+internal fun SummaryRow(label: String, value: String) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,

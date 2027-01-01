@@ -121,7 +121,6 @@ import com.example.data.model.AiModelLabelFormatter
 import com.example.data.model.AppLockMethod
 import com.example.data.model.AppThemeMode
 import com.example.data.model.AppUiStyle
-import com.example.data.model.AssessmentType
 import com.example.data.model.AutoExportSettings
 import com.example.data.model.ColorPaletteTheme
 import com.example.data.model.ExportContentType
@@ -140,7 +139,6 @@ import com.example.data.model.NotificationScheduleConfig
 import com.example.data.model.NotificationSoundSelection
 import com.example.data.model.PersonalizationFormatter
 import com.example.data.model.ReminderCategory
-import com.example.data.model.ScreeningReminderFrequency
 import com.example.data.model.ScreeningReminderSchedule
 import com.example.data.model.TemperatureReminderItem
 import com.example.data.reminder.NotificationPermissionStatus
@@ -593,7 +591,7 @@ fun AiEngineSettingsScreen(
                                 text = if (aiEnabled) {
                                     "On — powers Conversational journaling, daily takeaways, and AI trend analysis."
                                 } else {
-                                    "Off — AI features are disabled. Open-Ended and Prompt-Based journaling, check-ins, charts, and screenings remain fully active."
+                                    com.example.data.assessments.Assessments.aiOffSettingsSubtitle()
                                 },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1041,12 +1039,12 @@ fun ExportReportsSettingsScreen(
                 "$checks temp check${if (checks == 1) "" else "s"} · $entries journal entr${if (entries == 1) "y" else "ies"} · $days daily log${if (days == 1) "" else "s"}"
             }
             ExportContentType.SCREENINGS_ONLY -> {
-                val matching = state.allAssessments.filter {
-                    it.completedAtMillis in resolvedExportWindow.startMillis..resolvedExportWindow.endMillis
-                }
-                val phqCount = matching.count { it.type == AssessmentType.PHQ9 }
-                val gadCount = matching.count { it.type == AssessmentType.GAD7 }
-                "$phqCount PHQ-9 · $gadCount GAD-7 screening${if (matching.size == 1) "" else "s"}"
+                com.example.data.assessments.Assessments.exportMatchingSummary(
+                    type = ExportContentType.SCREENINGS_ONLY,
+                    assessments = state.allAssessments,
+                    startMillis = resolvedExportWindow.startMillis,
+                    endMillis = resolvedExportWindow.endMillis
+                )
             }
         }
     }
@@ -1059,29 +1057,27 @@ fun ExportReportsSettingsScreen(
         // 1. On-Demand Report Export Card
         item {
             SettingsSectionCard(title = "On-Demand Export") {
-                Text("Report Type", style = MaterialTheme.typography.labelLarge)
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    ExportContentType.entries.forEachIndexed { idx, contentType ->
-                        SegmentedButton(
-                            selected = exportContentType == contentType,
-                            onClick = { exportContentType = contentType },
-                            shape = SegmentedButtonDefaults.itemShape(
-                                index = idx,
-                                count = ExportContentType.entries.size
-                            ),
-                            label = { Text(contentType.label) },
-                            modifier = Modifier.testTag("export_content_${contentType.name.lowercase()}")
-                        )
+                val availableContentTypes = com.example.data.assessments.Assessments.availableExportContentTypes
+                if (availableContentTypes.size > 1) {
+                    Text("Report Type", style = MaterialTheme.typography.labelLarge)
+                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                        availableContentTypes.forEachIndexed { idx, contentType ->
+                            SegmentedButton(
+                                selected = exportContentType == contentType,
+                                onClick = { exportContentType = contentType },
+                                shape = SegmentedButtonDefaults.itemShape(
+                                    index = idx,
+                                    count = availableContentTypes.size
+                                ),
+                                label = { Text(contentType.label) },
+                                modifier = Modifier.testTag("export_content_${contentType.name.lowercase()}")
+                            )
+                        }
                     }
                 }
 
                 Text(
-                    text = when (exportContentType) {
-                        ExportContentType.JOURNAL_AND_MOODS ->
-                            "Exports your temperature checks, end-of-day moods, feelings, factors, and journal reflections (excludes PHQ-9/GAD-7 screenings)."
-                        ExportContentType.SCREENINGS_ONLY ->
-                            "Exports a PHQ-9 & GAD-7 screening report showing each test's exact 14-day prior reflection period, scores, severity band, and item responses."
-                    },
+                    text = com.example.data.assessments.Assessments.exportTypeDescription(exportContentType),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1313,8 +1309,12 @@ fun ExportReportsSettingsScreen(
                 contentType = ExportContentType.JOURNAL_AND_MOODS,
                 settings = prefs.journalAutoExportSettings,
                 hasSavedPdfPassphrase = prefs.hasSavedPdfPassphrase,
-                otherFolderUriString = prefs.screeningsAutoExportSettings.folderUriString,
-                otherFolderDisplayName = prefs.screeningsAutoExportSettings.folderDisplayName,
+                otherFolderUriString = if (com.example.data.assessments.Assessments.isAvailable) {
+                    prefs.screeningsAutoExportSettings.folderUriString
+                } else "",
+                otherFolderDisplayName = if (com.example.data.assessments.Assessments.isAvailable) {
+                    prefs.screeningsAutoExportSettings.folderDisplayName
+                } else "",
                 isBusy = state.isJournalAutoExporting,
                 onUpdateSettings = { updated ->
                     onUpdateAutoExportSettings(ExportContentType.JOURNAL_AND_MOODS, updated)
@@ -1338,36 +1338,25 @@ fun ExportReportsSettingsScreen(
             )
         }
 
-        // 4. Independent Automated Export: PHQ-9 & GAD-7
-        item {
-            AutoExportSectionCard(
-                contentType = ExportContentType.SCREENINGS_ONLY,
-                settings = prefs.screeningsAutoExportSettings,
-                hasSavedPdfPassphrase = prefs.hasSavedPdfPassphrase,
-                otherFolderUriString = prefs.journalAutoExportSettings.folderUriString,
-                otherFolderDisplayName = prefs.journalAutoExportSettings.folderDisplayName,
-                isBusy = state.isScreeningsAutoExporting,
-                onUpdateSettings = { updated ->
-                    onUpdateAutoExportSettings(ExportContentType.SCREENINGS_ONLY, updated)
-                },
-                onPickFolder = { onPickAutoExportFolder(ExportContentType.SCREENINGS_ONLY) },
-                onUseSameFolderAsOther = { uriStr, label ->
-                    onUseSameAutoExportFolder(ExportContentType.SCREENINGS_ONLY, uriStr, label)
-                },
-                onSetPdfPassphraseShortcut = {
-                    if (prefs.hasSavedPdfPassphrase) {
-                        verifyIdentityThen("Verify your identity before changing your saved PDF passphrase.") {
-                            pdfPassphraseDialogIntent = PdfPassphraseDialogIntent.SET_SAVED_PDF_PASSPHRASE
-                        }
-                    } else {
+        channelSettingsScreeningExportItem(
+            state = state,
+            prefs = prefs,
+            onUpdateAutoExportSettings = onUpdateAutoExportSettings,
+            onPickAutoExportFolder = onPickAutoExportFolder,
+            onUseSameAutoExportFolder = onUseSameAutoExportFolder,
+            onSetPdfPassphraseShortcut = {
+                if (prefs.hasSavedPdfPassphrase) {
+                    verifyIdentityThen("Verify your identity before changing your saved PDF passphrase.") {
                         pdfPassphraseDialogIntent = PdfPassphraseDialogIntent.SET_SAVED_PDF_PASSPHRASE
                     }
-                },
-                onRequestNotificationPermission = onRequestNotificationPermission,
-                onRunExportNow = { onRunAutoExportNow(ExportContentType.SCREENINGS_ONLY) },
-                onShowMessage = onShowMessage
-            )
-        }
+                } else {
+                    pdfPassphraseDialogIntent = PdfPassphraseDialogIntent.SET_SAVED_PDF_PASSPHRASE
+                }
+            },
+            onRequestNotificationPermission = onRequestNotificationPermission,
+            onRunAutoExportNow = onRunAutoExportNow,
+            onShowMessage = onShowMessage
+        )
     }
 
     if (showPdfChoiceDialog) {
@@ -1482,7 +1471,8 @@ fun ExportReportsSettingsScreen(
 
     if (showClearPdfPassphraseConfirm) {
         val journalProtected = prefs.journalAutoExportSettings.enabled && prefs.journalAutoExportSettings.isPdfProtectionActive
-        val screeningsProtected = prefs.screeningsAutoExportSettings.enabled && prefs.screeningsAutoExportSettings.isPdfProtectionActive
+        val screeningsProtected = com.example.data.assessments.Assessments.isAvailable &&
+            prefs.screeningsAutoExportSettings.enabled && prefs.screeningsAutoExportSettings.isPdfProtectionActive
         val anyProtected = journalProtected || screeningsProtected
         AlertDialog(
             onDismissRequest = { showClearPdfPassphraseConfirm = false },
@@ -2109,7 +2099,7 @@ private fun GlassSliderRow(
     }
 }
 
-// 4. Reminders Sub-Screen (Multiple Daily Temperature Checks + Combined Custom PHQ-9 & GAD-7 Schedule)
+// 4. Reminders Sub-Screen (Multiple Daily Temperature Checks & Evening Reflection)
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun RemindersSettingsScreen(
@@ -2372,289 +2362,15 @@ fun RemindersSettingsScreen(
             )
         }
 
-        // Card 3: Combined Custom PHQ-9 & GAD-7 Check-In Reminder
-        item {
-            SettingsSectionCard(title = "PHQ-9 & GAD-7 Check-Ins") {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .alpha(if (notificationsDenied) 0.48f else 1f)
-                        .let { mod ->
-                            if (notificationsDenied) mod.clickable { onOpenNotificationSettings() } else mod
-                        },
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(end = 12.dp)
-                    ) {
-                        Text(
-                            text = "Scheduled Screening Reminder",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Text(
-                            text = if (notificationsDenied) {
-                                "Notifications are off · Tap to open Android Settings."
-                            } else {
-                                "Combined reminder for your PHQ-9 & GAD-7 check-ins."
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    Box {
-                        Switch(
-                            checked = schedule.enabled,
-                            enabled = !notificationsDenied,
-                            onCheckedChange = { enabled ->
-                                onUpdateScreeningReminder(schedule.copy(enabled = enabled))
-                            },
-                            modifier = Modifier.testTag("screening_reminder_switch")
-                        )
-                        if (notificationsDenied) {
-                            Box(
-                                modifier = Modifier
-                                    .matchParentSize()
-                                    .clickable { onOpenNotificationSettings() }
-                            )
-                        }
-                    }
-                }
-
-                // Live Next Check-In Banner
-                SonderStyledSubCard(
-                    accented = schedule.enabled,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("screening_next_checkin_banner")
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.EventRepeat,
-                            contentDescription = null,
-                            tint = if (schedule.enabled) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                text = if (schedule.enabled) "Next Check-In" else "Schedule Paused",
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (schedule.enabled) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                }
-                            )
-                            Text(
-                                text = if (schedule.enabled) {
-                                    "${schedule.formattedNextCheckIn()} · ${schedule.frequencyDisplayLabel()}"
-                                } else {
-                                    "Turn on above to activate your ${schedule.frequencyDisplayLabel().lowercase(Locale.getDefault())} reminder."
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    }
-                }
-
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-
-                // Time & Start Date Controls
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .alpha(if (schedule.enabled) 1f else 0.58f),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        SonderStyledSubCard(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clickable { showScreeningTimePicker = true }
-                                .testTag("screening_reminder_time_button")
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(12.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Icon(
-                                        Icons.Outlined.Schedule,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Text(
-                                        text = "Time",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                Text(
-                                    text = formatReminderTime(schedule.hour, schedule.minute),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            }
-                        }
-
-                        SonderStyledSubCard(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clickable { showScreeningStartDatePicker = true }
-                                .testTag("screening_reminder_start_date_button")
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(12.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Icon(
-                                        Icons.Outlined.CalendarMonth,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Text(
-                                        text = "Start Date",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                Text(
-                                    text = startDatePretty,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            }
-                        }
-                    }
-
-                    // Frequency Selector
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(
-                            text = "Frequency",
-                            style = MaterialTheme.typography.labelLarge
-                        )
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            ScreeningReminderFrequency.entries.forEach { freq ->
-                                FilterChip(
-                                    selected = schedule.frequency == freq,
-                                    onClick = {
-                                        val defaultInterval = when (freq) {
-                                            ScreeningReminderFrequency.CUSTOM_DAYS ->
-                                                schedule.customIntervalValue.coerceIn(1, 365)
-                                            ScreeningReminderFrequency.CUSTOM_WEEKS ->
-                                                schedule.customIntervalValue.coerceIn(1, 52)
-                                            else -> schedule.customIntervalValue
-                                        }
-                                        onUpdateScreeningReminder(
-                                            schedule.copy(
-                                                frequency = freq,
-                                                customIntervalValue = defaultInterval
-                                            )
-                                        )
-                                    },
-                                    label = { Text(freq.label) },
-                                    modifier = Modifier.testTag("screening_freq_${freq.name.lowercase()}")
-                                )
-                            }
-                        }
-                    }
-
-                    // Custom Interval Stepper for Custom (Days) / Custom (Weeks)
-                    if (schedule.frequency == ScreeningReminderFrequency.CUSTOM_DAYS ||
-                        schedule.frequency == ScreeningReminderFrequency.CUSTOM_WEEKS
-                    ) {
-                        val isWeeks = schedule.frequency == ScreeningReminderFrequency.CUSTOM_WEEKS
-                        val maxVal = if (isWeeks) 52 else 365
-                        val currentVal = schedule.customIntervalValue.coerceIn(1, maxVal)
-                        val unitLabel = if (isWeeks) {
-                            if (currentVal == 1) "week" else "weeks"
-                        } else {
-                            if (currentVal == 1) "day" else "days"
-                        }
-                        SonderStyledSubCard(
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Column {
-                                    Text(
-                                        text = "Repeat Interval",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    Text(
-                                        text = "Every $currentVal $unitLabel",
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                }
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    IconButton(
-                                        onClick = {
-                                            val updated = (currentVal - 1).coerceAtLeast(1)
-                                            onUpdateScreeningReminder(schedule.copy(customIntervalValue = updated))
-                                        },
-                                        enabled = currentVal > 1,
-                                        modifier = Modifier.testTag("screening_interval_minus")
-                                    ) {
-                                        Icon(Icons.Default.Remove, contentDescription = "Decrease interval")
-                                    }
-                                    Text(
-                                        text = "$currentVal",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.SemiBold,
-                                        modifier = Modifier.padding(horizontal = 8.dp)
-                                    )
-                                    IconButton(
-                                        onClick = {
-                                            val updated = (currentVal + 1).coerceAtMost(maxVal)
-                                            onUpdateScreeningReminder(schedule.copy(customIntervalValue = updated))
-                                        },
-                                        enabled = currentVal < maxVal,
-                                        modifier = Modifier.testTag("screening_interval_plus")
-                                    ) {
-                                        Icon(Icons.Default.Add, contentDescription = "Increase interval")
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        channelSettingsScreeningReminderItem(
+            schedule = schedule,
+            startDatePretty = startDatePretty,
+            notificationsDenied = notificationsDenied,
+            onOpenNotificationSettings = onOpenNotificationSettings,
+            onUpdateScreeningReminder = onUpdateScreeningReminder,
+            onOpenTimePicker = { showScreeningTimePicker = true },
+            onOpenStartDatePicker = { showScreeningStartDatePicker = true }
+        )
     }
 
     // Add Temperature Reminder Dialog
@@ -2728,68 +2444,14 @@ fun RemindersSettingsScreen(
         )
     }
 
-    // Screening Reminder Time Picker
-    if (showScreeningTimePicker) {
-        val pickerState = rememberTimePickerState(
-            initialHour = schedule.hour,
-            initialMinute = schedule.minute
-        )
-        AlertDialog(
-            onDismissRequest = { showScreeningTimePicker = false },
-            title = { Text("PHQ-9 & GAD-7 Reminder Time") },
-            text = { TimePicker(state = pickerState) },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        onUpdateScreeningReminder(
-                            schedule.copy(
-                                hour = pickerState.hour,
-                                minute = pickerState.minute,
-                                enabled = true
-                            )
-                        )
-                        showScreeningTimePicker = false
-                    }
-                ) { Text("Save") }
-            },
-            dismissButton = {
-                TextButton(onClick = { showScreeningTimePicker = false }) { Text("Cancel") }
-            }
-        )
-    }
-
-    // Screening Reminder Start Date Picker
-    if (showScreeningStartDatePicker) {
-        val initialMillis = schedule.parsedStartDate()
-            .atStartOfDay(ZoneOffset.UTC)
-            .toInstant()
-            .toEpochMilli()
-        val datePickerState = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
-        DatePickerDialog(
-            onDismissRequest = { showScreeningStartDatePicker = false },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        datePickerState.selectedDateMillis?.let { millis ->
-                            val picked = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
-                            onUpdateScreeningReminder(
-                                schedule.copy(
-                                    startDateIso = picked.format(DateTimeFormatter.ISO_LOCAL_DATE),
-                                    enabled = true
-                                )
-                            )
-                        }
-                        showScreeningStartDatePicker = false
-                    }
-                ) { Text("Select") }
-            },
-            dismissButton = {
-                TextButton(onClick = { showScreeningStartDatePicker = false }) { Text("Cancel") }
-            }
-        ) {
-            DatePicker(state = datePickerState)
-        }
-    }
+    ChannelSettingsScreeningReminderPickers(
+        schedule = schedule,
+        showTimePicker = showScreeningTimePicker,
+        showStartDatePicker = showScreeningStartDatePicker,
+        onDismissTimePicker = { showScreeningTimePicker = false },
+        onDismissStartDatePicker = { showScreeningStartDatePicker = false },
+        onUpdateScreeningReminder = onUpdateScreeningReminder
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -3142,7 +2804,7 @@ private fun ReminderToggleRow(
     }
 }
 
-private fun formatReminderTime(hour: Int, minute: Int): String {
+internal fun formatReminderTime(hour: Int, minute: Int): String {
     val amPm = if (hour < 12) "AM" else "PM"
     val h12 = when {
         hour == 0 -> 12

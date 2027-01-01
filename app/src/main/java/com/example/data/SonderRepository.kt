@@ -11,7 +11,7 @@ import com.example.data.local.toDomain
 import com.example.data.local.toEntity
 import com.example.data.model.AiEngineSource
 import com.example.data.model.AiModelLabelFormatter
-import com.example.data.model.AssessmentQuestions
+import com.example.data.assessments.Assessments
 import com.example.data.model.AssessmentType
 import com.example.data.model.BackupRestoreConflictMode
 import com.example.data.model.CustomItem
@@ -258,7 +258,7 @@ class SonderRepository(context: Context) {
         difficultyAnswer: Int?
     ): WellnessAssessment {
         val total = answers.sum()
-        val band = AssessmentQuestions.severityBand(type, total)
+        val band = Assessments.severityBand(type, total)
         val assessment = WellnessAssessment(
             id = "${type.name.lowercase()}_${UUID.randomUUID().toString().replace("-", "").take(14)}",
             type = type,

@@ -131,7 +131,7 @@ fun SettingsScreen(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "Your check-ins, journals, and screenings stay privately on your phone with zero cloud sign-in.",
+                                text = com.example.data.assessments.Assessments.settingsPrivacySummary(),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -164,10 +164,10 @@ fun SettingsScreen(
                     }
                     SettingsSection.EXPORT_REPORTS -> {
                         icon = Icons.Outlined.Description
-                        val activeAutoExports = listOf(
-                            prefs.journalAutoExportSettings.enabled,
-                            prefs.screeningsAutoExportSettings.enabled
-                        ).count { it }
+                        val activeAutoExports = com.example.data.assessments.Assessments.activeAutoExportCount(
+                            journalAutoEnabled = prefs.journalAutoExportSettings.enabled,
+                            screeningsAutoEnabled = prefs.screeningsAutoExportSettings.enabled
+                        )
                         subtitle = if (activeAutoExports > 0) {
                             "PDF & Markdown · $activeAutoExports automated schedule${if (activeAutoExports == 1) "" else "s"} active"
                         } else {

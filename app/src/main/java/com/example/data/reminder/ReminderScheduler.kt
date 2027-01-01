@@ -32,7 +32,7 @@ object ReminderScheduler {
 
     private const val REQ_LEGACY_TEMP = 4101
     private const val REQ_EVENING = 4102
-    private const val REQ_SCREENING = 4103
+    internal const val REQ_SCREENING = 4103
     private const val TEMP_REQ_BASE = 4200
     private const val TEMP_REQ_SPAN = 800
 
@@ -43,7 +43,7 @@ object ReminderScheduler {
             "Check-In & Wellness Reminders",
             NotificationManager.IMPORTANCE_DEFAULT
         ).apply {
-            description = "Gentle reminders for emotional temperature checks, evening reflections, and PHQ-9/GAD-7 wellness check-ins."
+            description = com.example.data.assessments.Assessments.reminderNotificationChannelDescription()
         }
         manager.createNotificationChannel(channel)
     }
@@ -68,7 +68,7 @@ object ReminderScheduler {
     }
 
     fun ensureCategoryChannels(context: Context, soundSettings: NotificationSoundSettings) {
-        ReminderCategory.entries.forEach { category ->
+        com.example.data.assessments.Assessments.availableReminderCategories.forEach { category ->
             NotificationSoundManager.ensureChannelFor(context, category, soundSettings)
         }
     }
@@ -161,33 +161,17 @@ object ReminderScheduler {
         )
     }
 
-    /**
-     * Schedules the next upcoming combined PHQ-9 & GAD-7 check-in reminder using a one-shot
-     * Play-compliant inexact alarm (`setAndAllowWhileIdle`), chained on delivery by [ReminderReceiver].
-     */
     fun scheduleScreeningReminder(
         context: Context,
         schedule: ScreeningReminderSchedule,
         afterTime: LocalDateTime = LocalDateTime.now(),
         soundSettings: NotificationSoundSettings = NotificationSoundSettings()
     ) {
-        ensureNotificationChannel(context)
-        NotificationSoundManager.ensureChannelFor(context, ReminderCategory.SCREENING, soundSettings)
-        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        // Cancel both new and legacy screening pending intents first
-        alarmManager.cancel(buildPendingIntent(context, TYPE_BIWEEKLY, REQ_SCREENING))
-        val pendingIntent = buildPendingIntent(context, TYPE_SCREENING, REQ_SCREENING)
-
-        if (!schedule.enabled) {
-            alarmManager.cancel(pendingIntent)
-            return
-        }
-
-        val triggerMillis = schedule.nextOccurrenceMillis(now = afterTime)
-        alarmManager.setAndAllowWhileIdle(
-            AlarmManager.RTC_WAKEUP,
-            triggerMillis,
-            pendingIntent
+        com.example.data.assessments.Assessments.scheduleScreeningReminder(
+            context = context,
+            schedule = schedule,
+            afterTime = afterTime,
+            soundSettings = soundSettings
         )
     }
 
@@ -196,7 +180,7 @@ object ReminderScheduler {
         return TEMP_REQ_BASE + hash
     }
 
-    private fun buildPendingIntent(
+    internal fun buildPendingIntent(
         context: Context,
         type: String,
         requestCode: Int,

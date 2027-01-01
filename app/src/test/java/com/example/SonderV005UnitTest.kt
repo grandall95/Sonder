@@ -135,7 +135,10 @@ class SonderV005UnitTest {
             screeningReminder = ScreeningReminderSchedule(enabled = true)
         )
         assertFalse(prefsOff.isAiEnabled)
-        assertEquals(4, prefsOff.activeReminderCount)
+        assertEquals(
+            3 + com.example.data.assessments.Assessments.activeReminderCountAdjustment(true),
+            prefsOff.activeReminderCount
+        )
         assertFalse(AiEngineMode.selectableEngines.contains(AiEngineMode.OFF))
     }
 

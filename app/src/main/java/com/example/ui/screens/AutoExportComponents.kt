@@ -215,14 +215,8 @@ fun AutoExportSectionCard(
         ExportContentType.JOURNAL_AND_MOODS -> "journal"
         ExportContentType.SCREENINGS_ONLY -> "screenings"
     }
-    val cardTitle = when (contentType) {
-        ExportContentType.JOURNAL_AND_MOODS -> "Automated Export: Journal & Moods"
-        ExportContentType.SCREENINGS_ONLY -> "Automated Export: PHQ-9 & GAD-7"
-    }
-    val otherLabel = when (contentType) {
-        ExportContentType.JOURNAL_AND_MOODS -> "PHQ-9 & GAD-7"
-        ExportContentType.SCREENINGS_ONLY -> "Journal & Moods"
-    }
+    val cardTitle = com.example.data.assessments.Assessments.autoExportCardTitle(contentType)
+    val otherLabel = com.example.data.assessments.Assessments.autoExportOtherLabel(contentType)
     val canRunNow = settings.hasFolderSelected &&
         (!settings.isPdfProtectionActive || hasSavedPdfPassphrase)
 

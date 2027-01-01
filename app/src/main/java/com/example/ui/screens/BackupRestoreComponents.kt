@@ -845,7 +845,9 @@ fun BackupConflictModeDialog(
         SimpleDateFormat("MMMM d, yyyy · h:mm a", Locale.getDefault()).format(Date(header.createdAtMillis))
     }
     val totalRecords = header.checkInsCount + header.dailyEntriesCount +
-        header.journalEntriesCount + header.chatMessagesCount + header.assessmentsCount + header.customItemsCount
+        header.journalEntriesCount + header.chatMessagesCount +
+        com.example.data.assessments.Assessments.totalRecordCountAdjustment(header.assessmentsCount) +
+        header.customItemsCount
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -870,7 +872,14 @@ fun BackupConflictModeDialog(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
-                            text = "$totalRecords records (${header.checkInsCount} checks, ${header.journalEntriesCount} journal entries, ${header.dailyEntriesCount} daily logs, ${header.chatMessagesCount} messages, ${header.assessmentsCount} screenings)",
+                            text = com.example.data.assessments.Assessments.backupPreviewRecordBreakdown(
+                                totalRecords = totalRecords,
+                                checkInsCount = header.checkInsCount,
+                                journalEntriesCount = header.journalEntriesCount,
+                                dailyEntriesCount = header.dailyEntriesCount,
+                                chatMessagesCount = header.chatMessagesCount,
+                                assessmentsCount = header.assessmentsCount
+                            ),
                             style = MaterialTheme.typography.bodySmall
                         )
                         Text(

@@ -32,6 +32,10 @@ class ReminderReceiver : BroadcastReceiver() {
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
             PackageManager.PERMISSION_GRANTED
 
+        if (com.example.data.assessments.Assessments.shouldSkipNotification(type)) {
+            return
+        }
+
         val pendingResult = goAsync()
         val appContext = context.applicationContext
         CoroutineScope(Dispatchers.IO).launch {
@@ -59,8 +63,8 @@ class ReminderReceiver : BroadcastReceiver() {
                         )
                         ReminderScheduler.TYPE_SCREENING,
                         ReminderScheduler.TYPE_BIWEEKLY -> Triple(
-                            "PHQ-9 & GAD-7 wellness check-in",
-                            "Your scheduled PHQ-9 and GAD-7 check-in is ready whenever you have a few minutes.",
+                            com.example.data.assessments.Assessments.screeningNotificationTitle(),
+                            com.example.data.assessments.Assessments.screeningNotificationBody(),
                             9003
                         )
                         else -> {

@@ -21,9 +21,15 @@ enum class MoodSmiley(val level: Int, val label: String, val shortHint: String) 
     }
 }
 
-enum class AssessmentType(val label: String, val fullName: String, val maxScore: Int) {
-    PHQ9("PHQ-9", "Patient Health Questionnaire-9", 27),
-    GAD7("GAD-7", "Generalized Anxiety Disorder-7", 21);
+enum class AssessmentType(val maxScore: Int) {
+    PHQ9(27),
+    GAD7(21);
+
+    val label: String
+        get() = com.example.data.assessments.Assessments.labelFor(this)
+
+    val fullName: String
+        get() = com.example.data.assessments.Assessments.fullNameFor(this)
 
     companion object {
         fun fromName(raw: String): AssessmentType =
@@ -31,7 +37,7 @@ enum class AssessmentType(val label: String, val fullName: String, val maxScore:
     }
 }
 
-enum class AiEngineMode(val label: String, val description: String) {
+enum class AiEngineMode(val label: String, private val rawDescription: String) {
     AUTO_ON_DEVICE_FIRST(
         "Auto (On-Device First)",
         "Uses on-device Gemini Nano when supported and downloaded on your device. Requires Gemini Nano or a BYOK key."
@@ -51,8 +57,15 @@ enum class AiEngineMode(val label: String, val description: String) {
     ),
     OFF(
         "AI Disabled",
-        "Turns off all AI features. Open-Ended and Prompt-Based journaling, check-ins, charts, and screenings remain fully active."
+        ""
     );
+
+    val description: String
+        get() = if (this == OFF) {
+            com.example.data.assessments.Assessments.aiOffDescription()
+        } else {
+            rawDescription
+        }
 
     companion object {
         val selectableEngines: List<AiEngineMode> = listOf(
@@ -207,14 +220,8 @@ object PersonalizationFormatter {
         return if (clean.isBlank()) "$baseGreeting." else "$baseGreeting, $clean."
     }
 
-    fun formatInsightsSubtitle(userName: String?): String {
-        val clean = sanitizeUserName(userName)
-        return if (clean.isBlank()) {
-            "Mood trends, contributing factors, bi-weekly screenings & self-care."
-        } else {
-            "Mood trends, contributing factors, bi-weekly screenings & self-care for $clean."
-        }
-    }
+    fun formatInsightsSubtitle(userName: String?): String =
+        com.example.data.assessments.Assessments.insightsSubtitle(userName)
 }
 
 enum class CustomAiProvider(
@@ -499,15 +506,22 @@ enum class SettingsSection(val title: String) {
     ABOUT("About")
 }
 
-enum class OnboardingStep(val title: String, val subtitle: String) {
+enum class OnboardingStep(val title: String, private val rawSubtitle: String) {
     WELCOME("Welcome to Sonder", "Private, calm, on-device wellness reflection."),
     PERSONALIZATION("Personalization", "Optionally customize your name and AI companion."),
     APPEARANCE("Appearance", "Choose your theme, color palette, and UI style."),
     AI_SETUP("AI Reflection Engine", "Keep AI off or configure Gemini Nano / BYOK."),
-    REMINDERS("Reminders", "Set gentle check-in and screening reminders."),
+    REMINDERS("Reminders", ""),
     AUTO_BACKUPS("Backups & Exports", "Optionally configure local backups and scheduled reports."),
     APP_LOCK("App Lock & Privacy", "Protect your journal with biometrics or a passcode."),
-    SUMMARY("All Set", "Review your preferences before starting.")
+    SUMMARY("All Set", "Review your preferences before starting.");
+
+    val subtitle: String
+        get() = if (this == REMINDERS) {
+            com.example.data.assessments.Assessments.remindersSectionDescription()
+        } else {
+            rawSubtitle
+        }
 }
 
 object AutoSetupValidation {
@@ -959,9 +973,15 @@ enum class ExportFormat(val label: String, val mimeType: String, val extension: 
     }
 }
 
-enum class ExportContentType(val label: String, val reportTypeSlug: String) {
-    JOURNAL_AND_MOODS("Journal & Moods", "Journal_Moods"),
-    SCREENINGS_ONLY("PHQ-9 & GAD-7", "PHQ9_GAD7")
+enum class ExportContentType {
+    JOURNAL_AND_MOODS,
+    SCREENINGS_ONLY;
+
+    val label: String
+        get() = com.example.data.assessments.Assessments.exportTypeLabel(this)
+
+    val reportTypeSlug: String
+        get() = com.example.data.assessments.Assessments.exportTypeReportSlug(this)
 }
 
 enum class ExportPresetRange(val label: String) {
@@ -1147,7 +1167,7 @@ sealed interface ExportDateFilter {
 }
 
 /**
- * Computes the exact 14-day prior reflection range covered by a PHQ-9 or GAD-7 screening.
+ * Computes the 14-day prior reflection range for a stored record.
  * For example, taken on December 13, 2026 -> November 29, 2026 to December 13, 2026.
  */
 fun WellnessAssessment.screeningPeriodDates(zone: ZoneId = ZoneId.systemDefault()): Pair<LocalDate, LocalDate> {
@@ -1449,10 +1469,13 @@ data class NotificationScheduleConfig(
     }
 }
 
-enum class ReminderCategory(val label: String, val slug: String) {
-    TEMP_CHECK("Temperature Checks", "temp"),
-    EVENING("End-of-Day Reflection", "evening"),
-    SCREENING("PHQ-9 & GAD-7", "screening");
+enum class ReminderCategory(val slug: String) {
+    TEMP_CHECK("temp"),
+    EVENING("evening"),
+    SCREENING("screening");
+
+    val label: String
+        get() = com.example.data.assessments.Assessments.reminderCategoryLabel(this)
 
     companion object {
         fun fromName(raw: String?): ReminderCategory =
@@ -1729,7 +1752,7 @@ data class UserPreferences(
     val activeReminderCount: Int
         get() = tempReminders.count { it.enabled } +
             (if (eveningReminderEnabled) 1 else 0) +
-            (if (screeningReminder.enabled) 1 else 0)
+            com.example.data.assessments.Assessments.activeReminderCountAdjustment(screeningReminder.enabled)
 
     companion object {
         fun defaultCustomProviders(): Map<CustomAiProvider, CustomProviderConfig> =

@@ -1,0 +1,4 @@
+<resources>
+    <string name="disclaimer_non_diagnostic">PHQ-9 and GAD-7 are self-reflection screening tools and do not constitute a medical diagnosis. If you are experiencing distress or thoughts of self-harm, please reach out to a healthcare professional or call/text 988 (US) or local emergency services.</string>
+    <string name="disclaimer_screening_short">For personal reflection only — not a medical diagnosis.</string>
+</resources>

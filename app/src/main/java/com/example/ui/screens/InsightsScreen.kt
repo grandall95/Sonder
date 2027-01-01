@@ -49,9 +49,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.model.AssessmentType
 import com.example.data.model.TrendInsight
-import com.example.data.model.WellnessAssessment
 import com.example.ui.SonderUiState
-import com.example.ui.components.AssessmentTrendChart
 import com.example.ui.components.DailyMoodPoint
 import com.example.ui.components.FrequencyBarList
 import com.example.ui.components.MarkdownText
@@ -221,51 +219,10 @@ fun InsightsScreen(
                 }
             }
 
-            // Bi-Weekly PHQ-9 & GAD-7 Assessments Hub
-            item {
-                SectionCard(title = "Bi-Weekly Screenings (PHQ-9 & GAD-7)") {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            AssessmentStatusTile(
-                                type = AssessmentType.PHQ9,
-                                latest = state.latestPhq9,
-                                daysSince = state.daysSinceLastPhq9,
-                                isDue = state.isPhq9Due,
-                                onStart = { onStartAssessment(AssessmentType.PHQ9) },
-                                modifier = Modifier.weight(1f)
-                            )
-                            AssessmentStatusTile(
-                                type = AssessmentType.GAD7,
-                                latest = state.latestGad7,
-                                daysSince = state.daysSinceLastGad7,
-                                isDue = state.isGad7Due,
-                                onStart = { onStartAssessment(AssessmentType.GAD7) },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        AssessmentTrendChart(assessments = state.allAssessments)
-
-                        if (state.preferences.screeningReminder.enabled) {
-                            Text(
-                                text = "Next scheduled reminder: ${state.preferences.screeningReminder.formattedNextCheckIn()} (${state.preferences.screeningReminder.frequencyDisplayLabel()}).",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-
-                        Text(
-                            text = "PHQ-9 and GAD-7 screenings are for personal reflection and are not medical diagnoses.",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
+            channelInsightsAssessmentHubItem(
+                state = state,
+                onStartAssessment = onStartAssessment
+            )
 
             item { Spacer(modifier = Modifier.height(16.dp)) }
         }
@@ -342,7 +299,7 @@ private fun AiTrendInsightCard(
                                     currentInsight.factorConnections.forEach { appendLine("- $it") }
                                 }
                                 if (currentInsight.assessmentNote.isNotBlank()) {
-                                    appendLine("\nAssessment Note: ${currentInsight.assessmentNote}")
+                                    appendLine("\nReflection Note: ${currentInsight.assessmentNote}")
                                 }
                                 if (currentInsight.selfCareAdvice.isNotEmpty()) {
                                     appendLine("\nSelf-Care Suggestions:")
@@ -373,7 +330,7 @@ private fun AiTrendInsightCard(
 
             if (!aiEnabled) {
                 Text(
-                    text = "This feature relies on AI to synthesize patterns and self-care suggestions. Your mood charts, check-in frequencies, and PHQ-9/GAD-7 screenings continue to work normally without AI.",
+                    text = com.example.data.assessments.Assessments.insightsAiOffCopy(),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -400,7 +357,7 @@ private fun AiTrendInsightCard(
                 val insight = state.trendInsight
                 if (insight == null && state.trendError == null) {
                     Text(
-                        text = "Analyze your mood smileys, feelings, factors, and screenings from the last ${state.trendWindowDays} days to receive personalized self-care guidance.",
+                        text = com.example.data.assessments.Assessments.insightsAiPromptCopy(state.trendWindowDays),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -545,66 +502,7 @@ private fun InsightBulletSection(title: String, bullets: List<String>) {
 }
 
 @Composable
-private fun AssessmentStatusTile(
-    type: AssessmentType,
-    latest: WellnessAssessment?,
-    daysSince: Int?,
-    isDue: Boolean,
-    onStart: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    com.example.ui.theme.SonderStyledSubCard(
-        accented = isDue,
-        modifier = modifier
-    ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Text(
-                text = type.label,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
-            )
-            if (latest != null) {
-                Text(
-                    text = "${latest.totalScore}/${type.maxScore} · ${latest.severityBand}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                val nextDays = (14 - (daysSince ?: 0)).coerceAtLeast(0)
-                Text(
-                    text = if (isDue) "Due now" else "Next in $nextDays days",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            } else {
-                Text(
-                    text = "Not taken yet",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    text = "Due now",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-            Spacer(modifier = Modifier.height(2.dp))
-            FilledTonalButton(
-                onClick = onStart,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("insights_take_${type.name.lowercase()}_button")
-            ) {
-                Text(if (latest == null) "Begin" else "Retake")
-            }
-        }
-    }
-}
-
-@Composable
-private fun SectionCard(
+internal fun SectionCard(
     title: String,
     content: @Composable () -> Unit
 ) {
