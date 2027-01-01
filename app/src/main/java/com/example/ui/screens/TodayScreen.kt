@@ -181,16 +181,10 @@ fun TodayScreen(
                 }
             }
 
-            // Bi-Weekly PHQ-9 / GAD-7 Due Banner
-            if (state.isPhq9Due || state.isGad7Due) {
-                item {
-                    BiweeklyDueBanner(
-                        phq9Due = state.isPhq9Due,
-                        gad7Due = state.isGad7Due,
-                        onStartAssessment = onStartAssessment
-                    )
-                }
-            }
+            channelTodayAssessmentBannerItem(
+                state = state,
+                onStartAssessment = onStartAssessment
+            )
 
             // Primary Action Cards: Temperature Check + End-of-Day Reflection
             item {
@@ -366,71 +360,6 @@ fun TodayScreen(
             }
 
             item { Spacer(modifier = Modifier.height(16.dp)) }
-        }
-    }
-}
-
-@Composable
-private fun BiweeklyDueBanner(
-    phq9Due: Boolean,
-    gad7Due: Boolean,
-    onStartAssessment: (AssessmentType) -> Unit
-) {
-    SonderStyledCard(
-        accented = true,
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("biweekly_assessment_due_banner")
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Psychology,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.tertiary
-                )
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Bi-Weekly Wellness Check-In Due",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        text = "Track your two-week mood (PHQ-9) & anxiety (GAD-7) trends.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (phq9Due) {
-                    Button(
-                        onClick = { onStartAssessment(AssessmentType.PHQ9) },
-                        modifier = Modifier.testTag("banner_start_phq9_button")
-                    ) {
-                        Text("Take PHQ-9")
-                    }
-                }
-                if (gad7Due) {
-                    FilledTonalButton(
-                        onClick = { onStartAssessment(AssessmentType.GAD7) },
-                        modifier = Modifier.testTag("banner_start_gad7_button")
-                    ) {
-                        Text("Take GAD-7")
-                    }
-                }
-            }
-            Text(
-                text = androidx.compose.ui.res.stringResource(com.example.R.string.disclaimer_screening_short),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
         }
     }
 }

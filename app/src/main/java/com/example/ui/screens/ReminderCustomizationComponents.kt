@@ -425,7 +425,7 @@ internal fun NotificationSoundsCard(
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
-        ReminderCategory.entries.forEach { category ->
+        com.example.data.assessments.Assessments.availableReminderCategories.forEach { category ->
             val override = soundSettings.overrideFor(category)
             SoundTargetRow(
                 title = category.label,

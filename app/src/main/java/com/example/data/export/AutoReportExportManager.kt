@@ -304,6 +304,9 @@ class AutoReportExportWorker(
         val rawType = inputData.getString(KEY_CONTENT_TYPE).orEmpty()
         val contentType = ExportContentType.entries.firstOrNull { it.name == rawType }
             ?: return Result.failure()
+        if (!com.example.data.assessments.Assessments.shouldScheduleAutoExport(contentType)) {
+            return Result.success()
+        }
 
         return when (AutoReportExportEngine.runExport(applicationContext, contentType, requireEnabled = true)) {
             is AutoExportExecutionResult.Success,
@@ -333,7 +336,9 @@ object AutoReportExportScheduler {
     ) {
         val workManager = WorkManager.getInstance(context.applicationContext)
         val workName = workNameFor(contentType)
-        if (!settings.enabled || !settings.hasFolderSelected) {
+        if (!com.example.data.assessments.Assessments.shouldScheduleAutoExport(contentType) ||
+            !settings.enabled || !settings.hasFolderSelected
+        ) {
             workManager.cancelUniqueWork(workName)
             return
         }

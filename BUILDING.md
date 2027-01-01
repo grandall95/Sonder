@@ -18,6 +18,12 @@ Both flavors keep tappable fallback links to Google Play and GitHub Releases on 
 - Google Play Core update dependencies (`play-app-update`, `play-app-update-ktx`) are scoped to `playImplementation` only.
 - Releases are built by **GitHub Actions** (`.github/workflows/release-builds.yml`), **not** AI Studio Publish.
 
+## Clinical Assessments Isolation Guardrail
+
+- The **PHQ-9 and GAD-7 clinical screening instruments** (`AssessmentScreen.kt`, `AssessmentQuestions.kt`, `AssessmentTrendChart.kt`, `ScreeningsReportRenderer.kt`, assessment disclaimer strings in `app/src/github/res/values/strings_assessments.xml`, screening reminder UI & scheduling, automated screening exports, AI prompt assessment notes, About credit, and screening release notes) live **only** in the `github` flavor source set (`app/src/github/`).
+- **Why:** Google Play Console Requirements classifies apps offering standardized clinical screening instruments (`PHQ-9`, `GAD-7`) as medical / mental health apps requiring an organization developer account. Disclaimers and on-device storage do not change that classification. Because Sonder stays on a personal account, **never move PHQ-9/GAD-7 assessments or user-facing screening text back into `app/src/main/` or `app/src/play/`.**
+- Shared persistence identifiers (`assessments` Room table, DataStore keys, `.sonderbackup` JSON key, and enum names) stay inert in `app/src/main/` strictly for database stability and cross-channel backup compatibility. The `play` flavor never creates, schedules, displays, credits, exports, or sends assessment data to AI.
+
 ## Signing
 
 Release signing reads from environment variables (never commit keystores, passwords, or secrets):
@@ -34,18 +40,19 @@ The release workflow renames the GitHub APK before attaching it to a GitHub Rele
 Sonder-v<VERSION_NAME>-<VERSION_CODE>-github.apk
 ```
 
-For example: `Sonder-v0.1.2-19-github.apk`. The `github` flavor updater strictly matches assets with prefix `Sonder-v` and suffix `-github.apk` and verifies the SHA-256 digest before handing off to the Android installer.
+For example: `Sonder-v0.1.3-20-github.apk`. The `github` flavor updater strictly matches assets with prefix `Sonder-v` and suffix `-github.apk` and verifies the SHA-256 digest before handing off to the Android installer.
 
 ## Verification Checks
 
 Run unit tests for both flavors:
 
 ```bash
-./gradlew testGithubDebugUnitTest testPlayDebugUnitTest
+./gradlew testGithubUnitTest testPlayUnitTest
 ```
 
-After building release artifacts, verify:
+After building release artifacts (`assembleGithubRelease` and `assemblePlayRelease`), verify:
 
 1. `playRelease` merged manifest contains no `REQUEST_INSTALL_PACKAGES`.
 2. `githubRelease` merged manifest declares `REQUEST_INSTALL_PACKAGES`.
-3. `app-play-release.aab` contains no `GitHubUpdateClient`, `GitHubDownloadResult`, or `api.github.com` references.
+3. `app-play-release.aab` / `playRelease` contains no `GitHubUpdateClient`, `GitHubDownloadResult`, or `api.github.com` references.
+4. `app/src/main` and `app/src/play` contain no user-facing `PHQ`, `GAD`, `Assessment`, `screening`, or `questionnaire` references (only inert persistence identifiers and generic dictionary words may remain).

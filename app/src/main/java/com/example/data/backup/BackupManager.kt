@@ -41,7 +41,7 @@ data class BackupRestoreSummary(
 /**
  * Unified local Backup & Restore engine for Sonder v0.0.5:
  * - Exports all Room data (temperature checks, daily entries, multi-style journal entries,
- *   journal conversations, PHQ-9/GAD-7 screenings, custom items), all user preferences,
+ *   journal conversations, custom items), all user preferences,
  *   and (only if explicitly opted in) BYOK API keys.
  * - Supports both Unencrypted JSON and PBKDF2-HMAC-SHA256 + AES-256-GCM Encrypted backup files (.sonderbackup).
  * - Restores v2 (.sonderbackup), legacy v1 (.sonderbackup), and legacy .sonderkeys files seamlessly.

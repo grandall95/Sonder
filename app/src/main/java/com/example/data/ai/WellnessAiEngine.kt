@@ -642,13 +642,12 @@ class WellnessAiEngine {
                 val customLabel = AiModelLabelFormatter.simpleModelName(AiEngineSource.CUSTOM_BYOK, req.modelId)
                 val prompt = """
                     Analyze the user's emotional wellness history over $rangeLabel.${if (nameRule.isNotBlank()) "\n                    $nameRule" else ""}
-                    Connect specific feelings, emotional temperature shifts, computed factor-to-mood deltas, and any PHQ-9/GAD-7 scores into thoughtful, compassionate, non-diagnostic trend insights and fresh, realistic personalized self-care advice.
+                    Connect specific feelings, emotional temperature shifts, computed factor-to-mood deltas${com.example.data.assessments.Assessments.trendPromptIntroClause()} into thoughtful, compassionate, non-diagnostic trend insights and fresh, realistic personalized self-care advice.
                     Return strictly valid JSON with keys:
                     {
                       "overview": "2-3 sentence warm summary",
                       "emotionalPatterns": ["2 to 4 clear observations"],
-                      "factorConnections": ["2 to 4 factor observations"],
-                      "assessmentNote": "gentle non-diagnostic note on PHQ-9 / GAD-7 scores",
+                      "factorConnections": ["2 to 4 factor observations"],${com.example.data.assessments.Assessments.trendPromptSchemaNote()}
                       "selfCareAdvice": ["3 to 5 practical personalized self-care ideas"]
                     }
 
@@ -674,7 +673,9 @@ class WellnessAiEngine {
                         overview = parsedJson.optString("overview").trim().ifBlank { localFallback.overview },
                         emotionalPatterns = parsedJson.optJSONArray("emotionalPatterns").toStringList().ifEmpty { localFallback.emotionalPatterns },
                         factorConnections = parsedJson.optJSONArray("factorConnections").toStringList().ifEmpty { localFallback.factorConnections },
-                        assessmentNote = parsedJson.optString("assessmentNote").trim().ifBlank { localFallback.assessmentNote },
+                        assessmentNote = if (com.example.data.assessments.Assessments.isAvailable) {
+                            parsedJson.optString("assessmentNote").trim().ifBlank { localFallback.assessmentNote }
+                        } else "",
                         selfCareAdvice = parsedJson.optJSONArray("selfCareAdvice").toStringList().ifEmpty { localFallback.selfCareAdvice },
                         customModelLabel = customLabel,
                         promptUsed = "SYSTEM:\n$systemPrompt\n\nUSER PROMPT:\n$prompt",
@@ -809,11 +810,9 @@ class WellnessAiEngine {
                     )
                 }
             }
-            if (assessments.isNotEmpty()) {
-                appendLine("Bi-weekly PHQ-9 / GAD-7 screenings:")
-                assessments.take(6).forEach { a ->
-                    appendLine("- ${dateFmt.format(Date(a.completedAtMillis))}: ${a.type.label} = ${a.totalScore}/${a.type.maxScore} (${a.severityBand})")
-                }
+            val assessmentLines = com.example.data.assessments.Assessments.buildTrendPromptDataLines(assessments, dateFmt)
+            if (assessmentLines.isNotBlank()) {
+                append(assessmentLines)
             }
         }
     }

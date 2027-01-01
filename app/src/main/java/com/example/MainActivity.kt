@@ -104,7 +104,7 @@ import com.example.ui.screens.AboutScreen
 import com.example.ui.screens.AiEngineSettingsScreen
 import com.example.ui.screens.PersonalizationSettingsScreen
 import com.example.ui.screens.AppearanceSettingsScreen
-import com.example.ui.screens.AssessmentScreen
+import com.example.ui.screens.ChannelAssessmentOverlayContent
 import com.example.ui.screens.BackupConflictModeDialog
 import com.example.ui.screens.BackupRestoreScreen
 import com.example.ui.screens.CheckInMode
@@ -281,8 +281,7 @@ private fun SonderAppRoot(
                 activeOverlay = ActiveOverlay.CheckIn(CheckInMode.TEMPERATURE_CHECK)
             ReminderScheduler.TYPE_EVENING_CHECK ->
                 activeOverlay = ActiveOverlay.CheckIn(CheckInMode.END_OF_DAY)
-            ReminderScheduler.TYPE_SCREENING,
-            ReminderScheduler.TYPE_BIWEEKLY -> {
+            else -> if (com.example.data.assessments.Assessments.isScreeningReminderAction(action)) {
                 activeOverlay = ActiveOverlay.None
                 currentTab = SonderTab.INSIGHTS
             }
@@ -618,10 +617,7 @@ private fun SonderAppRoot(
                     "${context.packageName}.fileprovider",
                     cachedFile
                 )
-                val subject = when (contentType) {
-                    ExportContentType.JOURNAL_AND_MOODS -> "Sonder Journal & Moods Report"
-                    ExportContentType.SCREENINGS_ONLY -> "Sonder PHQ-9 & GAD-7 Screening Report"
-                }
+                val subject = com.example.data.assessments.Assessments.exportShareSubject(contentType)
                 val shareIntent = Intent(Intent.ACTION_SEND).apply {
                     type = prepared.mimeType
                     putExtra(Intent.EXTRA_STREAM, uri)
@@ -674,14 +670,9 @@ private fun SonderAppRoot(
             }
 
             is ActiveOverlay.Assessment -> {
-                val previous = if (overlay.type == AssessmentType.PHQ9) {
-                    state.latestPhq9
-                } else {
-                    state.latestGad7
-                }
-                AssessmentScreen(
+                ChannelAssessmentOverlayContent(
                     type = overlay.type,
-                    previousAssessment = previous,
+                    state = state,
                     onSubmit = { answers, diff, onSaved ->
                         viewModel.saveAssessment(overlay.type, answers, diff, onSaved)
                     },

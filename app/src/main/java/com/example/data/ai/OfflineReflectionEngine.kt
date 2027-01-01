@@ -306,37 +306,7 @@ object OfflineReflectionEngine {
             }
         }.take(4)
 
-        val assessmentNote = buildString {
-            val phq = snapshot.latestPhq9
-            val gad = snapshot.latestGad7
-            if (phq == null && gad == null) {
-                append("Complete your bi-weekly PHQ-9 and GAD-7 check-ins to track longer-term wellbeing trends alongside daily moods.")
-            } else {
-                phq?.let {
-                    val delta = snapshot.previousPhq9?.let { prev ->
-                        val d = it.totalScore - prev.totalScore
-                        when {
-                            d < 0 -> " (${-d} pts lower than last screening)"
-                            d > 0 -> " (+$d pts vs last screening)"
-                            else -> " (steady vs last screening)"
-                        }
-                    }.orEmpty()
-                    append("PHQ-9: ${it.totalScore}/27 (${it.severityBand})$delta. ")
-                }
-                gad?.let {
-                    val delta = snapshot.previousGad7?.let { prev ->
-                        val d = it.totalScore - prev.totalScore
-                        when {
-                            d < 0 -> " (${-d} pts lower than last screening)"
-                            d > 0 -> " (+$d pts vs last screening)"
-                            else -> " (steady vs last screening)"
-                        }
-                    }.orEmpty()
-                    append("GAD-7: ${it.totalScore}/21 (${it.severityBand})$delta. ")
-                }
-                append("Screenings are for personal reflection only and do not constitute a medical diagnosis.")
-            }
-        }.trim()
+        val assessmentNote = com.example.data.assessments.Assessments.buildLocalAssessmentNote(snapshot)
 
         // Pick 4 non-repeating self-care practices matched to detected needs
         val targetCategories = selectAdviceCategories(snapshot)

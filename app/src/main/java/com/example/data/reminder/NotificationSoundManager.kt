@@ -133,12 +133,12 @@ object NotificationSoundManager {
         val channelName = when (category) {
             ReminderCategory.TEMP_CHECK -> "Temperature Check Reminders"
             ReminderCategory.EVENING -> "End-of-Day Reflection Reminders"
-            ReminderCategory.SCREENING -> "PHQ-9 & GAD-7 Screening Reminders"
+            ReminderCategory.SCREENING -> com.example.data.assessments.Assessments.screeningChannelName()
         }
         val channelDesc = when (category) {
             ReminderCategory.TEMP_CHECK -> "Gentle reminders for emotional temperature check-ins."
             ReminderCategory.EVENING -> "Gentle reminders for your end-of-day reflection."
-            ReminderCategory.SCREENING -> "Scheduled reminders for PHQ-9 and GAD-7 check-ins."
+            ReminderCategory.SCREENING -> com.example.data.assessments.Assessments.screeningChannelDescription()
         }
 
         val soundUri = resolveSoundUri(context, effectiveSelection)

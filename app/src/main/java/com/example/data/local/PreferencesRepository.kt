@@ -77,7 +77,7 @@ class PreferencesRepository(private val context: Context) {
         val EVENING_REMINDER_ENABLED = booleanPreferencesKey("evening_reminder_enabled")
         val EVENING_REMINDER_HOUR = intPreferencesKey("evening_reminder_hour")
         val EVENING_REMINDER_MINUTE = intPreferencesKey("evening_reminder_minute")
-        // Legacy biweekly key + v0.0.5 combined PHQ-9 & GAD-7 custom schedule keys
+        // Legacy and custom schedule keys
         val BIWEEKLY_REMINDER_ENABLED = booleanPreferencesKey("biweekly_reminder_enabled")
         val SCREENING_REMINDER_ENABLED = booleanPreferencesKey("screening_reminder_enabled")
         val SCREENING_REMINDER_HOUR = intPreferencesKey("screening_reminder_hour")
@@ -223,7 +223,7 @@ class PreferencesRepository(private val context: Context) {
             )
         }
 
-        // Resolve combined PHQ-9 & GAD-7 schedule, migrating from legacy biweekly toggle if needed
+        // Resolve combined schedule, migrating from legacy toggle if needed
         val screeningEnabled = prefs[Keys.SCREENING_REMINDER_ENABLED]
             ?: prefs[Keys.BIWEEKLY_REMINDER_ENABLED]
             ?: false
@@ -848,7 +848,7 @@ class PreferencesRepository(private val context: Context) {
                 prefs[Keys.EVENING_REMINDER_MINUTE] = prefsObj.optInt("eveningReminderMinute", 30).coerceIn(0, 59)
             }
 
-            // Restore combined PHQ-9 & GAD-7 custom schedule (or fall back to v0.0.4 biweekly toggle)
+            // Restore combined schedule (or fall back to v0.0.4 toggle)
             val screeningObj = prefsObj.optJSONObject("screeningReminder")
             if (screeningObj != null) {
                 val en = screeningObj.optBoolean("enabled", true)

@@ -57,11 +57,11 @@ class SonderV016UnitTest {
         assertEquals("Good evening, Alex.", PersonalizationFormatter.formatGreeting("Good evening", "Alex"))
 
         assertEquals(
-            "Mood trends, contributing factors, bi-weekly screenings & self-care.",
+            com.example.data.assessments.Assessments.insightsSubtitle(""),
             PersonalizationFormatter.formatInsightsSubtitle("")
         )
         assertEquals(
-            "Mood trends, contributing factors, bi-weekly screenings & self-care for Alex.",
+            com.example.data.assessments.Assessments.insightsSubtitle("Alex"),
             PersonalizationFormatter.formatInsightsSubtitle("Alex")
         )
     }
@@ -120,13 +120,6 @@ class SonderV016UnitTest {
         assertFalse(ReportPdfGenerator.generateMarkdown(basePayload).contains("Prepared for:"))
         assertTrue(
             ReportPdfGenerator.generateMarkdown(basePayload.copy(userName = "Alex"))
-                .contains("- **Prepared for:** Alex")
-        )
-
-        val screeningsPayload = basePayload.copy(contentType = ExportContentType.SCREENINGS_ONLY)
-        assertFalse(ReportPdfGenerator.generateMarkdown(screeningsPayload).contains("Prepared for:"))
-        assertTrue(
-            ReportPdfGenerator.generateMarkdown(screeningsPayload.copy(userName = "Alex"))
                 .contains("- **Prepared for:** Alex")
         )
     }
