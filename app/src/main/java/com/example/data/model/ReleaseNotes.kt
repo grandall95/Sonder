@@ -25,6 +25,12 @@ data class ReleaseNotesEntry(
  */
 object ReleaseNotesRegistry {
 
+    const val GOOGLE_PLAY_V014_BETA_NOTES: String =
+        "What's New in Sonder 0.1.4 (Beta):\n" +
+            "• OneUI Tile Fix: Fixed a visual glitch where accented OneUI cards showed a sharp inner rectangle and dark outer border in Light and Dark modes.\n" +
+            "• Flat Opaque Surfaces: OneUI cards, nested tiles, floating pill navigation, and the Journal New Entry button now use solid tonal fills with zero shadow bleed-through.\n" +
+            "• Version 0.1.4 (21)."
+
     const val GOOGLE_PLAY_V013_BETA_NOTES: String = ChannelReleaseNotes.GOOGLE_PLAY_V013_BETA_NOTES
 
     const val GOOGLE_PLAY_V011_BETA_NOTES: String =
@@ -103,6 +109,38 @@ object ReleaseNotesRegistry {
             "• Release Notes: First-launch popup, About section row, and tappable Settings footer."
 
     val allVersions: List<ReleaseNotesEntry> = listOf(
+        ReleaseNotesEntry(
+            versionName = "0.1.4",
+            versionCode = 21,
+            summary = "Fixes the OneUI visual glitch causing accented tiles to render with a sharp inner rectangle and dark outer border in Light and Dark modes, and hardens related OneUI and non-glass surfaces with solid opaque tonal fills.",
+            sections = listOf(
+                ReleaseNoteSection(
+                    title = "Visual Fixes",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "OneUI Accented Card Rendering Fix",
+                            tag = "Fix",
+                            description = "Fixed a rendering glitch where accented OneUI cards (including the Settings privacy banner, Support & Crisis Resources row, Immediate Support card, AI Trend Analysis card, and Today Temperature Check card) showed a dark rounded outer border with a sharp-cornered pale rectangle behind their content. OneUI cards now use 100% opaque tonal color blends with flat 0.dp shadow and tonal elevation across Light, Dark, and True Black AMOLED modes."
+                        ),
+                        ReleaseNoteItem(
+                            title = "Opaque Surface Hardening",
+                            tag = "Fix",
+                            description = "Updated nested OneUI sub-cards, non-glass floating pill navigation bars (OneUI and Material 3), and the Journal New Entry pill button in True Black mode to use solid opaque fills so shadows and underlying surfaces never bleed through. Frosted Glass and Liquid Glass optical surfaces are unchanged."
+                        )
+                    )
+                ),
+                ReleaseNoteSection(
+                    title = "Maintenance",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "Version Increment",
+                            tag = "Maintenance",
+                            description = "Updated version to 0.1.4 (versionCode 21) and refreshed version references in README.md and BUILDING.md. No new external dependencies were added."
+                        )
+                    )
+                )
+            )
+        ),
         ChannelReleaseNotes.v013Entry,
         ReleaseNotesEntry(
             versionName = "0.1.2",

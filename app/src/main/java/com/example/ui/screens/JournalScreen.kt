@@ -967,7 +967,11 @@ private fun JournalStyledExtendedFab(
             Surface(
                 onClick = onClick,
                 shape = pillShape,
-                color = if (trueBlack) scheme.primaryContainer.copy(alpha = 0.90f) else scheme.primaryContainer,
+                color = if (trueBlack) {
+                    com.example.ui.theme.lerpColor(Color(0xFF141416), scheme.primaryContainer, 0.90f)
+                } else {
+                    scheme.primaryContainer
+                },
                 contentColor = scheme.onPrimaryContainer,
                 border = null,
                 tonalElevation = 0.dp,

@@ -617,7 +617,7 @@ private fun rememberFloatingNavSurfaceStyle(): Triple<Brush, Brush, androidx.com
             AppUiStyle.ONE_UI -> {
                 val base = if (trueBlack) Color(0xFF18181B) else if (isDark) scheme.surfaceContainerHighest else scheme.surfaceContainerLowest
                 Triple(
-                    Brush.verticalGradient(listOf(base.copy(alpha = 0.98f), base.copy(alpha = 0.98f))),
+                    Brush.verticalGradient(listOf(base, base)),
                     Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent)),
                     10.dp
                 )
@@ -625,7 +625,7 @@ private fun rememberFloatingNavSurfaceStyle(): Triple<Brush, Brush, androidx.com
             else -> {
                 val base = if (trueBlack) Color(0xFF141416) else scheme.surfaceContainerHigh
                 Triple(
-                    Brush.verticalGradient(listOf(base.copy(alpha = 0.96f), base.copy(alpha = 0.96f))),
+                    Brush.verticalGradient(listOf(base, base)),
                     Brush.verticalGradient(listOf(scheme.outlineVariant.copy(alpha = 0.6f), scheme.outlineVariant.copy(alpha = 0.4f))),
                     8.dp
                 )

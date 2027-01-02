@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -814,19 +815,19 @@ fun SonderStyledCard(
         }
 
         AppUiStyle.ONE_UI -> {
-            val oneUiColor = when {
-                accented -> scheme.primaryContainer.copy(alpha = if (isDark) 0.36f else 0.52f)
-                trueBlack -> Color(0xFF141416)
-                isDark -> scheme.surfaceContainerHigh.copy(alpha = 0.90f)
-                else -> scheme.surfaceContainerLowest
-            }
+            val oneUiColor = oneUiCardContainerColor(
+                scheme = scheme,
+                isDark = isDark,
+                trueBlack = trueBlack,
+                accented = accented
+            )
             Surface(
                 shape = resolvedShape,
                 color = oneUiColor,
                 contentColor = if (accented) scheme.onPrimaryContainer else scheme.onSurface,
                 border = null,
-                tonalElevation = if (isDark) 0.dp else 1.dp,
-                shadowElevation = if (isDark) 0.dp else 1.dp,
+                tonalElevation = 0.dp,
+                shadowElevation = 0.dp,
                 modifier = modifier
             ) {
                 Box(content = content)
@@ -944,13 +945,13 @@ fun SonderStyledSubCard(
         }
 
         AppUiStyle.ONE_UI -> {
-            val bg = when {
-                error -> scheme.errorContainer.copy(alpha = if (isDark) 0.34f else 0.48f)
-                accented -> scheme.primaryContainer.copy(alpha = if (isDark) 0.34f else 0.50f)
-                trueBlack -> Color(0xFF1A1A1E)
-                isDark -> scheme.surfaceContainerHighest.copy(alpha = 0.72f)
-                else -> scheme.surfaceContainerLow
-            }
+            val bg = oneUiSubCardContainerColor(
+                scheme = scheme,
+                isDark = isDark,
+                trueBlack = trueBlack,
+                accented = accented,
+                error = error
+            )
             val fg = when {
                 error -> scheme.onErrorContainer
                 accented -> scheme.onPrimaryContainer
@@ -1071,7 +1072,44 @@ fun rememberStyledModalContainerColor(): Color {
     }
 }
 
-private fun lerpColor(start: Color, stop: Color, fraction: Float): Color {
+internal fun oneUiCardContainerColor(
+    scheme: ColorScheme,
+    isDark: Boolean,
+    trueBlack: Boolean,
+    accented: Boolean
+): Color {
+    val baseSurface = when {
+        trueBlack -> Color(0xFF141416)
+        isDark -> scheme.surfaceContainerHigh
+        else -> scheme.surfaceContainerLowest
+    }
+    return if (accented) {
+        lerpColor(baseSurface, scheme.primaryContainer, if (isDark) 0.36f else 0.52f)
+    } else {
+        baseSurface
+    }
+}
+
+internal fun oneUiSubCardContainerColor(
+    scheme: ColorScheme,
+    isDark: Boolean,
+    trueBlack: Boolean,
+    accented: Boolean,
+    error: Boolean
+): Color {
+    val baseSurface = when {
+        trueBlack -> Color(0xFF1A1A1E)
+        isDark -> lerpColor(scheme.surfaceContainerHigh, scheme.surfaceContainerHighest, 0.72f)
+        else -> scheme.surfaceContainerLow
+    }
+    return when {
+        error -> lerpColor(baseSurface, scheme.errorContainer, if (isDark) 0.34f else 0.48f)
+        accented -> lerpColor(baseSurface, scheme.primaryContainer, if (isDark) 0.34f else 0.50f)
+        else -> baseSurface
+    }
+}
+
+internal fun lerpColor(start: Color, stop: Color, fraction: Float): Color {
     val t = fraction.coerceIn(0f, 1f)
     return Color(
         red = start.red + (stop.red - start.red) * t,

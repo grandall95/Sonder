@@ -9,7 +9,7 @@ class SonderV013UnitTest {
 
     @Test
     fun releaseNotesV013AreFirstAndIncrementVersion() {
-        val latest = ReleaseNotesRegistry.allVersions.first()
+        val latest = ReleaseNotesRegistry.currentVersion("0.1.3")
         assertEquals("0.1.3", latest.versionName)
         assertEquals(20, latest.versionCode)
         assertTrue(latest.summary.isNotBlank())
