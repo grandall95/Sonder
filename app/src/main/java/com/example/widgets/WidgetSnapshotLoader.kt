@@ -43,9 +43,8 @@ object WidgetSnapshotLoader {
 
         // When privacy hides personal details, avoid reading or exposing mood history altogether.
         val genericPrompts = PromptCatalogEngine.buildGroupedPrompts(
-            recentCheckIns = emptyList(),
-            latestDailyEntry = null,
-            usedPromptIds = emptyList()
+            dayChecks = emptyList(),
+            dayEntry = null
         ).flatMap { it.prompts }
         val daySeed = today.toEpochDay().toInt().let { if (it < 0) -it else it }
 
@@ -113,9 +112,9 @@ object WidgetSnapshotLoader {
         }
 
         val promptGroups = PromptCatalogEngine.buildGroupedPrompts(
-            recentCheckIns = recentCheckIns.takeLast(8),
-            latestDailyEntry = todayDaily ?: recentDaily.lastOrNull(),
-            usedPromptIds = emptyList()
+            dayChecks = todayCheckIns,
+            dayEntry = todayDaily ?: recentDaily.lastOrNull(),
+            recentChecksFallback = recentCheckIns.takeLast(8)
         )
         val candidatePrompts = promptGroups.firstOrNull { it.isRecommended }?.prompts
             ?.takeIf { it.isNotEmpty() }
