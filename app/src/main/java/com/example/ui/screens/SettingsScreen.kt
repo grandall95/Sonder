@@ -30,6 +30,7 @@ import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Tag
+import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -186,6 +187,10 @@ fun SettingsScreen(
                     SettingsSection.APPEARANCE -> {
                         icon = Icons.Outlined.Palette
                         subtitle = "${prefs.themeMode.label} · ${prefs.uiStyle.label} · ${prefs.colorPalette.label}"
+                    }
+                    SettingsSection.WIDGETS_SHORTCUTS -> {
+                        icon = Icons.Outlined.Widgets
+                        subtitle = "5 home widgets · 5 Quick Tiles · 4 App Shortcuts"
                     }
                     SettingsSection.REMINDERS -> {
                         icon = Icons.Outlined.Notifications

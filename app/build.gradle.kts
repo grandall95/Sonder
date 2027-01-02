@@ -13,8 +13,8 @@ android {
     applicationId = "com.aistudio.sonder.kvnqmr"
     minSdk = 26
     targetSdk = 37
-    versionCode = 21
-    versionName = "0.1.4"
+    versionCode = 22
+    versionName = "0.2.0"
 
     val gitBuildHash = providers.exec {
       commandLine("git", "rev-parse", "--short", "HEAD")

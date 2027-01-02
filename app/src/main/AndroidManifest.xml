@@ -34,7 +34,137 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity>
+
+        <activity
+            android:name=".widgets.WidgetConfigActivity"
+            android:exported="true"
+            android:label="Configure Sonder Widget"
+            android:theme="@style/Theme.MyApplication">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <!-- Home Screen Widgets -->
+        <receiver
+            android:name=".widgets.DailyHubWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_hub_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_daily_hub" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.QuickActionsWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_quick_actions_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_quick_actions" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.MoodPulseWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_mood_pulse_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_mood_pulse" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.ReflectionPromptWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_prompt_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_reflection_prompt" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.MicroActionWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_micro_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_micro_action" />
+        </receiver>
+
+        <!-- Quick Settings Tiles (Android Control Panel) -->
+        <service
+            android:name=".tiles.TodayTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_shortcut_today"
+            android:label="@string/tile_today_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <service
+            android:name=".tiles.TemperatureCheckTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_shortcut_temp_check"
+            android:label="@string/tile_temp_check_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <service
+            android:name=".tiles.EndOfDayTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_shortcut_eod"
+            android:label="@string/tile_eod_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <service
+            android:name=".tiles.NewJournalTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_shortcut_journal"
+            android:label="@string/tile_journal_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <service
+            android:name=".tiles.InsightsTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_shortcut_insights"
+            android:label="@string/tile_insights_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
 
         <receiver
             android:name=".data.reminder.ReminderReceiver"

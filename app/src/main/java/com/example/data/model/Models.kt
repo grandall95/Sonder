@@ -500,6 +500,7 @@ enum class SettingsSection(val title: String) {
     EXPORT_REPORTS("Export Reports"),
     BACKUP_RESTORE("Backup & Restore"),
     APPEARANCE("Appearance & Color Themes"),
+    WIDGETS_SHORTCUTS("Widgets & Shortcuts"),
     REMINDERS("Reminders"),
     PRIVACY_SECURITY("Privacy & Security"),
     RESOURCES("Support & Crisis Resources"),

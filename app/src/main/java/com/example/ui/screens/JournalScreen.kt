@@ -134,11 +134,20 @@ fun JournalScreen(
     onOpenAiSettings: () -> Unit,
     onShowMessage: (String) -> Unit = {},
     archiveListState: LazyListState = rememberLazyListState(),
+    newEntryTriggerId: Int = 0,
+    onConsumeNewEntryTrigger: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var pendingDeleteEntry by remember { mutableStateOf<JournalEntry?>(null) }
     var newEntryModalDateKey by remember { mutableStateOf<String?>(null) }
     val dayListStates = remember { mutableMapOf<String, LazyListState>() }
+
+    androidx.compose.runtime.LaunchedEffect(newEntryTriggerId) {
+        if (newEntryTriggerId > 0) {
+            newEntryModalDateKey = state.todayKey
+            onConsumeNewEntryTrigger()
+        }
+    }
 
     val activeEntry = state.activeJournalEntry
     val selectedDateKey = state.selectedJournalDateKey

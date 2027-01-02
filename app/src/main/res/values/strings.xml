@@ -13,4 +13,33 @@
     <string name="disclaimer_ai_output">AI-generated reflection for personal wellness only — not medical advice or a diagnosis.</string>
     <string name="disclaimer_app_general">Sonder is a self-reflection tool, not a medical device or substitute for professional care.</string>
     <string name="settings_version_copyright_footer">Version %1$s (%2$d) · © %3$d Gage Randall</string>
+
+    <!-- App Shortcuts -->
+    <string name="shortcut_temp_check_short">Temp Check</string>
+    <string name="shortcut_temp_check_long">Temperature Check</string>
+    <string name="shortcut_eod_short">End of Day</string>
+    <string name="shortcut_eod_long">End-of-Day Reflection</string>
+    <string name="shortcut_journal_short">New Journal</string>
+    <string name="shortcut_journal_long">New Journal Entry</string>
+    <string name="shortcut_insights_short">Insights</string>
+    <string name="shortcut_insights_long">Check Insights</string>
+
+    <!-- Quick Settings Tiles -->
+    <string name="tile_today_label">Sonder Today</string>
+    <string name="tile_temp_check_label">Temp Check</string>
+    <string name="tile_eod_label">End-of-Day</string>
+    <string name="tile_journal_label">New Journal</string>
+    <string name="tile_insights_label">Insights</string>
+
+    <!-- Home Screen Widgets -->
+    <string name="widget_hub_name">Sonder Daily Hub</string>
+    <string name="widget_hub_desc">Today\'s mood summary and quick buttons for check-ins, journal, and insights.</string>
+    <string name="widget_quick_actions_name">Sonder Quick Actions</string>
+    <string name="widget_quick_actions_desc">Adaptive 4×1 strip or 2×2 grid for instant Sonder shortcuts.</string>
+    <string name="widget_mood_pulse_name">Sonder Weekly Mood Pulse</string>
+    <string name="widget_mood_pulse_desc">7-day mood dots and trend sparkline with one-tap Insights access.</string>
+    <string name="widget_prompt_name">Sonder Reflection Prompt</string>
+    <string name="widget_prompt_desc">Calm daily journaling prompt with one-tap New Journal launch.</string>
+    <string name="widget_micro_name">Sonder Micro Action</string>
+    <string name="widget_micro_desc">Compact 1×1 or 2×1 launcher for your chosen Sonder action.</string>
 </resources>

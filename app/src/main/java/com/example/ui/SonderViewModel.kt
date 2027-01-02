@@ -489,9 +489,30 @@ class SonderViewModel(private val application: Application) : ViewModel() {
                         hasEvaluatedOnboarding = true
                     )
                 }
+                val widgetFingerprint = listOf(
+                    repository.todayKey(),
+                    checkIns.size,
+                    checkIns.firstOrNull()?.id.orEmpty(),
+                    entries.size,
+                    entries.firstOrNull()?.updatedAtMillis ?: 0L,
+                    prefs.themeMode.name,
+                    prefs.colorPalette.name,
+                    prefs.uiStyle.name,
+                    prefs.holidayThemesAutoEnabled,
+                    prefs.holidayThemeOverride?.name.orEmpty(),
+                    prefs.amoledTrueBlackEnabled,
+                    prefs.isAppLockEnabled,
+                    prefs.userName
+                ).hashCode()
+                if (widgetFingerprint != lastWidgetRefreshFingerprint) {
+                    lastWidgetRefreshFingerprint = widgetFingerprint
+                    com.example.widgets.SonderWidgetUpdater.refreshAllWidgetsAsync(application)
+                }
             }
         }
     }
+
+    private var lastWidgetRefreshFingerprint: Int = 0
 
     fun openOnboardingRerun() {
         _uiState.update {

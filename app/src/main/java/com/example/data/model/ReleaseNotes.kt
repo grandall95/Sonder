@@ -25,6 +25,13 @@ data class ReleaseNotesEntry(
  */
 object ReleaseNotesRegistry {
 
+    const val GOOGLE_PLAY_V020_BETA_NOTES: String =
+        "What's New in Sonder 0.2.0 (Beta):\n" +
+            "• Home Widgets: 5 resizable styles (Daily Hub, Quick Actions, Mood Pulse, Prompt & Micro Tile) with M3, OneUI, Glass, palettes & App Lock privacy.\n" +
+            "• Quick Settings Tiles: 5 Control Panel tiles for Today, Temp Check, End-of-Day, New Journal & Insights.\n" +
+            "• App Shortcuts: 4 long-press icon shortcuts + new Settings → Widgets & Shortcuts hub.\n" +
+            "• Version 0.2.0 (22)."
+
     const val GOOGLE_PLAY_V014_BETA_NOTES: String =
         "What's New in Sonder 0.1.4 (Beta):\n" +
             "• OneUI Tile Fix: Fixed a visual glitch where accented OneUI cards showed a sharp inner rectangle and dark outer border in Light and Dark modes.\n" +
@@ -109,6 +116,70 @@ object ReleaseNotesRegistry {
             "• Release Notes: First-launch popup, About section row, and tappable Settings footer."
 
     val allVersions: List<ReleaseNotesEntry> = listOf(
+        ReleaseNotesEntry(
+            versionName = "0.2.0",
+            versionCode = 22,
+            summary = "Introduces full Android system-surface integration with 5 customizable Home Screen widgets (supporting Material 3, OneUI, Frosted Glass, Liquid Glass, palettes, holiday themes, opacity & App Lock privacy), 5 Quick Settings tiles, 4 long-press App Shortcuts, and a new Settings → Widgets & Shortcuts hub.",
+            sections = listOf(
+                ReleaseNoteSection(
+                    title = "Home Screen Widgets",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "5 Resizable Widget Styles",
+                            tag = "New Feature",
+                            description = "Added five native, resizable home screen widgets powered by zero new dependencies:",
+                            details = listOf(
+                                "Daily Check-In Hub (4×2): Greeting, date/holiday badge, today's mood status and check-in count, plus quick buttons for Temperature Check, End-of-Day Reflection, New Journal Entry, and Insights.",
+                                "Quick Actions Strip (4×1 & 2×2): Adaptive pill bar that automatically switches between a 5-button horizontal strip and a compact 2×2 grid when resized.",
+                                "Weekly Mood Pulse (4×2): Clean 7-day mood dot strip and smooth trend sparkline with one-tap access to Insights.",
+                                "Today's Reflection Prompt (4×2 / 3×2): Calm daily prompt drawn from Sonder's local prompt library (date-seeded when privacy hides mood data) to launch journaling.",
+                                "Single-Action Micro Tile (1×1 / 2×1): Compact dedicated launcher whose action is selectable in widget configuration (Temperature Check by default)."
+                            )
+                        ),
+                        ReleaseNoteItem(
+                            title = "Per-Widget Themes, UI Styles & Opacity",
+                            tag = "New Feature",
+                            description = "Every widget follows your in-app theme and UI style automatically by default, and can be reconfigured independently by long-pressing it on your home screen. Override UI Style (Material 3, OneUI, Frosted Glass, Liquid Glass), Theme Mode (System, Light, Dark), True Black AMOLED, Color Palette (including Wallpaper Dynamic on Android 12+), Holiday Themes, and Surface Opacity with a live preview."
+                        ),
+                        ReleaseNoteItem(
+                            title = "App Lock Privacy Protection",
+                            tag = "Privacy",
+                            description = "When App Lock is enabled, widgets automatically hide mood levels, check-in counts, your name, and 7-day mood trends by default (Follow App Lock). Each widget can also be overridden to Always Hide or Always Show details. Tapping any widget, tile, or shortcut honors App Lock before opening the destination."
+                        )
+                    )
+                ),
+                ReleaseNoteSection(
+                    title = "Quick Settings Tiles & App Shortcuts",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "5 Android Quick Settings Tiles",
+                            tag = "New Feature",
+                            description = "Add Today, Temp Check, End-of-Day, New Journal, or Insights directly to your Android Control Panel / Quick Settings shade for one-tap access from anywhere on your device. Uses Android 14+ PendingIntent collapse APIs with full compatibility down to Android 8."
+                        ),
+                        ReleaseNoteItem(
+                            title = "4 Long-Press App Shortcuts",
+                            tag = "New Feature",
+                            description = "Press and hold the Sonder icon to jump directly to Temperature Check, End-of-Day Reflection, New Journal Entry (opens the style picker for today), or Insights. Shortcuts can also be dragged onto your home screen."
+                        ),
+                        ReleaseNoteItem(
+                            title = "Widgets & Shortcuts Hub in Settings",
+                            tag = "Enhancement",
+                            description = "Added Settings → Widgets & Shortcuts with live theme-matched previews, one-tap Pin buttons for supported launchers, Quick Settings setup tips, and privacy details."
+                        )
+                    )
+                ),
+                ReleaseNoteSection(
+                    title = "Maintenance",
+                    items = listOf(
+                        ReleaseNoteItem(
+                            title = "Version Increment & Compatibility",
+                            tag = "Maintenance",
+                            description = "Updated version to 0.2.0 (versionCode 22), added R8 keep rules for widget and tile components, refreshed README.md and BUILDING.md, and kept strict github/play flavor isolation with zero new external dependencies."
+                        )
+                    )
+                )
+            )
+        ),
         ReleaseNotesEntry(
             versionName = "0.1.4",
             versionCode = 21,
