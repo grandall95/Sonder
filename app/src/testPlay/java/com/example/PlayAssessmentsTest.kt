@@ -100,6 +100,7 @@ class PlayAssessmentsTest {
     fun playReleaseNotesContainZeroClinicalScreeningTerms() {
         val forbidden = Regex("phq|gad|assessment|screening|questionnaire", RegexOption.IGNORE_CASE)
         val playStrings = buildList {
+            add(ReleaseNotesRegistry.GOOGLE_PLAY_V014_BETA_NOTES)
             add(ReleaseNotesRegistry.GOOGLE_PLAY_V013_BETA_NOTES)
             add(ReleaseNotesRegistry.GOOGLE_PLAY_V011_BETA_NOTES)
             add(ReleaseNotesRegistry.GOOGLE_PLAY_V010_BETA_NOTES)

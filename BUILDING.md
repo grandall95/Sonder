@@ -40,7 +40,7 @@ The release workflow renames the GitHub APK before attaching it to a GitHub Rele
 Sonder-v<VERSION_NAME>-<VERSION_CODE>-github.apk
 ```
 
-For example: `Sonder-v0.1.3-20-github.apk`. The `github` flavor updater strictly matches assets with prefix `Sonder-v` and suffix `-github.apk` and verifies the SHA-256 digest before handing off to the Android installer.
+For example: `Sonder-v0.1.4-21-github.apk`. The `github` flavor updater strictly matches assets with prefix `Sonder-v` and suffix `-github.apk` and verifies the SHA-256 digest before handing off to the Android installer.
 
 ## Verification Checks
 
