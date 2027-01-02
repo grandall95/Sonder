@@ -118,8 +118,11 @@ import com.example.ui.screens.PrivacySecuritySettingsScreen
 import com.example.ui.screens.RemindersSettingsScreen
 import com.example.ui.screens.ResourcesScreen
 import com.example.ui.screens.SettingsScreen
+import com.example.navigation.SonderDeepLink
+import com.example.navigation.SonderShortcutAction
 import com.example.ui.screens.TodayScreen
 import com.example.ui.screens.VaultPassphraseDialog
+import com.example.ui.screens.WidgetsShortcutsScreen
 import com.example.ui.theme.LocalAmbientBackdropState
 import com.example.ui.theme.LocalScreenBackdropState
 import com.example.ui.theme.SonderAmbientBackdrop
@@ -171,7 +174,19 @@ private data class PendingBackupRestore(
 
 class MainActivity : FragmentActivity() {
 
-    private val reminderActionFlow = MutableStateFlow<String?>(null)
+    private val pendingShortcutActionFlow = MutableStateFlow<SonderShortcutAction?>(null)
+    private val legacyReminderActionFlow = MutableStateFlow<String?>(null)
+
+    private fun handleIncomingIntent(intent: Intent?) {
+        val shortcutAction = SonderDeepLink.parseIntent(intent)
+        if (shortcutAction != null) {
+            pendingShortcutActionFlow.value = shortcutAction
+            return
+        }
+        SonderDeepLink.extractLegacyReminderType(intent)?.let { legacyType ->
+            legacyReminderActionFlow.value = legacyType
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -194,7 +209,7 @@ class MainActivity : FragmentActivity() {
             window.isStatusBarContrastEnforced = false
         }
 
-        reminderActionFlow.value = intent?.getStringExtra(ReminderScheduler.EXTRA_TYPE)
+        handleIncomingIntent(intent)
 
         setContent {
             val viewModel: SonderViewModel = viewModel(
@@ -202,8 +217,10 @@ class MainActivity : FragmentActivity() {
             )
             SonderAppRoot(
                 viewModel = viewModel,
-                reminderActionFlow = reminderActionFlow.asStateFlow(),
-                onConsumeReminderAction = { reminderActionFlow.value = null }
+                shortcutActionFlow = pendingShortcutActionFlow.asStateFlow(),
+                onConsumeShortcutAction = { pendingShortcutActionFlow.value = null },
+                legacyReminderActionFlow = legacyReminderActionFlow.asStateFlow(),
+                onConsumeLegacyReminderAction = { legacyReminderActionFlow.value = null }
             )
         }
     }
@@ -211,20 +228,21 @@ class MainActivity : FragmentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        intent.getStringExtra(ReminderScheduler.EXTRA_TYPE)?.let { action ->
-            reminderActionFlow.value = action
-        }
+        handleIncomingIntent(intent)
     }
 }
 
 @Composable
 private fun SonderAppRoot(
     viewModel: SonderViewModel,
-    reminderActionFlow: StateFlow<String?>,
-    onConsumeReminderAction: () -> Unit
+    shortcutActionFlow: StateFlow<SonderShortcutAction?>,
+    onConsumeShortcutAction: () -> Unit,
+    legacyReminderActionFlow: StateFlow<String?>,
+    onConsumeLegacyReminderAction: () -> Unit
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val pendingReminderAction by reminderActionFlow.collectAsStateWithLifecycle()
+    val pendingShortcutAction by shortcutActionFlow.collectAsStateWithLifecycle()
+    val pendingLegacyReminderAction by legacyReminderActionFlow.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -232,6 +250,7 @@ private fun SonderAppRoot(
 
     var currentTab by remember { mutableStateOf(SonderTab.TODAY) }
     var activeOverlay by remember { mutableStateOf<ActiveOverlay>(ActiveOverlay.None) }
+    var newJournalTriggerId by remember { mutableStateOf(0) }
     var pendingDeviceExport by remember { mutableStateOf<PreparedExportFile?>(null) }
     var pendingBackupExport by remember { mutableStateOf<PreparedExportFile?>(null) }
     var pendingBackupRestore by remember { mutableStateOf<PendingBackupRestore?>(null) }
@@ -274,19 +293,55 @@ private fun SonderAppRoot(
         }
     }
 
-    LaunchedEffect(pendingReminderAction) {
-        val action = pendingReminderAction ?: return@LaunchedEffect
+    fun navigateToShortcutAction(action: SonderShortcutAction) {
         when (action) {
-            ReminderScheduler.TYPE_TEMP_CHECK ->
+            SonderShortcutAction.TODAY -> {
+                activeOverlay = ActiveOverlay.None
+                currentTab = SonderTab.TODAY
+            }
+            SonderShortcutAction.TEMP_CHECK -> {
                 activeOverlay = ActiveOverlay.CheckIn(CheckInMode.TEMPERATURE_CHECK)
-            ReminderScheduler.TYPE_EVENING_CHECK ->
+            }
+            SonderShortcutAction.END_OF_DAY -> {
                 activeOverlay = ActiveOverlay.CheckIn(CheckInMode.END_OF_DAY)
-            else -> if (com.example.data.assessments.Assessments.isScreeningReminderAction(action)) {
+            }
+            SonderShortcutAction.NEW_JOURNAL -> {
+                activeOverlay = ActiveOverlay.None
+                currentTab = SonderTab.JOURNAL
+                newJournalTriggerId += 1
+            }
+            SonderShortcutAction.INSIGHTS -> {
                 activeOverlay = ActiveOverlay.None
                 currentTab = SonderTab.INSIGHTS
             }
         }
-        onConsumeReminderAction()
+    }
+
+    LaunchedEffect(
+        pendingShortcutAction,
+        state.hasEvaluatedInitialLock,
+        state.isLocked,
+        state.isOnboardingVisible
+    ) {
+        val action = pendingShortcutAction ?: return@LaunchedEffect
+        if (!state.hasEvaluatedInitialLock || state.isLocked || state.isOnboardingVisible) return@LaunchedEffect
+        navigateToShortcutAction(action)
+        onConsumeShortcutAction()
+    }
+
+    LaunchedEffect(
+        pendingLegacyReminderAction,
+        state.hasEvaluatedInitialLock,
+        state.isLocked,
+        state.isOnboardingVisible
+    ) {
+        val action = pendingLegacyReminderAction ?: return@LaunchedEffect
+        if (!state.hasEvaluatedInitialLock || state.isLocked || state.isOnboardingVisible) return@LaunchedEffect
+        if (com.example.data.assessments.Assessments.isScreeningReminderAction(action)) {
+            activeOverlay = ActiveOverlay.None
+            currentTab = SonderTab.INSIGHTS
+        }
+        onConsumeLegacyReminderAction()
     }
 
     // Lock app on background & refresh hardware biometric capabilities / Play update status on resume
@@ -812,6 +867,17 @@ private fun SonderAppRoot(
                         onBack = goBack
                     )
 
+                    SettingsSection.WIDGETS_SHORTCUTS -> {
+                        val widgetsListState = settingsDetailListStates.getOrPut(SettingsSection.WIDGETS_SHORTCUTS) { LazyListState() }
+                        WidgetsShortcutsScreen(
+                            state = state,
+                            onLaunchAction = ::navigateToShortcutAction,
+                            onShowMessage = viewModel::showMessage,
+                            listState = widgetsListState,
+                            onBack = goBack
+                        )
+                    }
+
                     SettingsSection.REMINDERS -> RemindersSettingsScreen(
                         state = state,
                         onAddTempReminder = { hour, minute, label, sched ->
@@ -1036,6 +1102,8 @@ private fun SonderAppRoot(
                                                     SonderTab.JOURNAL -> JournalScreen(
                                                         state = state,
                                                         archiveListState = journalArchiveListState,
+                                                        newEntryTriggerId = newJournalTriggerId,
+                                                        onConsumeNewEntryTrigger = { newJournalTriggerId = 0 },
                                                         onOpenArchive = viewModel::openJournalArchive,
                                                         onOpenDate = viewModel::openJournalDate,
                                                         onOpenEntry = viewModel::openJournalEntry,

@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_temp_check"
+        android:shortcutId="shortcut_temp_check"
+        android:shortcutLongLabel="@string/shortcut_temp_check_long"
+        android:shortcutShortLabel="@string/shortcut_temp_check_short">
+        <intent
+            android:action="com.example.sonder.ACTION_OPEN_DESTINATION"
+            android:targetClass="com.example.MainActivity"
+            android:targetPackage="com.aistudio.sonder.kvnqmr">
+            <extra
+                android:name="sonder_shortcut_action"
+                android:value="temp_check" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_eod"
+        android:shortcutId="shortcut_end_of_day"
+        android:shortcutLongLabel="@string/shortcut_eod_long"
+        android:shortcutShortLabel="@string/shortcut_eod_short">
+        <intent
+            android:action="com.example.sonder.ACTION_OPEN_DESTINATION"
+            android:targetClass="com.example.MainActivity"
+            android:targetPackage="com.aistudio.sonder.kvnqmr">
+            <extra
+                android:name="sonder_shortcut_action"
+                android:value="end_of_day" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_journal"
+        android:shortcutId="shortcut_new_journal"
+        android:shortcutLongLabel="@string/shortcut_journal_long"
+        android:shortcutShortLabel="@string/shortcut_journal_short">
+        <intent
+            android:action="com.example.sonder.ACTION_OPEN_DESTINATION"
+            android:targetClass="com.example.MainActivity"
+            android:targetPackage="com.aistudio.sonder.kvnqmr">
+            <extra
+                android:name="sonder_shortcut_action"
+                android:value="new_journal" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_insights"
+        android:shortcutId="shortcut_insights"
+        android:shortcutLongLabel="@string/shortcut_insights_long"
+        android:shortcutShortLabel="@string/shortcut_insights_short">
+        <intent
+            android:action="com.example.sonder.ACTION_OPEN_DESTINATION"
+            android:targetClass="com.example.MainActivity"
+            android:targetPackage="com.aistudio.sonder.kvnqmr">
+            <extra
+                android:name="sonder_shortcut_action"
+                android:value="insights" />
+        </intent>
+    </shortcut>
+</shortcuts>

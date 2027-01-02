@@ -30,6 +30,10 @@
 -keep class com.example.data.reminder.ReminderReceiver { *; }
 -keep class com.example.data.reminder.BootReceiver { *; }
 
+# Home Screen Widgets, Config Activity, and Quick Settings TileServices
+-keep class com.example.widgets.** { *; }
+-keep class com.example.tiles.** { *; }
+
 # DataStore Preferences
 -keepclassmembers class * extends androidx.datastore.preferences.protobuf.GeneratedMessageLite {
     <fields>;

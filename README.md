@@ -21,7 +21,7 @@
 
 Sonder is a clean, minimalist, **offline-first mood tracker and reflection journal** for Android. Human emotions are rarely just one word. You can feel grateful and exhausted, hopeful and restless, or calm yet unsettled all in the same afternoon. Sonder is designed to honor that complexity without clutter, accounts, or distractions.
 
-> **Status:** Beta. Current release: **v0.1.4**. Sonder is a solo project, built for one user first and shared as-is.
+> **Status:** Beta. Current release: **v0.2.0**. Sonder is a solo project, built for one user first and shared as-is.
 
 ## Features
 

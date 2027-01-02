@@ -24,6 +24,7 @@ class BootReceiver : BroadcastReceiver() {
             try {
                 val prefs = PreferencesRepository(appContext).preferencesFlow.first()
                 ReminderScheduler.syncAllReminders(appContext, prefs)
+                runCatching { com.example.widgets.SonderWidgetUpdater.refreshAllWidgets(appContext) }
             } finally {
                 pendingResult.finish()
             }
